@@ -35,13 +35,22 @@ export async function fetchJson<T extends z.ZodTypeAny>(
 
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
+      // Combine the caller's abort signal (e.g. client disconnect mid-ladder)
+      // with our per-attempt timeout; neither may be silently dropped.
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+      const callerSignal = opts.init?.signal;
+      const onCallerAbort = () => ctrl.abort();
+      if (callerSignal) {
+        if (callerSignal.aborted) ctrl.abort();
+        else callerSignal.addEventListener("abort", onCallerAbort, { once: true });
+      }
       let res: Response;
       try {
         res = await fetch(url, { ...opts.init, signal: ctrl.signal });
       } finally {
         clearTimeout(timer);
+        callerSignal?.removeEventListener("abort", onCallerAbort);
       }
 
       if (res.status === 404 && opts.ok404AsNull) {
@@ -71,7 +80,11 @@ export async function fetchJson<T extends z.ZodTypeAny>(
       return { data: parsed.data, status: res.status };
     } catch (err) {
       if (err instanceof ProviderError) throw err;
-      // network error / abort
+      // caller aborted (client gone) — never retry into a dead request
+      if (opts.init?.signal?.aborted) {
+        throw new ProviderError(`${opts.label} → aborted`, undefined, String(err));
+      }
+      // network error / timeout abort
       lastErr = err;
       if (attempt < retries) {
         const delay = backoffDelay(attempt);
