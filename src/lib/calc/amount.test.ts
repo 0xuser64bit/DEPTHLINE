@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatPct, formatUsd, humanAmount, rawAmount, usdValue } from "./amount";
+import { rawForUsd, usdValueOf } from "./price";
 
 describe("rawAmount (USD → raw bigint via decimal strings)", () => {
   it("converts integer USD with 6 decimals", () => {
@@ -58,6 +59,20 @@ describe("usdValue", () => {
   it("prices raw amounts", () => {
     // 1_500_000 raw @ 6 dec = 1.5 tokens × $2 = $3
     expect(usdValue(1_500_000n, 2, 6)).toBeCloseTo(3, 10);
+  });
+});
+
+describe("price sizing regressions", () => {
+  it("tiny human amounts do not detonate into exponent-notation integers", () => {
+    // $0.0000004 at $2/token, 6 decimals = 2e-7 tokens = 0.2 raw → 0
+    expect(rawForUsd(0.0000004, 2, 6)).toBe(0n);
+    // 1e-7-token scale at 9 decimals: $0.02 at $200,000/token = 1e-7 tokens = 100 raw
+    expect(rawForUsd(0.02, 200_000, 9)).toBe(100n);
+  });
+
+  it("0-decimal tokens value correctly (no 0.42-for-42 slicing bug)", () => {
+    expect(usdValueOf(42n, 3, 0)).toBe(126);
+    expect(humanAmount(42n, 0)).toBe(42);
   });
 });
 

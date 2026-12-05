@@ -73,6 +73,15 @@ export async function runLadder(
 
   const quoteOne = async (engine: Engine, sizeUsd: number): Promise<QuoteRow> => {
     const inputRaw = rawForUsd(sizeUsd, collateral.usdPrice, ctx.collateralDecimals);
+    // A size below one raw unit at this price (e.g. $1 of a $200k token)
+    // can never be quoted — record it failed instead of sending amount=0.
+    if (inputRaw === 0n) {
+      return enrichQuote(
+        { sizeUsd, engine, inputRaw: "0", outRaw: undefined, legs: [], quoteAt: Date.now(), status: "failed", error: "size rounds below one raw token unit at the reference price" },
+        prices,
+        decimals,
+      );
+    }
     try {
       const q = await quote({
         inputMint: collateralMint,
@@ -80,6 +89,7 @@ export async function runLadder(
         amountRaw: inputRaw.toString(),
         slippageBps,
         engine,
+        signal,
       });
       return enrichQuote(
         {
@@ -135,7 +145,11 @@ export async function runLadder(
 
   const cliff = firstPass.cliffIndex;
   const lastPass = firstPass.maxObservedPassingUsd;
-  if (cliff !== null && lastPass !== null && lastPass > 0) {
+  // Refine only a genuine constraint violation: if the first non-passing
+  // size is an upstream failure / no-route, bisection quotes spend the
+  // gate budget probing an outage, not a boundary.
+  const cliffRow = cliff !== null ? firstPass.rows[cliff] : null;
+  if (cliff !== null && lastPass !== null && lastPass > 0 && cliffRow?.status === "quoted" && firstPass.rows[cliff].sizeUsd > lastPass) {
     const firstFailUsd = firstPass.rows[cliff].sizeUsd;
     const engine: Engine = firstPass.rows[cliff].engine;
     const targets = refinementTargets(lastPass, firstFailUsd, 3);

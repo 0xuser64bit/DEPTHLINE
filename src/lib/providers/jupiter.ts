@@ -117,6 +117,8 @@ export interface QuoteParams {
   engine: Engine;
   /** restrict to single-AMM routes */
   directRouteOnly?: boolean;
+  /** caller abort (e.g. client disconnect) — forwarded to fetch */
+  signal?: AbortSignal;
 }
 
 export class NoRouteError extends Error {
@@ -152,7 +154,7 @@ export async function quote(params: QuoteParams): Promise<RawQuote> {
       z.union([JupBuildQuote, JupOrderQuote, ERROR_BODY]),
       {
         label: `jup:${endpoint}`,
-        init: { headers: { accept: "application/json", ...headers() } },
+        init: { headers: { accept: "application/json", ...headers() }, signal: params.signal },
       },
     );
     return { data, status };

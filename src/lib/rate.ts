@@ -68,8 +68,21 @@ type IpBucket = { tokens: number; last: number };
 const inbound = new Map<string, IpBucket>();
 const INBOUND = { capacity: 45, refillPerSec: 0.9 }; // ~54 rpm steady, burst 45
 
+/** Drop buckets that have fully refilled — bounds the per-IP map when
+ *  clients rotate addresses (x-forwarded-for is client-controlled off-CF). */
+function sweepInbound(now: number) {
+  for (const [ip, b] of inbound) {
+    const refilled = Math.min(
+      INBOUND.capacity,
+      b.tokens + ((now - b.last) / 1000) * INBOUND.refillPerSec,
+    );
+    if (refilled >= INBOUND.capacity) inbound.delete(ip);
+  }
+}
+
 export function checkInbound(ip: string): { ok: boolean; retryAfterS: number } {
   const now = Date.now();
+  if (inbound.size > 4096) sweepInbound(now);
   let b = inbound.get(ip);
   if (!b) {
     b = { tokens: INBOUND.capacity, last: now };
@@ -84,8 +97,36 @@ export function checkInbound(ip: string): { ok: boolean; retryAfterS: number } {
   return { ok: true, retryAfterS: 0 };
 }
 
-export const inflightLadders = new Map<string, number>();
-export function ladderSlots(ip: string): { used: number; max: number } {
+const inflightLadders = new Map<string, number>();
+export const LADDER_MAX_CONCURRENT = 2;
+
+export interface LadderSlot {
+  /** Idempotent: safe to call from both stream-cancel and stream-finally. */
+  release: () => void;
+}
+
+/**
+ * Acquire one of `max` concurrent ladder slots for an IP, or null when the
+ * limit is reached. (The previous implementation returned a snapshot
+ * object whose mutation never reached the map, so the limit was never
+ * enforced — and early error returns leaked slots permanently.)
+ */
+export function acquireLadderSlot(ip: string, max = LADDER_MAX_CONCURRENT): LadderSlot | null {
   const used = inflightLadders.get(ip) ?? 0;
-  return { used, max: 2 };
+  if (used >= max) return null;
+  inflightLadders.set(ip, used + 1);
+  let released = false;
+  return {
+    release() {
+      if (released) return;
+      released = true;
+      const cur = inflightLadders.get(ip) ?? 0;
+      if (cur <= 1) inflightLadders.delete(ip);
+      else inflightLadders.set(ip, cur - 1);
+    },
+  };
+}
+
+export function ladderInUse(ip: string): number {
+  return inflightLadders.get(ip) ?? 0;
 }
