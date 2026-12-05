@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cacheGet, cacheSet, cached } from "./cache";
+import { cacheGet, cacheSet, cacheStats, cached } from "./cache";
 
 describe("cache", () => {
   it("stores and expires", async () => {
@@ -40,6 +40,15 @@ describe("cache", () => {
     const second = await cached("ttl", 10_000, fetcher);
     expect(calls).toBe(1);
     expect(second).toBe("v");
+  });
+
+  it("evicts oldest-first instead of clearing everything when full", () => {
+    for (let i = 0; i < 2100; i++) cacheSet(`evict-${i}`, i, 600_000);
+    expect(cacheGet<number>("evict-0")).toBeUndefined();
+    expect(cacheGet<number>("evict-2099")).toBe(2099);
+    // newest entries survive — the cache did not wholesale clear
+    expect(cacheGet<number>("evict-2000")).toBe(2000);
+    expect(cacheStats().entries).toBeLessThanOrEqual(2049);
   });
 
   it("propagates fetcher failure and does not cache it", async () => {

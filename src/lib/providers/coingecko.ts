@@ -13,7 +13,9 @@
 import { z } from "zod";
 import { env } from "@/lib/env";
 import { log } from "@/lib/log";
-import type { HolderAccount, PoolSummary, Provenance } from "@/lib/types";
+import type { HolderAccount, OhlcvCandle, PoolSummary, Provenance } from "@/lib/types";
+
+export type { OhlcvCandle };
 import { CgOhlcv, CgTokenData, CgTokenPools, CgTopHolders } from "@/lib/schemas";
 import { acquire } from "@/lib/rate";
 import { cached } from "@/lib/cache";
@@ -28,7 +30,7 @@ type Tier = "analyst" | "demo" | "keyless";
 
 function tier(): Tier {
   if (!env.coingeckoKey) return "keyless";
-  return process.env.COINGECKO_API_TIER === "demo" ? "demo" : "analyst";
+  return env.coingeckoApiTier === "demo" ? "demo" : "analyst";
 }
 
 function baseUrl(t: Tier): string {
@@ -145,15 +147,6 @@ export async function tokenPools(mint: string): Promise<PoolSummary[] | null> {
       provenance: provenance(t, `/onchain/networks/${NETWORK}/tokens/{mint}/pools`),
     } satisfies PoolSummary;
   });
-}
-
-export interface OhlcvCandle {
-  t: number;
-  o: number;
-  h: number;
-  l: number;
-  c: number;
-  v: number;
 }
 
 export async function poolOhlcv(

@@ -10,6 +10,7 @@ export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
 
   coingeckoKey: process.env.COINGECKO_API_KEY ?? "",
+  coingeckoApiTier: process.env.COINGECKO_API_TIER ?? "",
   jupiterKey: process.env.JUPITER_API_KEY ?? "",
   heliusKey: process.env.HELIUS_API_KEY ?? "",
   solanaRpcUrl: process.env.SOLANA_RPC_URL ?? "",
@@ -23,7 +24,12 @@ export const env = {
   publicRpcUrlFallback: process.env.PUBLIC_RPC_URL_FALLBACK ?? "https://api.mainnet-beta.solana.com",
 
   logProviderCalls: bool(process.env.LOG_PROVIDER_CALLS),
-  reportTtlMs: Number(process.env.REPORT_TTL_MS ?? 3_600_000),
+  // NaN-proof: a garbage REPORT_TTL_MS previously produced NaN expiry
+  // timestamps whose entries never expired.
+  reportTtlMs: (() => {
+    const n = Number(process.env.REPORT_TTL_MS ?? 3_600_000);
+    return Number.isFinite(n) && n > 0 ? n : 3_600_000;
+  })(),
 } as const;
 
 /** Jupiter plan label for provenance records: actual key presence, never assumed. */

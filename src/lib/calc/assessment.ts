@@ -26,13 +26,16 @@ export interface AssessmentInput {
   capacity: CapacityResult;
 }
 
+// Well-known USD stablecoin mints on Solana (USDC, USDT, USD1, USDS, PYUSD).
+// Membership only controls whether a peg-deviation finding is emitted;
+// the price itself is always sourced, never assumed to be $1.
 const STABLES = new Set([
-  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // USDC
-  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", // USDT
-  "USD1ttGY1N17NEEHLmELoay2ftB8cWjN67dwMrMuezD", // USD1
-  "8UgfAForarCnNTo9tEefG3JqTu1vsUtxRLYWVVCprJPG", // USDS
-  "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaBJMNbtUvTmmq6", // PYUSD
-  "5oEDrDkbNK7sD2E8ukDJKPGACL2uZmgCcRtfnK27dTTB", // USDS (Sky on Solana)
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+  "USD1ttGY1N17NEEHLmELoay2ftB8cWjN67dwMrMuezD",
+  "8UgfAForarCnNTo9tEefG3JqTu1vsUtxRLYWVVCprJPG",
+  "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaBJMNbtUvTmmq6",
+  "5oEDrDkbNK7sD2E8ukDJKPGACL2uZmgCcRtfnK27dTTB",
 ]);
 
 /** Actual Jupiter tier for provenance — never claim "free-key" keylessly. */

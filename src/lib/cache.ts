@@ -23,11 +23,19 @@ export function cacheGet<V>(key: string): V | undefined {
   return hit.value as V;
 }
 
+const MAX_ENTRIES = 2048;
+
 export function cacheSet<V>(key: string, value: V, ttlMs: number): void {
-  if (store.size > 2048) {
+  if (store.size > MAX_ENTRIES) {
     const now = Date.now();
     for (const [k, v] of store) if (v.expiresAt <= now) store.delete(k);
-    if (store.size > 2048) store.clear();
+    // Still full: evict oldest-first (Map insertion order) instead of
+    // clear-all, which nuked every warm entry and refetched the world.
+    while (store.size > MAX_ENTRIES) {
+      const oldest = store.keys().next().value;
+      if (oldest === undefined) break;
+      store.delete(oldest);
+    }
   }
   store.set(key, { value, expiresAt: Date.now() + ttlMs });
 }

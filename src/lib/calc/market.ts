@@ -2,8 +2,7 @@
  * Market-quality metrics (docs/CALCULATIONS.md §5).
  * Reserve liquidity ≠ executable liquidity — kept separate by design.
  */
-import type { OhlcvCandle } from "@/lib/providers/coingecko";
-import type { PoolSummary, VolatilityStat } from "@/lib/types";
+import type { OhlcvCandle, PoolSummary, VolatilityStat } from "@/lib/types";
 
 /** Dedupe pools by address (pools endpoint + pool detail may overlap). */
 export function dedupePools(pools: PoolSummary[]): PoolSummary[] {

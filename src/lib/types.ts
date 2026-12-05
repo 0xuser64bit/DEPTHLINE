@@ -64,6 +64,15 @@ export interface PoolSummary {
   provenance: Provenance;
 }
 
+export interface OhlcvCandle {
+  t: number;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+  v: number;
+}
+
 export interface VolatilityStat {
   annualizedParkinson: number | null;
   windowDays: number;
