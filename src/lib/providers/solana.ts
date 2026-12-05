@@ -5,7 +5,9 @@
  * Worker-deployable bundle stays small.
  *
  * Public RPC rate-limits hard (observed 429s on getTokenLargestAccounts);
- * the gate serializes + spaces calls, and retries back off exponentially.
+ * the gate spaces call starts, retries back off exponentially, and mint
+ * verifications are cached (60s) so repeat page loads / ladder runs /
+ * report assemblies don't re-verify the same mint through the gate.
  */
 import { z } from "zod";
 import { env } from "@/lib/env";
@@ -13,10 +15,13 @@ import { log } from "@/lib/log";
 import { tokenProgramName } from "@/lib/addr";
 import type { HolderAccount, MintVerification, Provenance } from "@/lib/types";
 import { LargestAccounts, MintAccountInfo, RpcResponse } from "@/lib/schemas";
+import { cacheGet, cacheSet, cached } from "@/lib/cache";
 import { Gate } from "./gate";
 import { ProviderError } from "./http";
 
 const rpcGate = new Gate(env.heliusKey ? 120 : 2200);
+
+const TokenSupply = z.object({ value: z.object({ amount: z.string(), decimals: z.number() }) });
 
 function rpcUrl(): string {
   if (env.solanaRpcUrl) return env.solanaRpcUrl;
@@ -38,13 +43,31 @@ export function rpcProvenance(): Provenance {
   };
 }
 
+/**
+ * Retriable JSON-RPC errors: HTTP-style 429, Solana node-behind (-32005),
+ * the -32099..-32000 server-error range, and -32603 internal. Client errors
+ * (-32600/-32601/-32602/-32700) never fix themselves — retrying them (as a
+ * loose `code >= -32600` check did) just burns the gate budget.
+ */
+function isRetriableRpcCode(code: number): boolean {
+  return code === 429 || code === -32603 || (code <= -32000 && code >= -32099);
+}
+
+interface RpcOpts {
+  /** retries after the first attempt (default 2) */
+  retries?: number;
+}
+
 async function postRpc<T extends z.ZodTypeAny>(
   url: string,
   method: string,
   params: unknown[],
   schema: T,
+  opts: RpcOpts = {},
 ): Promise<z.output<T>> {
   const label = `rpc:${method}`;
+  const maxRetries = opts.retries ?? 2;
+  const startedAt = Date.now();
   for (let attempt = 0; ; attempt++) {
     const raw = await fetch(
       url,
@@ -61,81 +84,133 @@ async function postRpc<T extends z.ZodTypeAny>(
     const json = await raw.json().catch(() => null);
     const parsed = RpcResponse.safeParse(json);
     if (!parsed.success) {
+      // Non-JSON response (e.g. plain-text 403 egress block, or HTTP 429 page)
+      if (raw.status === 429 && attempt < maxRetries) {
+        const delay = Math.min(30_000, 1200 * 2 ** attempt) + Math.random() * 400;
+        log.warn("rpc retry", { method, status: 429, delay });
+        await new Promise((r) => setTimeout(r, delay));
+        continue;
+      }
       throw new ProviderError(`${label} → malformed response`, raw.status);
     }
     if (parsed.data.error) {
       const code = parsed.data.error.code;
-      const retriable = code === 429 || code === -32005 || code >= -32600;
-      if (retriable && attempt < 3) {
-        const delay = Math.min(30_000, 1500 * 2 ** attempt) + Math.random() * 400;
+      if (isRetriableRpcCode(code) && attempt < maxRetries) {
+        const delay = Math.min(30_000, 1200 * 2 ** attempt) + Math.random() * 400;
         log.warn("rpc retry", { method, code, delay });
         await new Promise((r) => setTimeout(r, delay));
         continue;
       }
-      throw new ProviderError(`${label} → ${parsed.data.error.message}`, undefined, parsed.data.error);
+      // Propagate HTTP status so the 403 failover below can see egress blocks
+      // even when they arrive as well-formed JSON-RPC errors.
+      throw new ProviderError(
+        `${label} → ${parsed.data.error.message}`,
+        raw.status >= 400 ? raw.status : undefined,
+        parsed.data.error,
+      );
     }
     const out = schema.safeParse(parsed.data.result);
     if (!out.success) {
       throw new ProviderError(`${label} → response schema mismatch`, undefined, out.error.issues);
     }
-    log.provider("solana", method, 0);
+    log.provider("solana", method, Date.now() - startedAt);
     return out.data;
   }
 }
 
-async function rpcCall<T extends z.ZodTypeAny>(method: string, params: unknown[], schema: T): Promise<z.output<T>> {
+async function rpcCall<T extends z.ZodTypeAny>(
+  method: string,
+  params: unknown[],
+  schema: T,
+  opts: RpcOpts = {},
+): Promise<z.output<T>> {
   return rpcGate.run(async () => {
     try {
-      return await postRpc(rpcUrl(), method, params, schema);
+      return await postRpc(rpcUrl(), method, params, schema, opts);
     } catch (err) {
       // keyless egress failover (public RPC endpoints block cloud/worker IPs)
       const fb = fallbackRpcUrl();
       if (fb && err instanceof ProviderError && (err.status === 403 || /blocked/i.test(err.message))) {
         log.warn("rpc failover", { method, to: "official public rpc" });
-        return postRpc(fb, method, params, schema);
+        return postRpc(fb, method, params, schema, opts);
       }
       throw err;
     }
   });
 }
 
-/** Verify a mint account; returns null when the account does not exist. */
+/**
+ * Verify a mint account; returns null when the account does not exist.
+ * Cached 60s (value + provenance timestamp): decimals/authorities are
+ * effectively immutable, supply is display-only within the freshness
+ * window, and every caller (mint page, quote, ladder, report) reuses it.
+ */
 export async function verifyMint(address: string): Promise<MintVerification | null> {
-  const result = await rpcCall("getAccountInfo", [address, { encoding: "jsonParsed" }], MintAccountInfo);
-  const value = result.value;
-  if (!value) return null;
-  const info = value.data.parsed.info;
-  if (!info || value.data.parsed.type !== "mint") {
-    return null;
-  }
-  return {
-    address,
-    exists: true,
-    program: tokenProgramName(value.owner),
-    decimals: info.decimals,
-    supplyRaw: info.supply,
-    mintAuthority: info.mintAuthority ?? null,
-    freezeAuthority: info.freezeAuthority ?? null,
-    isInitialized: info.isInitialized,
-    provenance: rpcProvenance(),
-  };
+  return cached(`solana:mint:${address}`, 60_000, async () => {
+    const result = await rpcCall("getAccountInfo", [address, { encoding: "jsonParsed" }], MintAccountInfo);
+    const value = result.value;
+    if (!value) return null;
+    const info = value.data.parsed.info;
+    if (!info || value.data.parsed.type !== "mint") {
+      return null;
+    }
+    return {
+      address,
+      exists: true,
+      program: tokenProgramName(value.owner),
+      decimals: info.decimals,
+      supplyRaw: info.supply,
+      mintAuthority: info.mintAuthority ?? null,
+      freezeAuthority: info.freezeAuthority ?? null,
+      isInitialized: info.isInitialized,
+      provenance: rpcProvenance(),
+    } satisfies MintVerification;
+  });
 }
+
+const UINT_RE = /^\d+$/;
 
 /**
  * Top-20 token accounts (NOT beneficial owners — labeled as such everywhere).
+ * Largest-accounts and supply are independent reads, so they run in
+ * parallel (gate-spaced starts). Holder data is supplementary: a single
+ * attempt per endpoint (no multi-second retry storm against public RPCs
+ * that 429 this method persistently), failures cached briefly (120s) so
+ * repeat visitors don't repay the cost, successes cached 10 minutes.
  * Returns null when upstream is unavailable; callers degrade honestly.
  */
 export async function topTokenAccounts(mint: string): Promise<HolderAccount[] | null> {
-  const result = await rpcCall("getTokenLargestAccounts", [mint], LargestAccounts);
-  const value = result.value;
-  if (!value) return null;
-  const total = await rpcCall("getTokenSupply", [mint], z.object({ value: z.object({ amount: z.string(), decimals: z.number() }) }));
-  const supply = BigInt(total.value.amount);
-  return value
-    .map((a) => ({
-      address: a.address,
-      rawAmount: a.amount,
-      sharePct: supply > 0n ? Number(BigInt(a.amount) * 10_000n / supply) / 100 : 0,
-    }))
-    .filter((a) => BigInt(a.rawAmount) > 0n);
+  const key = `solana:holders:${mint}`;
+  const hit = cacheGet<HolderAccount[] | null>(key);
+  if (hit !== undefined) return hit;
+  try {
+    const fast = { retries: 0 };
+    const [largest, total] = await Promise.all([
+      rpcCall("getTokenLargestAccounts", [mint], LargestAccounts, fast),
+      rpcCall("getTokenSupply", [mint], TokenSupply, fast),
+    ]);
+    const value = largest.value;
+    if (!value || !UINT_RE.test(total.value.amount)) {
+      cacheSet(key, null, 120_000);
+      return null;
+    }
+    const supply = BigInt(total.value.amount);
+    const accounts = value
+      .filter((a) => UINT_RE.test(a.amount))
+      .map((a) => ({
+        address: a.address,
+        rawAmount: a.amount,
+        sharePct: supply > 0n ? Number((BigInt(a.amount) * 10_000n) / supply) / 100 : 0,
+      }))
+      .filter((a) => BigInt(a.rawAmount) > 0n);
+    cacheSet(key, accounts, 600_000);
+    return accounts;
+  } catch (err) {
+    log.warn("holders snapshot unavailable", {
+      mint,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    cacheSet(key, null, 120_000);
+    return null;
+  }
 }

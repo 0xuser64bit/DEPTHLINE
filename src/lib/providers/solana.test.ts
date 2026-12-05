@@ -78,6 +78,58 @@ describe("solana adapter (fixtures)", () => {
     expect(calls).toBe(2);
   });
 
+  it("does not retry non-retriable JSON-RPC errors (invalid params)", async () => {
+    let calls = 0;
+    stubFetch(() => {
+      calls += 1;
+      return json({ jsonrpc: "2.0", id: 1, error: { code: -32602, message: "Invalid params" } });
+    });
+    const { verifyMint } = await import("./solana");
+    await expect(verifyMint("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v")).rejects.toThrow(/Invalid params/);
+    expect(calls).toBe(1);
+  });
+
+  it("caches mint verification across calls (no repeat RPC)", async () => {
+    let calls = 0;
+    stubFetch(() => {
+      calls += 1;
+      return json(rpcOk({ value: null }));
+    });
+    const { verifyMint } = await import("./solana");
+    const addr = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+    expect(await verifyMint(addr)).toBeNull();
+    expect(await verifyMint(addr)).toBeNull();
+    expect(calls).toBe(1);
+  });
+
+  it("topTokenAccounts fetches largest+supply and computes bigint shares", async () => {
+    const methods: string[] = [];
+    stubFetch((_url, init) => {
+      const body = JSON.parse(String(init.body)) as { method: string };
+      methods.push(body.method);
+      if (body.method === "getTokenLargestAccounts") {
+        return json(
+          rpcOk({
+            value: [
+              { address: "A1", amount: "250000", decimals: 6 },
+              { address: "A2", amount: "0", decimals: 6 },
+              { address: "A3", amount: "notanumber", decimals: 6 },
+            ],
+          }),
+        );
+      }
+      return json(rpcOk({ value: { amount: "1000000", decimals: 6 } }));
+    });
+    const { topTokenAccounts } = await import("./solana");
+    const holders = await topTokenAccounts("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
+    expect(holders).toEqual([{ address: "A1", rawAmount: "250000", sharePct: 25 }]);
+    expect(methods.sort()).toEqual(["getTokenLargestAccounts", "getTokenSupply"]);
+    // second call served from cache — no new RPC
+    const before = methods.length;
+    expect(await topTokenAccounts("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v")).toEqual(holders);
+    expect(methods.length).toBe(before);
+  });
+
   it("rejects malformed RPC payloads instead of coercing", async () => {
     stubFetch(() => json(rpcOk({ value: { owner: "x", data: { parsed: { type: "mint", info: { decimals: "six" } } } } })));
     const { verifyMint } = await import("./solana");
