@@ -93,12 +93,4 @@ export function rememberRecent(entry: { mint: string; symbol?: string | null; na
   }
 }
 
-export function forgetRecent(mint: string): void {
-  if (!available()) return;
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(readRecents().filter((e) => e.mint !== mint)));
-    notify();
-  } catch {
-    /* best-effort */
-  }
-}
+

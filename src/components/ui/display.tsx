@@ -139,10 +139,6 @@ export function Spinner({ className }: { className?: string }) {
   );
 }
 
-export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse bg-rule/60", className)} />;
-}
-
 /**
  * ErrorNote — a failure reads as a ruled alert with a signal tick, not a soft
  * red pillow. Failures are honest and legible.

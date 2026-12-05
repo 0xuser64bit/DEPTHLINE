@@ -1,8 +1,7 @@
 "use client";
 
 import { memo, useState } from "react";
-import { Input, Label } from "@/components/ui/controls";
-import { Segmented } from "@/components/ui/controls";
+import { Input, Label, Segmented, Select } from "@/components/ui/controls";
 import type { Engine, Scenario } from "@/lib/types";
 import { defaultLadder } from "@/lib/calc/capacity";
 import { parseLadderInput } from "@/lib/calc/ladder-input";
@@ -297,37 +296,11 @@ function DebtSelect({
   disabled: boolean;
   onChange: (v: string) => void;
 }) {
-  const options = [
-    { id: USDC_MINT, label: "USDC" },
-    { id: USDT_MINT, label: "USDT" },
-    { id: NATIVE_MINT, label: "SOL (wrapped)" },
-  ];
   return (
-    <div className="relative">
-      <select
-        id="scenario-debt"
-        name="debtMint"
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        className="num h-9 w-full appearance-none border border-rule-strong bg-well pr-8 pl-2.5 text-[13px] text-ink focus:border-signal/70 [&>option]:bg-panel-2"
-      >
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-ink-mute"
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      >
-        <path d="M4 6.5l4 4 4-4" strokeLinecap="square" />
-      </svg>
-    </div>
+    <Select id="scenario-debt" name="debtMint" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+      <option value={USDC_MINT}>USDC</option>
+      <option value={USDT_MINT}>USDT</option>
+      <option value={NATIVE_MINT}>SOL (wrapped)</option>
+    </Select>
   );
 }

@@ -36,32 +36,3 @@ export function Frame({
     </Tag>
   );
 }
-
-/**
- * Field — a labelled readout row on the instrumentation sheets. Rules, not
- * boxes: `rule` draws the hairline beneath; `cols` controls the label/value
- * split. Values are mono and always right-aligned so columns scan cleanly.
- */
-export function Field({
-  label,
-  value,
-  provenance,
-  rule = true,
-  valueClass,
-}: {
-  label: React.ReactNode;
-  value: React.ReactNode;
-  provenance?: React.ReactNode;
-  rule?: boolean;
-  valueClass?: string;
-}) {
-  return (
-    <div className={cn("flex items-baseline justify-between gap-3 py-1.5", rule && "rule-x")}>
-      <span className="label flex min-w-0 items-center gap-1.5">
-        <span className="truncate">{label}</span>
-        {provenance}
-      </span>
-      <span className={cn("num shrink-0 text-right text-ink", valueClass)}>{value}</span>
-    </div>
-  );
-}
