@@ -44,7 +44,7 @@ export const ReportRequest = z.object({
         legs: z.array(z.object({ label: z.string(), percent: z.number(), ammKey: z.string().optional() })).optional(),
         router: z.string().nullable().optional(),
         quoteAt: z.number(),
-        error: z.string().optional(),
+        error: z.string().nullish(),
       }),
     )
     .max(64),
@@ -75,7 +75,7 @@ export function buildReport(input: ReportRequestInput): AnalysisReport {
         router: q.router,
         quoteAt: q.quoteAt,
         status: q.status,
-        error: q.error,
+        error: q.error ?? undefined,
       },
       pricesForQuote,
       decimals,

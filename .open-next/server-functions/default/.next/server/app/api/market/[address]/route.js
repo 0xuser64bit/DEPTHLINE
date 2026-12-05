@@ -1,0 +1,10 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/market/[address]/route.js")
+R.c("server/chunks/[root-of-the-server]__1d-lartyahm0f._.js")
+R.c("server/chunks/_1to7l7or0i76h._.js")
+R.c("server/chunks/src_lib_providers_coingecko_ts_0dw_zwer_9f5o._.js")
+R.c("server/chunks/_1hwrxujmh5n2w._.js")
+R.c("server/chunks/[root-of-the-server]__0b17zbzu2hzpn._.js")
+R.c("server/chunks/src_lib_20u8_05fr4zyg._.js")
+R.c("server/chunks/_next-internal_server_app_api_market_[address]_route_actions_mjs_1_h-4t7c7nm4j._.js")
+R.m(71319)
+module.exports=R.m(71319).exports

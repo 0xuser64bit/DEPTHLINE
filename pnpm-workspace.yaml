@@ -3,3 +3,6 @@ allowBuilds:
   unrs-resolver: false
   esbuild: true
   workerd: true
+minimumReleaseAgeExclude:
+  - '@opennextjs/aws@4.2.2'
+  - '@opennextjs/cloudflare@1.20.20'

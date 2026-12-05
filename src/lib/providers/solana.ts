@@ -24,6 +24,12 @@ function rpcUrl(): string {
   return env.publicRpcUrl;
 }
 
+/** If the primary keyless endpoint 403s (egress blocks), fail over once. */
+function fallbackRpcUrl(): string | null {
+  if (env.solanaRpcUrl || env.heliusKey) return null;
+  return env.publicRpcUrlFallback;
+}
+
 export function rpcProvenance(): Provenance {
   return {
     kind: "onchain",
@@ -32,44 +38,63 @@ export function rpcProvenance(): Provenance {
   };
 }
 
-async function rpcCall<T extends z.ZodTypeAny>(method: string, params: unknown[], schema: T): Promise<z.output<T>> {
+async function postRpc<T extends z.ZodTypeAny>(
+  url: string,
+  method: string,
+  params: unknown[],
+  schema: T,
+): Promise<z.output<T>> {
   const label = `rpc:${method}`;
-  return rpcGate.run(async () => {
-    for (let attempt = 0; ; attempt++) {
-      const raw = await fetch(
-        rpcUrl(),
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-          signal: AbortSignal.timeout(20_000),
-        },
-      ).catch((err) => {
-        throw new ProviderError(`${label} → network failure`, undefined, String(err));
-      });
+  for (let attempt = 0; ; attempt++) {
+    const raw = await fetch(
+      url,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        signal: AbortSignal.timeout(20_000),
+      },
+    ).catch((err) => {
+      throw new ProviderError(`${label} → network failure`, undefined, String(err));
+    });
 
-      const json = await raw.json().catch(() => null);
-      const parsed = RpcResponse.safeParse(json);
-      if (!parsed.success) {
-        throw new ProviderError(`${label} → malformed response`, raw.status);
+    const json = await raw.json().catch(() => null);
+    const parsed = RpcResponse.safeParse(json);
+    if (!parsed.success) {
+      throw new ProviderError(`${label} → malformed response`, raw.status);
+    }
+    if (parsed.data.error) {
+      const code = parsed.data.error.code;
+      const retriable = code === 429 || code === -32005 || code >= -32600;
+      if (retriable && attempt < 3) {
+        const delay = Math.min(30_000, 1500 * 2 ** attempt) + Math.random() * 400;
+        log.warn("rpc retry", { method, code, delay });
+        await new Promise((r) => setTimeout(r, delay));
+        continue;
       }
-      if (parsed.data.error) {
-        const code = parsed.data.error.code;
-        const retriable = code === 429 || code === -32005 || code >= -32600;
-        if (retriable && attempt < 3) {
-          const delay = Math.min(30_000, 1500 * 2 ** attempt) + Math.random() * 400;
-          log.warn("rpc retry", { method, code, delay });
-          await new Promise((r) => setTimeout(r, delay));
-          continue;
-        }
-        throw new ProviderError(`${label} → ${parsed.data.error.message}`, undefined, parsed.data.error);
+      throw new ProviderError(`${label} → ${parsed.data.error.message}`, undefined, parsed.data.error);
+    }
+    const out = schema.safeParse(parsed.data.result);
+    if (!out.success) {
+      throw new ProviderError(`${label} → response schema mismatch`, undefined, out.error.issues);
+    }
+    log.provider("solana", method, 0);
+    return out.data;
+  }
+}
+
+async function rpcCall<T extends z.ZodTypeAny>(method: string, params: unknown[], schema: T): Promise<z.output<T>> {
+  return rpcGate.run(async () => {
+    try {
+      return await postRpc(rpcUrl(), method, params, schema);
+    } catch (err) {
+      // keyless egress failover (public RPC endpoints block cloud/worker IPs)
+      const fb = fallbackRpcUrl();
+      if (fb && err instanceof ProviderError && (err.status === 403 || /blocked/i.test(err.message))) {
+        log.warn("rpc failover", { method, to: "official public rpc" });
+        return postRpc(fb, method, params, schema);
       }
-      const out = schema.safeParse(parsed.data.result);
-      if (!out.success) {
-        throw new ProviderError(`${label} → response schema mismatch`, undefined, out.error.issues);
-      }
-      log.provider("solana", method, 0);
-      return out.data;
+      throw err;
     }
   });
 }

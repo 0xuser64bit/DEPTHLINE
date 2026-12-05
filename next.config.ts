@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // cacheComponents (partial prerendering) is disabled: OpenNext/workerd still
+  // hangs on staged renders (opennextjs#1450, #1468). This app is dynamic by
+  // design — every route reads live provider state — so nothing is lost.
   turbopack: {
     rules: {
       "*.css": {

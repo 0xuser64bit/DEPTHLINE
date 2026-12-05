@@ -1,0 +1,22 @@
+{
+  "app": {
+    "[project]/src/app/_not-found/page": [
+      "static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+      "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
+      "static/media/53897e768d329f66-s.p.3t6q91iet4nsy.woff2"
+    ],
+    "[project]/src/app/analyze/[mint]/page": [
+      "static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+      "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
+      "static/media/53897e768d329f66-s.p.3t6q91iet4nsy.woff2"
+    ],
+    "[project]/src/app/page": [
+      "static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+      "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
+      "static/media/53897e768d329f66-s.p.3t6q91iet4nsy.woff2"
+    ]
+  },
+  "appUsingSizeAdjust": true,
+  "pages": {},
+  "pagesUsingSizeAdjust": false
+}

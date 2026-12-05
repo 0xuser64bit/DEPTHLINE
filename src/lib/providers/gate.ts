@@ -1,32 +1,28 @@
 /**
- * Serialized provider gate: one call in flight at a time per gate key, with a
- * minimum spacing between call starts. Used for Jupiter (1 rps free tier) and
- * public Solana RPC (per-method burst limits). Guarantees no burst even under
- * concurrent route-handler traffic.
+ * Stateless provider pacing: enforces a minimum spacing between call STARTS
+ * for a shared upstream budget (Jupiter 1 rps, public RPC bursts).
+ *
+ * Workers-safe: no promise chains are shared across request contexts — each
+ * caller awaits only its own sleep. Under concurrency the token bucket in
+ * rate.ts remains the hard upstream guard; this gate adds per-call spacing.
  */
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export class Gate {
-  private chain: Promise<unknown> = Promise.resolve();
   private lastStart = 0;
 
   constructor(private readonly minSpacingMs: number) {}
 
   async run<T>(fn: () => Promise<T>): Promise<T> {
-    const task = this.chain.then(async () => {
-      const since = Date.now() - this.lastStart;
-      if (this.lastStart > 0 && since < this.minSpacingMs) {
-        await sleep(this.minSpacingMs - since + Math.random() * 120);
-      }
+    const now = Date.now();
+    const since = now - this.lastStart;
+    if (this.lastStart > 0 && since < this.minSpacingMs) {
+      await sleep(this.minSpacingMs - since + Math.random() * 80);
       this.lastStart = Date.now();
-      return fn();
-    });
-    // isolate failures: the next task still runs
-    this.chain = task.then(
-      () => undefined,
-      () => undefined,
-    );
-    return task;
+    } else {
+      this.lastStart = now;
+    }
+    return fn();
   }
 }
 

@@ -1,13 +1,17 @@
 /**
  * In-memory TTL cache keyed by operation + params. An optimization only —
- * correctness never depends on cache hits. Single-flight dedupe prevents
- * thundering herds on cold keys (important under strict upstream quotas).
+ * correctness never depends on cache hits.
+ *
+ * Workers-safe: resolved values are plain data and safe to share across
+ * requests. We deliberately do NOT share in-flight PROMISES across requests —
+ * workerd forbids resolving a promise created in another request context.
+ * Concurrent misses fetch independently; the rate limiter still protects
+ * upstreams from burst duplication.
  */
 
 type Entry<V> = { value: V; expiresAt: number };
 
 const store = new Map<string, Entry<unknown>>();
-const inflight = new Map<string, Promise<unknown>>();
 
 export function cacheGet<V>(key: string): V | undefined {
   const hit = store.get(key);
@@ -28,7 +32,7 @@ export function cacheSet<V>(key: string, value: V, ttlMs: number): void {
   store.set(key, { value, expiresAt: Date.now() + ttlMs });
 }
 
-/** Get-through wrapper with single-flight: concurrent callers share one fetch. */
+/** Get-through wrapper: TTL value cache, no cross-request promise sharing. */
 export async function cached<V>(
   key: string,
   ttlMs: number,
@@ -36,21 +40,11 @@ export async function cached<V>(
 ): Promise<V> {
   const hit = cacheGet<V>(key);
   if (hit !== undefined) return hit;
-
-  const existing = inflight.get(key);
-  if (existing) return existing as Promise<V>;
-
-  const promise = fetcher()
-    .then((value) => {
-      cacheSet(key, value, ttlMs);
-      return value;
-    })
-    .finally(() => inflight.delete(key));
-
-  inflight.set(key, promise);
-  return promise;
+  const value = await fetcher();
+  cacheSet(key, value, ttlMs);
+  return value;
 }
 
 export function cacheStats() {
-  return { entries: store.size, inflight: inflight.size };
+  return { entries: store.size };
 }

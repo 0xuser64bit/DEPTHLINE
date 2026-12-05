@@ -11,7 +11,7 @@ describe("cache", () => {
     vi.useRealTimers();
   });
 
-  it("single-flight: concurrent calls share one fetch", async () => {
+  it("concurrent misses fetch independently (no cross-request promise sharing)", async () => {
     let calls = 0;
     const fetcher = async () => {
       calls += 1;
@@ -23,9 +23,23 @@ describe("cache", () => {
       cached("sf", 10_000, fetcher),
       cached("sf", 10_000, fetcher),
     ]);
-    expect(calls).toBe(1);
+    // Workers isolation contract: values are shared, promises are not.
+    // The rate limiter (not the cache) protects upstreams from duplication.
+    expect(calls).toBe(3);
     expect(a).toBe(b);
     expect(c).toBe("v");
+  });
+
+  it("second call within TTL hits the value cache", async () => {
+    let calls = 0;
+    const fetcher = async () => {
+      calls += 1;
+      return "v";
+    };
+    await cached("ttl", 10_000, fetcher);
+    const second = await cached("ttl", 10_000, fetcher);
+    expect(calls).toBe(1);
+    expect(second).toBe("v");
   });
 
   it("propagates fetcher failure and does not cache it", async () => {
