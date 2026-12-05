@@ -2,9 +2,22 @@ import { NextRequest } from "next/server";
 import { ReportRequest, buildReport } from "@/lib/analysis/report";
 import { saveReport, loadReport } from "@/lib/reportStore";
 import { guard, errorResponse, okResponse } from "@/lib/api";
+import { verifyMint } from "@/lib/providers/solana";
+import { referencePrices } from "@/lib/providers/jupiter";
+import { fetchTokenIdentity } from "@/lib/analysis/identity";
+import { fetchMarketQuality } from "@/lib/analysis/market-data";
+import { fetchConcentration } from "@/lib/analysis/concentration";
+import { jupiterPlanLabel } from "@/lib/env";
+import type { MarketQuality, ReferencePrice } from "@/lib/types";
 
-
-/** Build + persist a report from raw quote outputs (server recomputes everything). */
+/**
+ * Build + persist a report. Integrity boundary: the mint, debt mint and
+ * reference prices are verified/fetched server-side (fail-closed);
+ * token identity, market structure and concentration are re-assembled
+ * server-side (the same cached reads the page just made), falling back
+ * to client-supplied copies only if a server re-fetch throws. Raw quote
+ * outputs come from the client stream; all derived numbers are recomputed.
+ */
 export async function POST(req: NextRequest) {
   const blocked = guard(req);
   if (blocked) return blocked;
@@ -19,9 +32,62 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return errorResponse("invalid_report_input", "invalid report request", 400, parsed.error.issues);
   }
+  const input = parsed.data;
+  const { scenario } = input;
 
   try {
-    const report = buildReport(parsed.data);
+    const [mint, debtMint, priceMap] = await Promise.all([
+      verifyMint(scenario.collateralMint),
+      verifyMint(scenario.debtMint),
+      referencePrices([scenario.collateralMint, scenario.debtMint]).catch(() => null),
+    ]);
+    if (!mint) return errorResponse("not_found", "collateral mint not found onchain", 404);
+    if (!debtMint) return errorResponse("not_found", "debt mint not found onchain", 404);
+    const cPrice = priceMap?.[scenario.collateralMint];
+    const dPrice = priceMap?.[scenario.debtMint];
+    if (!cPrice || !dPrice) {
+      return errorResponse("no_reference_price", "reference price unavailable for one or both assets", 502);
+    }
+    const serverPrices: ReferencePrice[] = [
+      {
+        mint: scenario.collateralMint,
+        usdPrice: cPrice.usdPrice,
+        source: "jupiter-price-v3",
+        plan: jupiterPlanLabel(),
+        retrievedAt: Date.now(),
+        blockId: cPrice.blockId ? String(cPrice.blockId) : undefined,
+        decimals: mint.decimals,
+      },
+      {
+        mint: scenario.debtMint,
+        usdPrice: dPrice.usdPrice,
+        source: "jupiter-price-v3",
+        plan: jupiterPlanLabel(),
+        retrievedAt: Date.now(),
+        blockId: dPrice.blockId ? String(dPrice.blockId) : undefined,
+        decimals: debtMint.decimals,
+      },
+    ];
+
+    // Server re-assembly (cache-warm from the page's own reads). Each input
+    // degrades independently to the client-supplied copy on failure.
+    const [serverToken, serverMarket, serverConcentration] = await Promise.all([
+      fetchTokenIdentity(scenario.collateralMint).catch(() => input.token),
+      fetchMarketQuality(scenario.collateralMint).catch((): MarketQuality | null => input.market),
+      fetchConcentration(scenario.collateralMint)
+        .then((r) => r.concentration)
+        .catch(() => input.concentration),
+    ]);
+
+    const report = buildReport({
+      ...input,
+      mint,
+      debtVerification: { decimals: debtMint.decimals },
+      prices: serverPrices,
+      token: serverToken,
+      market: serverMarket,
+      concentration: serverConcentration,
+    });
     const id = saveReport(report);
     return okResponse({ id, report });
   } catch (err) {

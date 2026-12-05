@@ -5,6 +5,7 @@ import { referencePrices, quote, NoRouteError } from "@/lib/providers/jupiter";
 import { enrichQuote } from "@/lib/calc/quote";
 import { rawForUsd } from "@/lib/calc/price";
 import { guard, errorResponse, okResponse } from "@/lib/api";
+import { jupiterPlanLabel } from "@/lib/env";
 import type { ReferencePrice } from "@/lib/types";
 
 
@@ -26,22 +27,24 @@ export async function POST(req: NextRequest) {
   const q = parsed.data;
 
   try {
-    // verified mint decimals are the normalization source
-    const [mint, priceMap] = await Promise.all([
+    // verified mint decimals are the normalization source; collateral, debt
+    // and prices are independent reads (previously debt verification waited
+    // for the first two to finish)
+    const [mint, debt, priceMap] = await Promise.all([
       verifyMint(q.collateralMint),
+      verifyMint(q.debtMint),
       referencePrices([q.collateralMint, q.debtMint]),
     ]);
     if (!mint) return errorResponse("not_found", "collateral mint not found onchain", 404);
+    if (!debt) return errorResponse("not_found", "debt mint not found onchain", 404);
     const cPrice = priceMap[q.collateralMint];
     const dPrice = priceMap[q.debtMint];
     if (!cPrice || !dPrice) {
       return errorResponse("no_reference_price", "reference price unavailable for one or both assets", 502);
     }
-    const debt = await verifyMint(q.debtMint);
-    if (!debt) return errorResponse("not_found", "debt mint not found onchain", 404);
 
-    const collateral: ReferencePrice = { mint: q.collateralMint, usdPrice: cPrice.usdPrice, decimals: mint.decimals, source: "jupiter-price-v3", retrievedAt: Date.now() };
-    const debtRef: ReferencePrice = { mint: q.debtMint, usdPrice: dPrice.usdPrice, decimals: debt.decimals, source: "jupiter-price-v3", retrievedAt: Date.now() };
+    const collateral: ReferencePrice = { mint: q.collateralMint, usdPrice: cPrice.usdPrice, decimals: mint.decimals, source: "jupiter-price-v3", plan: jupiterPlanLabel(), retrievedAt: Date.now() };
+    const debtRef: ReferencePrice = { mint: q.debtMint, usdPrice: dPrice.usdPrice, decimals: debt.decimals, source: "jupiter-price-v3", plan: jupiterPlanLabel(), retrievedAt: Date.now() };
     const inputRaw = rawForUsd(q.sizeUsd, collateral.usdPrice, mint.decimals);
 
     try {

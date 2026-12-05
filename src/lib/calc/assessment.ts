@@ -35,6 +35,11 @@ const STABLES = new Set([
   "5oEDrDkbNK7sD2E8ukDJKPGACL2uZmgCcRtfnK27dTTB", // USDS (Sky on Solana)
 ]);
 
+/** Actual Jupiter tier for provenance — never claim "free-key" keylessly. */
+function jupPlan(i: AssessmentInput): "free-key" | "keyless" {
+  return i.prices.find((p) => p.plan)?.plan ?? "keyless";
+}
+
 export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verdict } {
   const findings: Finding[] = [];
   const { capacity, scenario, mint, concentration, market } = i;
@@ -78,7 +83,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       body: "Jupiter returned no viable onchain route from the collateral to the debt asset at any tested size. If this token were accepted as collateral today, liquidation would have no observed execution path.",
       evidence: [
         { label: "tested sizes", provenance: { kind: "user" }, value: capacity.rows.map((r) => formatUsd(r.sizeUsd)).join(", ") },
-        { label: "routes requested", provenance: { kind: "jupiter", endpoint: "/swap/v2/build", plan: "free-key", retrievedAt: Date.now() } },
+        { label: "routes requested", provenance: { kind: "jupiter", endpoint: "/swap/v2/build", plan: jupPlan(i), retrievedAt: Date.now() } },
       ],
     });
   } else if (quotedRows.length > 0) {
@@ -105,7 +110,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
         {
           label: "reference",
           provenance: i.prices[0]
-            ? { kind: "jupiter", endpoint: "/price/v3", plan: "free-key", retrievedAt: i.prices[0].retrievedAt }
+            ? { kind: "jupiter", endpoint: "/price/v3", plan: jupPlan(i), retrievedAt: i.prices[0].retrievedAt }
             : { kind: "unavailable", reason: "no reference price" },
           value: shortfallAt(scenario.exposureUsd) ? `shortfall ${formatPct(shortfallAt(scenario.exposureUsd)!.shortfallPct)}` : undefined,
         },
@@ -117,7 +122,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
         severity: "caution",
         title: `Quote failed at ${formatUsd(cliff.sizeUsd)}`,
         body: `The first size beyond the observed passing range could not be quoted (${cliff.error ?? "upstream failure"}). Capacity beyond ${formatUsd(maxPass ?? 0)} is unknown.`,
-        evidence: [{ label: "quote attempt", provenance: { kind: "jupiter", endpoint: "/swap/v2/build", plan: "free-key", retrievedAt: cliff.quoteAt } }],
+        evidence: [{ label: "quote attempt", provenance: { kind: "jupiter", endpoint: "/swap/v2/build", plan: jupPlan(i), retrievedAt: cliff.quoteAt } }],
       });
     }
     // route composition evidence
@@ -272,7 +277,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
           label: "price source",
           provenance:
             debtPrice.source === "jupiter-price-v3"
-              ? ({ kind: "jupiter", endpoint: "/price/v3", plan: "free-key", retrievedAt: debtPrice.retrievedAt } as Provenance)
+              ? ({ kind: "jupiter", endpoint: "/price/v3", plan: debtPrice.plan ?? "keyless", retrievedAt: debtPrice.retrievedAt } as Provenance)
               : ({ kind: "coingecko", endpoint: "/onchain/.../tokens/{mint}", plan: "analyst", retrievedAt: debtPrice.retrievedAt } as Provenance),
           value: `$${debtPrice.usdPrice}`,
         },

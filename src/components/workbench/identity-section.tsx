@@ -89,7 +89,7 @@ export function IdentitySection({
             <Stat
               label="reference price"
               value={referencePrice ? `$${trimNum(referencePrice.usdPrice, 6)}` : "—"}
-              provenance={referencePrice ? { kind: "jupiter", endpoint: "/price/v3", plan: "free-key", retrievedAt: referencePrice.retrievedAt } : { kind: "unavailable", reason: "price v3 returned nothing" }}
+              provenance={referencePrice ? { kind: "jupiter", endpoint: "/price/v3", plan: referencePrice.plan ?? "keyless", retrievedAt: referencePrice.retrievedAt } : { kind: "unavailable", reason: "price v3 returned nothing" }}
             />
           </div>
         </div>

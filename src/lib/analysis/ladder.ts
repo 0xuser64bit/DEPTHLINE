@@ -3,7 +3,7 @@
  * Streams rows as they land (NDJSON), honors upstream pacing, aborts on
  * consecutive hard failures, and optionally refines the cliff boundary.
  */
-import { env } from "@/lib/env";
+import { jupiterPlanLabel } from "@/lib/env";
 import { log } from "@/lib/log";
 import { USDC_MINT } from "@/lib/addr";
 import type {
@@ -51,6 +51,7 @@ export async function runLadder(
     usdPrice: cPrice.usdPrice,
     decimals: ctx.collateralDecimals,
     source: "jupiter-price-v3",
+    plan: jupiterPlanLabel(),
     retrievedAt: Date.now(),
     blockId: cPrice.blockId ? String(cPrice.blockId) : undefined,
   };
@@ -59,6 +60,7 @@ export async function runLadder(
     usdPrice: dPrice.usdPrice,
     decimals: ctx.debtDecimals,
     source: "jupiter-price-v3",
+    plan: jupiterPlanLabel(),
     retrievedAt: Date.now(),
     blockId: dPrice.blockId ? String(dPrice.blockId) : undefined,
   };
@@ -170,7 +172,4 @@ export async function runLadder(
 export function defaultDebtMint(): string {
   return USDC_MINT;
 }
-
-export function jupiterPlanLabel(): "free-key" | "keyless" {
-  return env.jupiterKey ? "free-key" : "keyless";
-}
+{}

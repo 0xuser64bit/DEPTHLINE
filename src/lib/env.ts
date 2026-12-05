@@ -26,6 +26,11 @@ export const env = {
   reportTtlMs: Number(process.env.REPORT_TTL_MS ?? 3_600_000),
 } as const;
 
+/** Jupiter plan label for provenance records: actual key presence, never assumed. */
+export function jupiterPlanLabel(): "free-key" | "keyless" {
+  return env.jupiterKey ? "free-key" : "keyless";
+}
+
 export function providerStatus() {
   return {
     coingecko: env.coingeckoKey ? "key" : "keyless-mirror",

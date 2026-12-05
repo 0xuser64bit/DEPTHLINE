@@ -46,6 +46,8 @@ export interface ReferencePrice {
   source: "jupiter-price-v3" | "coingecko";
   retrievedAt: number;
   blockId?: string;
+  /** Jupiter access tier at retrieval — provenance must not claim "free-key" keylessly */
+  plan?: "free-key" | "keyless";
   /** provider-reported decimals; must match the verified mint or be flagged */
   decimals?: number;
 }

@@ -1,7 +1,10 @@
 /**
- * Report assembly — server-side integrity boundary. The client supplies raw
- * quote outputs; shortfall/capacity/findings are recomputed here so a
- * tampered client cannot fabricate numbers (docs/SECURITY.md §4).
+ * Report assembly — server-side integrity boundary. The client supplies
+ * raw quote outputs (re-quoting here would cost another full ladder);
+ * everything else is server-verified in the route: mint + debt decimals
+ * onchain, reference prices freshly fetched, token/market/concentration
+ * re-assembled server-side. Shortfall/capacity/findings are always
+ * recomputed here so a tampered client cannot fabricate derived numbers.
  */
 import { ScenarioSchema } from "@/lib/schemas";
 import { z } from "zod";
@@ -30,7 +33,10 @@ export const ReportRequest = z.object({
   token: z.custom<TokenIdentity | null>((v) => v === null || typeof v === "object"),
   market: z.custom<MarketQuality | null>((v) => v === null || typeof v === "object"),
   concentration: z.custom<Concentration | null>((v) => v === null || typeof v === "object"),
-  prices: z.array(z.custom<ReferencePrice>((v) => !!v && typeof v === "object" && "usdPrice" in v)).min(1),
+  // Accepted for compatibility but IGNORED by the route, which re-fetches
+  // reference prices server-side (client-supplied prices could fabricate
+  // shortfalls). Kept optional so API clients need not send them.
+  prices: z.array(z.custom<ReferencePrice>((v) => !!v && typeof v === "object" && "usdPrice" in v)).optional().default([]),
   rawQuotes: z
     .array(
       z.object({
