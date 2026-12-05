@@ -49,7 +49,9 @@ export function Stat({
   return (
     <div title={title} className={cn("panel-inset min-w-0 px-3 py-2.5", className)}>
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-[10px] font-medium tracking-[0.08em] text-paper-mute uppercase">{label}</span>
+        <span className="min-w-0 text-[10px] leading-[1.25] font-medium tracking-[0.08em] break-words text-paper-mute uppercase">
+          {label}
+        </span>
         {provenance ? <ProvenanceBadge provenance={provenance} /> : null}
       </div>
       <div className={cn("num mt-1 truncate text-[15px] font-medium", toneClass)}>
