@@ -22,7 +22,7 @@ import { RememberPreflight } from "@/components/recents";
 import { ScenarioForm } from "./scenario-form";
 import { IdentitySection, HolderSection } from "./identity-section";
 import { LadderDisplay } from "./ladder-display";
-import { ReportView } from "./report-view";
+import { ReportView, PrintHeader } from "./report-view";
 
 type Phase = "loading" | "invalid" | "ready" | "running" | "report" | "error";
 
@@ -405,6 +405,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
 
   return (
     <main className="flex flex-1 flex-col gap-7">
+      {report ? <PrintHeader report={report} /> : null}
       <RememberPreflight mint={mintInput} symbol={identity.token?.symbol ?? null} name={identity.token?.name ?? null} />
       {reportNotice ? (
         <div role="status" className="border border-signal-dim bg-signal/5 px-4 py-2.5 text-[11.5px] text-signal-bright">

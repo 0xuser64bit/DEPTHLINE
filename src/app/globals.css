@@ -180,24 +180,50 @@ body {
   }
 }
 
+/* Elements shown only when printing the assessment as a document. */
+.print-only {
+  display: none;
+}
+
+@page {
+  margin: 14mm 12mm;
+}
+
 @media print {
-  /* dark instrument must not print as light text on white */
+  /* The instrument is dark; a printed artifact must be legible ink-on-paper. */
   body {
     background: #fff !important;
     color: #111 !important;
-    font-size: 11px;
+    font-size: 10.5px;
+    line-height: 1.45;
   }
   body * {
     background: transparent !important;
     color: #111 !important;
-    border-color: #bbb !important;
+    border-color: #c4c4c4 !important;
     text-shadow: none !important;
     box-shadow: none !important;
   }
   .no-print {
     display: none !important;
   }
+  .print-only {
+    display: block !important;
+  }
+  /* keep the reading atomic across page breaks */
+  figure,
+  table,
+  article {
+    break-inside: avoid;
+  }
+  .break-before {
+    break-before: page;
+  }
   a[href]::after {
     content: "";
+  }
+  /* signal colours survive to grayscale meaningfully; force ink for keys */
+  svg text {
+    fill: #444 !important;
   }
 }

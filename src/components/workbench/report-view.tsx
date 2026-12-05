@@ -58,6 +58,9 @@ export function ReportView({ report, reportId }: { report: AnalysisReport; repor
             <button onClick={() => copy("json")} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
               copy json
             </button>
+            <button onClick={() => window.print()} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
+              print
+            </button>
             <button onClick={download} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
               download
             </button>
@@ -156,6 +159,39 @@ export function ReportView({ report, reportId }: { report: AnalysisReport; repor
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * PrintHeader — the artifact's masthead. A report pasted into a governance
+ * memo needs to identify itself on paper: asset, scenario, timestamps, and the
+ * standing non-endorsement. Hidden on screen; rendered by the workbench when a
+ * report exists so it heads the printed page.
+ */
+export function PrintHeader({ report }: { report: AnalysisReport }) {
+  const symbol = report.identity.token?.symbol ?? report.scenario.collateralMint.slice(0, 8);
+  const mint = report.scenario.collateralMint;
+  return (
+    <div className="print-only mb-4 border-b border-rule-strong pb-3">
+      <div className="flex items-baseline justify-between">
+        <span className="text-[16px] font-medium tracking-tight">DEPTHLINE — collateral preflight</span>
+        <span className="num text-[10px]">report v{report.version}</span>
+      </div>
+      <div className="num mt-2 grid grid-cols-2 gap-x-8 gap-y-0.5 text-[10.5px]">
+        <span>
+          asset · {symbol} ({mint.slice(0, 6)}…{mint.slice(-6)})
+        </span>
+        <span>generated · {new Date(report.createdAt).toISOString()}</span>
+        <span>exposure · ${report.scenario.exposureUsd.toLocaleString("en-US")}</span>
+        <span>constraint · ≤ {report.scenario.impactConstraintPct}% execution cost</span>
+        <span>verdict · {report.verdict}</span>
+        <span>quotes · {report.capacity.rows.filter((r) => r.status === "quoted").length}/{report.capacity.rows.length} landed</span>
+      </div>
+      <p className="mt-2 text-[9.5px] leading-relaxed">
+        Point-in-time observations. Capacity claims are bounded by tested sizes. Not an oracle, not a risk model, not a
+        recommendation.
+      </p>
+    </div>
   );
 }
 
