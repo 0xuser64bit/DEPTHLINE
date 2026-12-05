@@ -1,0 +1,17 @@
+[     120ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3111/_next/static/chunks/0-ib_next_dist_0y0zclg55kdv4._.js:715
+[     152ms] [LOG] [HMR] connected @ http://localhost:3111/_next/static/chunks/0-ib_next_dist_0y0zclg55kdv4._.js:715
+[     402ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3111/_next/static/chunks/0-ib_next_dist_0y0zclg55kdv4._.js:715
+[     416ms] [LOG] [Fast Refresh] done in 115ms @ http://localhost:3111/_next/static/chunks/0-ib_next_dist_0y0zclg55kdv4._.js:715
+[    3722ms] TypeError: Cannot read properties of undefined (reading 'kind')
+    at ProvenanceBadge (http://localhost:3111/_next/static/chunks/src_0a00wf3vz81z2._.js:65:41)
+    at Object.react_stack_bottom_frame (http://localhost:3111/_next/static/chunks/0-ib_next_dist_compiled_react-dom_cjs_react-dom-client_development_1gpfn6ahjpw03.js:15066:24)
+    at renderWithHooks (http://localhost:3111/_next/static/chunks/0-ib_next_dist_compiled_react-dom_cjs_react-dom-client_development_1gpfn6ahjpw03.js:4450:24)
+    at updateFunctionComponent (http://localhost:3111/_next/static/chunks/0-ib_next_dist_compiled_react-dom_cjs_react-dom-client_development_1gpfn6ahjpw03.js:5940:21)
+    at beginWork (http://localhost:3111/_next/static/chunks/0-ib_next_dist_compiled_react-dom_cjs_react-dom-client_development_1gpfn6ahjpw03.js:6566:24)
+    at runWithFiberInDEV (http://localhost:3111/_next/static/chunks/0-ib_next_dist_compiled_react-dom_cjs_react-dom-client_development_1gpfn6ahjpw03.js:776:74)
+    at performUnitOfWork (http://localhost:3111/_next/static/chunks/0-ib_next_dist_compiled_react-dom_cjs_react-dom-client_development_1gpfn6ahjpw03.js:9459:97)
+    at workLoopSync (http://localhost:3111/_next/static/chunks/0-ib_next_dist_compiled_react-dom_cjs_react-dom-client_development_1gpfn6ahjpw03.js:9353:40)
+    at renderRootSync (http://localhost:3111/_next/static/chunks/0-ib_next_dist_compiled_react-dom_cjs_react-dom-client_development_1gpfn6ahjpw03.js:9337:13)
+    at performWorkOnRoot (http://localhost:3111/_next/static/chunks/0-ib_next_dist_compiled_react-dom_cjs_react-dom-client_development_1gpfn6ahjpw03.js:9000:47)
+    at performWorkOnRootViaSchedulerTask (http://localhost:3111/_next/static/chunks/0-ib_next_dist_compiled_react-dom_cjs_react-dom-client_development_1gpfn6ahjpw03.js:10174:9)
+    at MessagePort.performWorkUntilDeadline (http://localhost:3111/_next/static/chunks/0-ib_next_dist_compiled_0qnuck_irkwy8._.js:1842:64)

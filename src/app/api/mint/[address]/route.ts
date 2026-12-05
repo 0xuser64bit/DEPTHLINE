@@ -3,6 +3,8 @@ import { SolanaAddress } from "@/lib/schemas";
 import { verifyMint } from "@/lib/providers/solana";
 import { tokenMeta, referencePrices } from "@/lib/providers/jupiter";
 import { guard, errorResponse, okResponse } from "@/lib/api";
+import { env } from "@/lib/env";
+import type { TokenIdentity } from "@/lib/types";
 
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ address: string }> }) {
@@ -20,11 +22,22 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
       if (!mint) {
         return errorResponse("not_found", "no mint account exists at this address", 404);
       }
-      const [token, prices] = await Promise.all([
+      const [meta, prices] = await Promise.all([
         tokenMeta(address).catch(() => null),
         referencePrices([address]).catch(() => ({} as Record<string, { usdPrice: number }>)),
       ]);
       const price = prices[address];
+      const token: TokenIdentity | null = meta
+        ? {
+            address: meta.address,
+            symbol: meta.symbol,
+            name: meta.name,
+            icon: meta.icon,
+            organicScore: meta.organicScore ?? undefined,
+            organicScoreLabel: meta.organicScoreLabel ?? undefined,
+            provenance: { kind: "jupiter", endpoint: "/tokens/v2/search", plan: env.jupiterKey ? "free-key" : "keyless", retrievedAt: Date.now() },
+          }
+        : null;
       return okResponse({
         mint,
         token,
