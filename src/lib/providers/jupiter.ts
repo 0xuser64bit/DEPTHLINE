@@ -1,0 +1,195 @@
+/**
+ * Jupiter adapter — quotes, reference prices, token metadata.
+ *
+ * Routing semantics (verified live + docs, Dec 2026):
+ *  - GET /swap/v2/build → Metis ONCHAIN routing only (multi-AMM DEX routes).
+ *    Raw swap instructions are returned too — we ignore them entirely; nothing
+ *    is ever built, signed, or sent.
+ *  - GET /swap/v2/order → meta-aggregator; may include RFQ market makers
+ *    (router: "jupiterz" etc.). NOT pool liquidity — always labeled as the
+ *    aggregated/RFQ lane.
+ *  - directRouteOnly=true → single-AMM route (pure pool quote).
+ *
+ * Rate limits: free key 1 rps, keyless 0.5 rps (sliding window). The Gate
+ * serializes calls with minimum spacing; 429s back off honoring
+ * x-ratelimit-reset.
+ */
+import { z } from "zod";
+import { env } from "@/lib/env";
+import { QUOTE_TAKER } from "@/lib/addr";
+import type { Engine } from "@/lib/types";
+import { JupBuildQuote, JupOrderQuote, JupPriceV3, JupTokenSearch } from "@/lib/schemas";
+import { cached } from "@/lib/cache";
+import { Gate } from "./gate";
+import { ProviderError, fetchJson } from "./http";
+
+const key = env.jupiterKey;
+const gate = new Gate(key ? 1050 : 2100);
+const BASE = env.jupiterBaseUrl;
+
+function headers(): Record<string, string> {
+  return key ? { "x-api-key": key } : {};
+}
+
+// ---- reference pricing (Price v3) ------------------------------------------
+
+export interface PriceResult {
+  usdPrice: number;
+  blockId?: number;
+}
+
+export async function referencePrices(mints: string[]): Promise<Record<string, PriceResult>> {
+  if (mints.length === 0) return {};
+  const ids = mints.join(",");
+  const d = await cached(`jup:price:${ids}`, 10_000, async () => {
+    const url = `${BASE}/price/v3?ids=${ids}`;
+    const { data } = await gate.run(() =>
+      fetchJson(url, JupPriceV3, { label: "jup:price/v3", init: { headers: headers() } }),
+    );
+    return data ?? {};
+  });
+  const out: Record<string, PriceResult> = {};
+  for (const [mint, v] of Object.entries(d)) {
+    out[mint] = { usdPrice: v.usdPrice, blockId: v.blockId };
+  }
+  return out;
+}
+
+// ---- token metadata (Token API v2) ------------------------------------------
+
+export interface JupTokenMeta {
+  address: string;
+  symbol: string;
+  name: string;
+  icon?: string;
+  decimals: number;
+  liquidityUsd: number | null;
+  organicScoreLabel: "low" | "medium" | "high" | null;
+  organicScore: number | null;
+  tokenProgram: string | null;
+}
+
+export async function tokenMeta(mint: string): Promise<JupTokenMeta | null> {
+  const d = await cached<JupTokenMeta | null>(`jup:token:${mint}`, 600_000, async () => {
+    const url = `${BASE}/tokens/v2/search?query=${mint}`;
+    const { data } = await gate.run(() =>
+      fetchJson(url, JupTokenSearch, { label: "jup:tokens/v2/search", init: { headers: headers() } }),
+    );
+    const rows = data ?? [];
+    const row = rows.find((t) => t.id === mint);
+    if (!row) return null;
+    const label = row.organicScoreLabel;
+    return {
+      address: row.id,
+      symbol: row.symbol,
+      name: row.name,
+      icon: row.icon ?? undefined,
+      decimals: row.decimals,
+      liquidityUsd: row.liquidity ?? null,
+      organicScore: row.organicScore ?? null,
+      organicScoreLabel:
+        label === "low" || label === "medium" || label === "high" ? label : null,
+      tokenProgram: row.tokenProgram ?? null,
+    } satisfies JupTokenMeta;
+  });
+  return d;
+}
+
+// ---- quotes -----------------------------------------------------------------
+
+export interface RawQuote {
+  inAmountRaw: string;
+  outAmountRaw: string;
+  otherAmountThresholdRaw?: string;
+  priceImpactPct: number | null;
+  legs: { label: string; percent: number; ammKey: string }[];
+  router: string | null;
+  engine: Engine;
+  quoteAt: number;
+  slippageBps: number;
+}
+
+export interface QuoteParams {
+  inputMint: string;
+  outputMint: string;
+  amountRaw: string;
+  slippageBps: number;
+  engine: Engine;
+  /** restrict to single-AMM routes */
+  directRouteOnly?: boolean;
+}
+
+export class NoRouteError extends Error {
+  constructor(readonly detail: unknown) {
+    super("no executable route");
+    this.name = "NoRouteError";
+  }
+}
+
+const ERROR_BODY = z.object({
+  error: z.union([z.string(), z.array(z.unknown()), z.object({}).passthrough(), z.null()]).optional(),
+  errorDescription: z.string().optional(),
+  errorCode: z.union([z.number(), z.string()]).optional(),
+  router: z.string().optional(),
+});
+
+export async function quote(params: QuoteParams): Promise<RawQuote> {
+  const isOnchain = params.engine === "onchain-dex";
+  const endpoint = isOnchain ? "/swap/v2/build" : "/swap/v2/order";
+  const qs = new URLSearchParams({
+    inputMint: params.inputMint,
+    outputMint: params.outputMint,
+    amount: params.amountRaw,
+    slippageBps: String(params.slippageBps),
+  });
+  if (isOnchain) qs.set("taker", QUOTE_TAKER);
+  if (params.directRouteOnly) qs.set("directRouteOnly", "true");
+  const url = `${BASE}${endpoint}?${qs.toString()}`;
+
+  const result = await gate.run(async () => {
+    const { data, status } = await fetchJson(
+      url,
+      z.union([JupBuildQuote, JupOrderQuote, ERROR_BODY]),
+      {
+        label: `jup:${endpoint}`,
+        init: { headers: { accept: "application/json", ...headers() } },
+      },
+    );
+    return { data, status };
+  });
+
+  const body = result.data;
+  if (body && typeof body === "object" && "error" in body && body.error !== null && body.error !== undefined) {
+    // validation errors (e.g. invalid taker, missing params) come back as error objects
+    const message =
+      typeof body.error === "string"
+        ? body.error
+        : body.errorDescription ?? "quote rejected";
+    if (message.toLowerCase().includes("no route") || message.toLowerCase().includes("route")) {
+      throw new NoRouteError(message);
+    }
+    throw new ProviderError(`jup:${endpoint} → ${message}`, undefined, body.error);
+  }
+
+  if (!body || !("outAmount" in body)) {
+    throw new ProviderError(`jup:${endpoint} → unexpected response`, result.status);
+  }
+
+  const legs = body.routePlan.map((l) => ({
+    label: l.swapInfo.label ?? "unknown",
+    percent: l.percent ?? 0,
+    ammKey: l.swapInfo.ammKey,
+  }));
+
+  return {
+    inAmountRaw: body.inAmount,
+    outAmountRaw: body.outAmount,
+    otherAmountThresholdRaw: body.otherAmountThreshold,
+    priceImpactPct: body.priceImpactPct != null ? Number(body.priceImpactPct) : null,
+    legs,
+    router: "router" in body ? body.router ?? null : null,
+    engine: params.engine,
+    quoteAt: Date.now(),
+    slippageBps: params.slippageBps,
+  };
+}

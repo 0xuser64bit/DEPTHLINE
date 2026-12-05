@@ -7,7 +7,7 @@
 // ---- provenance ----------------------------------------------------------
 export type Provenance =
   | { kind: "onchain"; source: "helius" | "public-rpc"; retrievedAt: number }
-  | { kind: "coingecko"; endpoint: string; plan: "analyst" | "keyless-mirror" | "public-v3"; retrievedAt: number }
+  | { kind: "coingecko"; endpoint: string; plan: "analyst" | "demo" | "keyless-mirror" | "public-v3"; retrievedAt: number }
   | { kind: "jupiter"; endpoint: string; plan: "free-key" | "keyless"; retrievedAt: number }
   | { kind: "derived"; spec: string }
   | { kind: "user" }

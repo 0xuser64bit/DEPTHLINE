@@ -17,7 +17,8 @@ export function isValidSolanaAddress(s: string): boolean {
 }
 
 /** Well-known program ids (facts used for labeling, not security decisions). */
-export const TOKEN_PROGRAM = "TokenkegQfeZYiSVnrrbnsK1nQ8kt43sQn4HbXYPnX9n8";
+/** SPL Token program (verified on-chain, Dec 2026). */
+export const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 export const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 export const NATIVE_MINT = "So11111111111111111111111111111111111111112";
 export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";

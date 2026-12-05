@@ -100,6 +100,14 @@ export const CgTokenData = z.object({
   }),
 });
 
+/**
+ * Lenient numeric: upstreams mix numbers and numeric strings (GT mirror emits
+ * strings for every numeric field). Values are coerced, never dropped.
+ */
+const numeric = z
+  .union([z.number(), z.string()])
+  .transform((v) => (typeof v === "number" ? v : Number(v)));
+
 export const CgTokenPools = z.object({
   data: z.array(
     z.object({
@@ -107,18 +115,23 @@ export const CgTokenPools = z.object({
       attributes: z.object({
         address: z.string(),
         name: z.string(),
-        created_at: z.string().nullable().optional(),
-        base_token_price_usd: z.number().nullable().optional(),
-        reserve_in_usd: z.number().nullable().optional(),
-        volume_usd: z.object({ h24: z.number().nullable().optional() }).optional(),
+        pool_created_at: z.string().nullable().optional(),
+        base_token_price_usd: numeric.nullable().optional(),
+        reserve_in_usd: numeric.nullable().optional(),
+        volume_usd: z
+          .object({ h24: numeric.nullable().optional() })
+          .nullable()
+          .optional(),
         transactions: z.unknown().optional(),
         relationships: z.unknown().optional(),
       }),
-      relationships: z.object({
-        dex: z.object({ data: z.object({ id: z.string() }) }).optional(),
-        base_token: z.unknown().optional(),
-        quote_token: z.unknown().optional(),
-      }).optional(),
+      relationships: z
+        .object({
+          dex: z.object({ data: z.object({ id: z.string() }) }).optional(),
+          base_token: z.unknown().optional(),
+          quote_token: z.unknown().optional(),
+        })
+        .optional(),
     }),
   ),
 });
@@ -189,7 +202,7 @@ export const JupTokenSearch = z.array(
   }),
 );
 
-export const SwapLeg = z.object({
+const SwapLeg = z.object({
   percent: z.number().nullable().optional(),
   swapInfo: z.object({
     ammKey: z.string(),
@@ -202,8 +215,6 @@ export const SwapLeg = z.object({
 });
 
 const SwapCommon = {
-  inputMint: z.string(),
-  outputMint: z.string(),
   inAmount: z.string(),
   outAmount: z.string(),
   otherAmountThreshold: z.string().optional(),
@@ -213,7 +224,12 @@ const SwapCommon = {
 };
 
 /** /swap/v2/build — Metis onchain routing (raw instructions are ignored). */
-export const JupBuildQuote = z.object(SwapCommon);
+export const JupBuildQuote = z.object({
+  ...SwapCommon,
+  inputMint: z.string(),
+  outputMint: z.string(),
+});
 
-/** /swap/v2/order — meta-aggregator (may be RFQ; `router` is surfaced). */
+/** /swap/v2/order — meta-aggregator (may be RFQ; `router` is surfaced).
+ * NOTE: /order responses omit inputMint/outputMint (unlike /build). */
 export const JupOrderQuote = z.object({ ...SwapCommon, router: z.string().nullable().optional() });
