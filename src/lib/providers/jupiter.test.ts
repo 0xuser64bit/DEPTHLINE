@@ -131,7 +131,11 @@ describe("coingecko adapter (fixtures, keyless)", () => {
       reserveUsd: 1_234_567,
       volumeUsd24h: 4242,
     });
-    expect(pools![0].provenance.plan).toBe("keyless-mirror");
+    const provenance = pools![0].provenance;
+    expect(provenance.kind).toBe("coingecko");
+    if (provenance.kind === "coingecko") {
+      expect(provenance.plan).toBe("keyless-mirror");
+    }
   });
 
   it("holders degrade to null with 401 (Analyst-only endpoint)", async () => {

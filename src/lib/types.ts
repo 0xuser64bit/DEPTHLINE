@@ -46,6 +46,8 @@ export interface ReferencePrice {
   source: "jupiter-price-v3" | "coingecko";
   retrievedAt: number;
   blockId?: string;
+  /** provider-reported decimals; must match the verified mint or be flagged */
+  decimals?: number;
 }
 
 export interface PoolSummary {

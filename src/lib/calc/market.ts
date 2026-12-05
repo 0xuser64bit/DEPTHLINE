@@ -1,0 +1,59 @@
+/**
+ * Market-quality metrics (docs/CALCULATIONS.md §5).
+ * Reserve liquidity ≠ executable liquidity — kept separate by design.
+ */
+import type { OhlcvCandle } from "@/lib/providers/coingecko";
+import type { MarketQuality, PoolSummary, VolatilityStat } from "@/lib/types";
+
+/** Dedupe pools by address (pools endpoint + pool detail may overlap). */
+export function dedupePools(pools: PoolSummary[]): PoolSummary[] {
+  const seen = new Map<string, PoolSummary>();
+  for (const p of pools) {
+    const existing = seen.get(p.address);
+    if (!existing || p.reserveUsd > existing.reserveUsd) seen.set(p.address, p);
+  }
+  return [...seen.values()].sort((a, b) => b.reserveUsd - a.reserveUsd);
+}
+
+export function totalReserveUsd(pools: PoolSummary[]): number {
+  return dedupePools(pools).reduce((acc, p) => acc + (Number.isFinite(p.reserveUsd) ? p.reserveUsd : 0), 0);
+}
+
+/**
+ * Parkinson realized volatility from OHLCV highs/lows (annualized √365).
+ * Needs ≥5 usable candles; null otherwise (never a fabricated number).
+ */
+export function parkinsonVolatility(
+  candles: OhlcvCandle[] | null,
+  windowDays: number,
+): VolatilityStat {
+  const usable = (candles ?? []).filter((c) => c.h > 0 && c.l >= 0 && c.h >= c.l);
+  if (usable.length < 5) {
+    return {
+      annualizedParkinson: null,
+      windowDays,
+      candleCount: usable.length,
+      provenance: { kind: "unavailable", reason: `insufficient history: ${usable.length} usable candles` },
+    };
+  }
+  const ln2 = Math.log(2);
+  const meanLogHL = usable.reduce((acc, c) => acc + Math.log(c.h / c.l) ** 2, 0) / (4 * ln2 * usable.length);
+  return {
+    annualizedParkinson: Math.sqrt(meanLogHL * 365),
+    windowDays,
+    candleCount: usable.length,
+    provenance: { kind: "derived", spec: "CALCULATIONS.md §5 parkinson-volatility" },
+  };
+}
+
+export function freshnessLabel(retrievedAt: number, now = Date.now()): string {
+  const ageS = Math.max(0, Math.round((now - retrievedAt) / 1000));
+  if (ageS < 60) return `${ageS}s ago`;
+  if (ageS < 3600) return `${Math.round(ageS / 60)}m ago`;
+  return `${Math.round(ageS / 3600)}h ago`;
+}
+
+/** Quote staleness: quotes older than this are flagged in the UI. */
+export const QUOTE_STALE_MS = 120_000;
+export const MARKET_STALE_MS = 15 * 60_000;
+export const HOLDER_STALE_MS = 60 * 60_000;
