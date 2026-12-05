@@ -64,6 +64,15 @@ DEPTHLINE makes the measurement self-serve, pre-listing, cross-venue, and free t
 
 ---
 
+## Screenshots
+
+| | |
+|---|---|
+| ![landing](docs/screenshots/landing.png) | ![long-tail run](docs/screenshots/longtail-ladder.png) |
+| Landing | Long-tail asset: capacity $19.9k of $50k required — uncovered $30.1k |
+| ![liquid asset](docs/screenshots/liquid-jup.png) | |
+| Same scenario on a liquid asset: full exposure covered at ≤1.2% cost | |
+
 ## Quick start
 
 ```bash

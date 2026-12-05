@@ -51,7 +51,9 @@ export function IdentitySection({
               <div>
                 <div className="flex items-baseline gap-2">
                   <h3 className="font-display text-2xl text-paper">{token?.symbol ?? "unknown"}</h3>
-                  <span className="text-sm text-paper-dim">{token?.name ?? ""}</span>
+                  {token && token.name && token.name.toLowerCase() !== token.symbol.toLowerCase() ? (
+                    <span className="text-sm text-paper-dim">{token.name}</span>
+                  ) : null}
                 </div>
                 <p className="addr mt-0.5 break-all text-[11px] text-paper-mute">{mint.address}</p>
               </div>
