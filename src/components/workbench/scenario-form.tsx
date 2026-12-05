@@ -7,6 +7,7 @@ import type { Engine, Scenario } from "@/lib/types";
 import { defaultLadder } from "@/lib/calc/capacity";
 import { parseLadderInput } from "@/lib/calc/ladder-input";
 import { NATIVE_MINT, USDC_MINT, USDT_MINT } from "@/lib/addr";
+import { SCENARIO_PRESETS } from "@/lib/samples";
 
 const ENGINE_LABEL: Record<Engine, { label: string; tone: "signal" | "route" }> = {
   "onchain-dex": { label: "onchain DEX", tone: "signal" },
@@ -125,6 +126,31 @@ function ScenarioFormImpl({
 
   return (
     <div className="border border-rule">
+      {/* presets — the constraints venues publish, as starting points */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-rule px-4 py-2.5">
+        <span className="label mr-1">presets</span>
+        {SCENARIO_PRESETS.map((p) => {
+          const active = scenario.exposureUsd === p.exposureUsd && scenario.impactConstraintPct === p.impactConstraintPct;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              disabled={disabled}
+              aria-pressed={active}
+              title={p.note}
+              onClick={() => patch({ exposureUsd: p.exposureUsd, impactConstraintPct: p.impactConstraintPct })}
+              className={`label border px-2 py-1 text-[10px] transition-colors disabled:opacity-40 ${
+                active
+                  ? "border-signal/50 bg-signal/10 text-signal-bright"
+                  : "border-rule-strong text-ink-mute hover:border-signal/40 hover:text-ink-dim"
+              }`}
+            >
+              {p.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* decision fields — the scenario you are testing */}
       <div className="grid divide-rule sm:grid-cols-2 sm:divide-x lg:grid-cols-4">
         <Cell label="Exposure" hint="USD" note="collateral value that may need to be sold at once">
