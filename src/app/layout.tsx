@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -26,6 +26,11 @@ const TITLE = "DEPTHLINE — collateral preflight for Solana lending markets";
 const DESCRIPTION =
   "Before a token becomes collateral: executable liquidation capacity, live-quoted, evidence-backed. A collateral admission instrument for Solana lending market curators.";
 
+export const viewport: Viewport = {
+  themeColor: "#080a0c",
+  colorScheme: "dark",
+};
+
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
@@ -45,7 +50,15 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`}>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:border focus:border-signal focus:bg-panel focus:px-3 focus:py-2 focus:text-[12px] focus:text-signal"
+        >
+          Skip to content
+        </a>
+        {children}
+      </body>
     </html>
   );
 }

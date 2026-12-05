@@ -429,7 +429,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
   const displayScenario = runScenario ?? scenario;
 
   return (
-    <main className="flex flex-1 flex-col gap-7">
+    <main id="main" className="flex flex-1 flex-col gap-7">
       {report ? <PrintHeader report={report} /> : null}
       <RememberPreflight mint={mintInput} symbol={identity.token?.symbol ?? null} name={identity.token?.name ?? null} />
       {reportNotice ? (

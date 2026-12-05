@@ -122,7 +122,7 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
               }
             }}
             placeholder="Paste a mint, or search a recent asset…"
-            className="num h-12 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-faint"
+            className="num h-12 flex-1 bg-transparent text-[14px] text-ink placeholder:text-ink-faint"
             aria-label="Search mints and commands"
           />
           <kbd className="label border border-rule-strong px-1.5 py-0.5 text-[9px] text-ink-faint">esc</kbd>
