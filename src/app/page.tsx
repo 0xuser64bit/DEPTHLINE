@@ -13,9 +13,12 @@ export default function Landing() {
       <header className="flex items-center justify-between border-b border-rule py-4">
         <Brand />
         <nav className="flex items-center gap-5">
-          <a href="#method" className="label hover:text-ink">
-            method
+          <a href="#how" className="label hover:text-ink">
+            how it works
           </a>
+          <Link href="/method" className="label hover:text-ink">
+            method
+          </Link>
           <span className="num hidden items-center gap-1 border border-rule-strong px-2 py-1 text-[10px] text-ink-mute sm:inline-flex">
             <kbd className="text-ink-faint">⌘K</kbd> to search
           </span>
@@ -91,7 +94,7 @@ export default function Landing() {
         </section>
 
         {/* ---- method ----------------------------------------------------- */}
-        <section id="method" className="scroll-mt-6 py-14">
+        <section id="how" className="scroll-mt-6 py-14">
           <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
             <div>
               <p className="label text-signal">The preflight</p>
@@ -133,7 +136,10 @@ export default function Landing() {
           <p className="mt-8 max-w-3xl border-l-2 border-signal-dim pl-4 text-[12px] leading-relaxed text-ink-mute">
             DEPTHLINE is an analysis instrument — not an oracle, not a risk model, not a recommendation. Quotations
             are point-in-time observations. Capacity claims are bounded by the sizes actually tested. No composite
-            score is produced: read the evidence.
+            score is produced: read the evidence.{" "}
+            <Link href="/method" className="text-signal hover:underline">
+              Read the full method →
+            </Link>
           </p>
         </section>
       </main>
