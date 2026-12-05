@@ -1,0 +1,91 @@
+/**
+ * Outbound rate limiting + inbound IP limiting.
+ *
+ * Outbound: per-provider token buckets sized to our documented upstream quotas
+ * (docs/API_DESIGN.md) plus pacing floors — Jupiter's 1 rps free tier is the
+ * binding constraint, enforced both by bucket and minimum spacing.
+ *
+ * Inbound: simple per-IP token buckets protecting the same upstream budgets.
+ */
+
+type Bucket = { tokens: number; last: number; capacity: number; refillPerSec: number };
+
+const buckets = new Map<string, Bucket>();
+
+export type ProviderBudget = "coingecko" | "coingecko-mirror" | "jupiter" | "solana" | "helius";
+
+const BUDGETS: Record<ProviderBudget, { capacity: number; refillPerSec: number }> = {
+  coingecko: { capacity: 60, refillPerSec: 4 }, // Analyst: 500 rpm → conservative 4 rps
+  "coingecko-mirror": { capacity: 5, refillPerSec: 0.35 }, // ~30 rpm keyless
+  jupiter: { capacity: 2, refillPerSec: 0.9 }, // free key 1 rps (0.5 keyless below)
+  solana: { capacity: 4, refillPerSec: 0.8 }, // public RPC per-method bursts
+  helius: { capacity: 8, refillPerSec: 8 }, // 10 rpc rps free
+};
+
+/** Keyless Jupiter runs at half the rate of keyed access. */
+export function jupiterBudget(apiKey: boolean): { capacity: number; refillPerSec: number } {
+  return apiKey ? BUDGETS.jupiter : { capacity: 1, refillPerSec: 0.45 };
+}
+
+export class RateLimitError extends Error {
+  readonly retryAfterMs: number;
+  constructor(budget: string, retryAfterMs: number) {
+    super(`rate budget exhausted: ${budget}`);
+    this.name = "RateLimitError";
+    this.retryAfterMs = retryAfterMs;
+  }
+}
+
+function take(name: string, cfg: { capacity: number; refillPerSec: number }, cost: number) {
+  const now = Date.now();
+  let b = buckets.get(name);
+  if (!b) {
+    b = { tokens: cfg.capacity, last: now, capacity: cfg.capacity, refillPerSec: cfg.refillPerSec };
+    buckets.set(name, b);
+  }
+  const elapsed = (now - b.last) / 1000;
+  b.tokens = Math.min(b.capacity, b.tokens + elapsed * b.refillPerSec);
+  b.last = now;
+  if (b.tokens < cost) {
+    const waitMs = Math.ceil(((cost - b.tokens) / b.refillPerSec) * 1000);
+    throw new RateLimitError(name, waitMs);
+  }
+  b.tokens -= cost;
+}
+
+/** Acquire one token; throws RateLimitError if the budget would go negative. */
+export function acquire(budget: ProviderBudget, cost = 1, opts?: { apiKey?: boolean }) {
+  if (budget === "jupiter") {
+    take("jupiter", jupiterBudget(opts?.apiKey ?? false), cost);
+  } else {
+    take(budget, BUDGETS[budget], cost);
+  }
+}
+
+// ---- inbound -------------------------------------------------------------
+
+type IpBucket = { tokens: number; last: number };
+const inbound = new Map<string, IpBucket>();
+const INBOUND = { capacity: 45, refillPerSec: 0.9 }; // ~54 rpm steady, burst 45
+
+export function checkInbound(ip: string): { ok: boolean; retryAfterS: number } {
+  const now = Date.now();
+  let b = inbound.get(ip);
+  if (!b) {
+    b = { tokens: INBOUND.capacity, last: now };
+    inbound.set(ip, b);
+  }
+  b.tokens = Math.min(INBOUND.capacity, b.tokens + ((now - b.last) / 1000) * INBOUND.refillPerSec);
+  b.last = now;
+  if (b.tokens < 1) {
+    return { ok: false, retryAfterS: Math.ceil((1 - b.tokens) / INBOUND.refillPerSec) };
+  }
+  b.tokens -= 1;
+  return { ok: true, retryAfterS: 0 };
+}
+
+export const inflightLadders = new Map<string, number>();
+export function ladderSlots(ip: string): { used: number; max: number } {
+  const used = inflightLadders.get(ip) ?? 0;
+  return { used, max: 2 };
+}

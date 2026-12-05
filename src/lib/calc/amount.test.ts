@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { formatPct, formatUsd, humanAmount, rawAmount, usdValue } from "./amount";
+
+describe("rawAmount (USD → raw bigint via decimal strings)", () => {
+  it("converts integer USD with 6 decimals", () => {
+    expect(rawAmount(100, 6)).toBe(100_000_000n);
+  });
+
+  it("converts fractional USD with 6 decimals", () => {
+    expect(rawAmount(12345.67, 6)).toBe(12_345_670_000n);
+  });
+
+  it("handles 9-decimal tokens without float error", () => {
+    // float math: 1000 / 0.005049 * 1e9 would lose precision — string math must not
+    expect(rawAmount("0.000001", 9)).toBe(1_000n);
+    expect(rawAmount(0.1, 9)).toBe(100_000_000n);
+  });
+
+  it("rounds to nearest raw unit", () => {
+    expect(rawAmount("0.0000015", 6)).toBe(2n); // 1.5 raw → 2
+    expect(rawAmount("0.0000025", 6)).toBe(3n); // 2.5 raw → 3
+    expect(rawAmount("0.0000024", 6)).toBe(2n);
+  });
+
+  it("rejects garbage", () => {
+    expect(() => rawAmount("abc", 6)).toThrow();
+    expect(() => rawAmount(-1, 6)).toThrow();
+    expect(() => rawAmount(Number.NaN, 6)).toThrow();
+  });
+
+  it("handles large sizes (1B USD)", () => {
+    expect(rawAmount(1_000_000_000, 6)).toBe(1_000_000_000_000_000n);
+  });
+});
+
+describe("humanAmount (raw → display)", () => {
+  it("normalizes 6-decimal raw", () => {
+    expect(humanAmount(1_500_000n, 6)).toBe(1.5);
+  });
+
+  it("normalizes 0-decimal raw", () => {
+    expect(humanAmount(42n, 0)).toBe(42);
+  });
+
+  it("round-trips within one raw unit", () => {
+    for (const [usd, dec] of [
+      [123.456, 6],
+      [0.5, 9],
+      [1000000.01, 6],
+    ] as const) {
+      const raw = rawAmount(usd, dec);
+      expect(Math.abs(humanAmount(raw, dec) - usd)).toBeLessThan(10 ** -dec);
+    }
+  });
+});
+
+describe("usdValue", () => {
+  it("prices raw amounts", () => {
+    // 1_500_000 raw @ 6 dec = 1.5 tokens × $2 = $3
+    expect(usdValue(1_500_000n, 2, 6)).toBeCloseTo(3, 10);
+  });
+});
+
+describe("formatters", () => {
+  it("formatUsd", () => {
+    expect(formatUsd(50000)).toBe("50,000");
+    expect(formatUsd(null)).toBe("—");
+  });
+  it("formatPct keeps sign", () => {
+    expect(formatPct(-0.387)).toBe("-0.39%");
+    expect(formatPct(null)).toBe("—");
+  });
+});

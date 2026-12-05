@@ -1,0 +1,74 @@
+/**
+ * Integer-safe token amount arithmetic (docs/CALCULATIONS.md §0–§1).
+ * Raw amounts are bigint. USD→raw conversion is done via decimal *strings*,
+ * never float multiplication, so no precision is lost at 9-decimal tokens.
+ */
+
+export function humanAmount(raw: bigint, decimals: number): number {
+  if (decimals === 0) return Number(raw);
+  const s = raw.toString().padStart(decimals + 1, "0");
+  const intPart = s.slice(0, -decimals) || "0";
+  const frac = s.slice(-decimals);
+  // Number() at 15 significant digits is display-safe; raw math never uses floats.
+  return Number(`${intPart}.${frac}`);
+}
+
+/**
+ * Convert a decimal USD string/number to a raw bigint amount.
+ * Numbers are first quantized to ≤12 significant digits (bounds float noise,
+ * e.g. 1000000.01 → "1000000.01", never "1000000.010000000009"), then decimal
+ * string math sizes the raw integer with round-to-nearest at the final unit.
+ */
+export function rawAmount(sizeUsd: number | string, decimals: number): bigint {
+  const str = typeof sizeUsd === "number" ? quantizeNumber(sizeUsd) : sizeUsd.trim();
+  if (!/^\d*(\.\d*)?$/.test(str)) throw new Error(`not a decimal amount: ${str}`);
+  if (str.startsWith("-")) throw new Error("negative amounts unsupported");
+  const [rawInt, rawFrac = ""] = str.replace(/^\./, "0.").split(".");
+  const intPart = rawInt.replace(/^0+(?=\d)/, "") || "0";
+  const fracPart = rawFrac;
+
+  // exactly `decimals` value digits + 1 rounding digit from the fraction
+  const need = decimals + 1;
+  const frac = fracPart.padEnd(need, "0").slice(0, need);
+  const digits = intPart + frac;
+  const keep = digits.slice(0, digits.length - 1);
+  const roundUp = digits[digits.length - 1] >= "5";
+  let value = BigInt(keep.length ? keep : "0");
+  if (roundUp) value += 1n;
+  return value;
+}
+
+/** Number → decimal string, ≤12 significant digits, no exponent notation. */
+function quantizeNumber(n: number): string {
+  if (!Number.isFinite(n) || n < 0 || n >= 1e15) throw new Error(`unsupported number: ${n}`);
+  if (n === 0) return "0";
+  if (Number.isInteger(n)) return n.toFixed(0);
+  const mag = Math.floor(Math.log10(n));
+  const fracDigits = Math.min(15, Math.max(0, 11 - mag));
+  return n
+    .toFixed(fracDigits)
+    .replace(/(\.\d*?)0+$/, "$1")
+    .replace(/\.$/, "");
+}
+
+/** USD per raw unit of a token. */
+export function usdPerRaw(refPrice: number, decimals: number): number {
+  return refPrice / 10 ** decimals;
+}
+
+export function usdValue(raw: bigint, refPrice: number, decimals: number): number {
+  return humanAmount(raw, decimals) * refPrice;
+}
+
+export function formatUsd(n: number | null | undefined, maxFrac = 2): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+  const abs = Math.abs(n);
+  const frac = abs >= 1000 ? maxFrac : abs >= 1 ? Math.min(4, maxFrac + 2) : Math.min(8, maxFrac + 6);
+  return n.toLocaleString("en-US", { maximumFractionDigits: frac, minimumFractionDigits: 0 });
+}
+
+export function formatPct(n: number | null | undefined, digits = 2): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+  const s = n.toLocaleString("en-US", { maximumFractionDigits: digits });
+  return `${s}%`;
+}

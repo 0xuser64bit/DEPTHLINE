@@ -1,0 +1,32 @@
+import "server-only";
+
+/**
+ * Server-side environment access. The only module allowed to read process.env —
+ * imported exclusively by server code so no key can reach a client bundle.
+ */
+const bool = (v: string | undefined) => v === "1" || v === "true";
+
+export const env = {
+  nodeEnv: process.env.NODE_ENV ?? "development",
+
+  coingeckoKey: process.env.COINGECKO_API_KEY ?? "",
+  jupiterKey: process.env.JUPITER_API_KEY ?? "",
+  heliusKey: process.env.HELIUS_API_KEY ?? "",
+  solanaRpcUrl: process.env.SOLANA_RPC_URL ?? "",
+
+  jupiterBaseUrl: process.env.JUPITER_BASE_URL ?? "https://api.jup.ag",
+  coingeckoBaseUrl: process.env.COINGECKO_BASE_URL ?? "https://api.coingecko.com/api/v3",
+  geckoTerminalBaseUrl: process.env.GECKOTERMINAL_BASE_URL ?? "https://api.geckoterminal.com/api/v2",
+  publicRpcUrl: process.env.PUBLIC_RPC_URL ?? "https://api.mainnet-beta.solana.com",
+
+  logProviderCalls: bool(process.env.LOG_PROVIDER_CALLS),
+  reportTtlMs: Number(process.env.REPORT_TTL_MS ?? 3_600_000),
+} as const;
+
+export function providerStatus() {
+  return {
+    coingecko: env.coingeckoKey ? "key" : "keyless-mirror",
+    jupiter: env.jupiterKey ? "free-key" : "keyless",
+    solana: env.heliusKey ? "helius" : "public-rpc",
+  };
+}

@@ -1,0 +1,147 @@
+# CALCULATIONS — definitions, units, and failure handling
+
+All calculation logic lives in `src/lib/calc/` and is deterministic and testable
+without network access. This document is the spec those functions implement.
+
+## 0. Conventions
+
+- **Raw token amounts are integers** (bigint). Never represent token quantities as
+  floating point. USD *values* are floats (display-only rounding; comparisons use
+  explicit tolerances).
+- `decimals`: u8 from the mint account (verified onchain) — the single source of truth
+  for normalization. Provider-decimals must match mint decimals or the data item is
+  flagged `decimal_mismatch` and excluded from calculations.
+- Timestamps: epoch ms UTC everywhere; provenance carries source + timestamp.
+- All percentages are reported as percentages (×100), stored as unitless ratios.
+
+## 1. Normalization
+
+```
+humanAmount(raw: bigint, decimals) = raw / 10^decimals      // only for display
+rawAmount(human: number, decimals) = round(human × 10^decimals)  // via string, not float math
+```
+`rawAmount` is computed by decimal string manipulation (`1.5` → `"15"` + 10^d shift),
+NOT `Number` arithmetic, to avoid float error in sizing. Sizes that exceed bigint-safe
+ranges are rejected at input validation.
+
+## 2. Reference pricing
+
+- `refPrice(mint)` = sourced price from Jupiter Price v3 (primary) or CoinGecko
+  onchain token price (secondary; must be flagged as such). Stored with
+  `source`, `retrievedAt`, `blockId` where available.
+- **Stablecoins are not assumed to be $1.** USDC is priced from the same source as
+  every other asset; its deviation from $1 is displayed in the report.
+- `referenceUsdValue(rawAmount, decimals, refPrice)` = human(raw) × refPrice.
+- Debt-asset value uses `refPrice(debtMint)` — quoted output value is NOT assumed
+  to equal its face amount.
+
+## 3. Quote semantics (per ladder size)
+
+For a quote on input mint C (collateral) → output mint D (debt):
+
+```
+inputRaw            = rawAmount(usdSize / refPrice(C), decimals(C))   // exact bigint
+referenceOutputValue = referenceUsdValue(inputRaw, C)                  // what a perfect sale returns in USD
+quotedOutputValue    = human(outAmountRaw, decimals(D)) × refPrice(D)
+shortfallUsd         = referenceOutputValue − quotedOutputValue
+shortfallPct         = shortfallUsd / referenceOutputValue × 100       // signed; can be negative
+```
+
+- `shortfallPct` measures total execution cost vs reference price (spread + depth
+  impact + fee), bounded by both sides' reference prices at quote time.
+- Jupiter's `priceImpactPct` is a **separate, provider-defined metric** — displayed in
+  its own column, never summed with shortfall, and may be negative (esp. RFQ).
+  We do not use it in pass/fail logic; the user-selected shortfall constraint is ours.
+- `otherAmountThreshold` (minimum out under quote slippage) is displayed as
+  "worst-case output" — a distinct concept from shortfall. It uses the user's
+  configured slippage, not the constraint.
+- **A quote is a snapshot**, valid against the route's pools at `quoteAt`. Reports
+  label all capacity findings as *observed at quote time*.
+
+## 4. Capacity estimation (bounded, observed-only)
+
+Ladder execution: sizes ascending; each gets up to N quote attempts (engines in
+configured order). For each size:
+
+- `pass(i)` = quote exists AND shortfallPct ≤ constraint.
+- If a size passes, the next size is tried. If a size fails, sizes ≥ it are still
+  quoted **only if** configured `continueBeyondCliff` (default: yes, capped) — because
+  routes change with size and a larger size can occasionally route better; the cliff
+  is where the *first* violation occurs, not necessarily monotonic.
+- **Adaptive refinement (v1.1):** between the last passing size and first failing
+  size, up to 3 bisection sizes (each quoted) refine the boundary; refinement sizes
+  are marked `refined: true`.
+- `maxObservedPassingSize` = largest size whose quote passed.
+- If the largest configured ladder size passes ⇒ capacity is reported as
+  `"≥ {largest} (bound of tested range; true maximum unknown)"`. **No extrapolation.**
+- If the smallest size fails ⇒ capacity is `"none observed at tested sizes"`.
+- `uncoveredAmount` = max(0, exposure − maxObservedPassingSize) in USD, displayed
+  with its caveat (based on observed sizes only).
+- Failed/unroutable sizes are recorded (`status: failed|no_route`) and displayed —
+  never dropped, never interpolated.
+
+## 5. Market-quality metrics (from CoinGecko Onchain)
+
+- Pool set: from token pools endpoint; dedupe by pool address (pools endpoint and
+  pool detail may overlap). `totalReserveUsd` = Σ reserve_in_usd across deduped pools.
+  **Reserve liquidity ≠ executable liquidity** — always shown separately from quotes.
+- Historical volatility (Parkinson, from pool/token OHLCV, daily):
+  `σ_p = sqrt( (1/(4 ln 2)) · mean( ln(H/L)^2 ) )` annualized by √365.
+  Requires ≥5 usable candles; else `insufficient_history`.
+- Liquidity stability (Analyst key): ratio of 7d liquidity removed vs added from
+  `liquidity_events` (window per availability); missing ⇒ labeled missing.
+- Freshness: each data item carries `retrievedAt`; the report computes age and the
+  UI shows it. Items older than 120s are marked stale for quotes, 15min for market
+  data, 60min for holder snapshots.
+
+## 6. Concentration (account-level, limitations stated)
+
+From `getTokenLargestAccounts` (or CoinGecko top_holders when available):
+- `topAccountShare(i)` = balance_raw / supply_raw (bigint ratio).
+- `top5Share`, `top10Share` = sums (account-level).
+- Labels: any `wallet_tag` from CoinGecko (exchange/protocol/treasury) is displayed —
+  concentration alone is never described as malicious; unknown-owner accounts are
+  reported as unknown ownership.
+- Concentration is evidence, not a verdict. Freeze/mint authority presence is a fact
+  check, reported verbatim (present + address | none). We do NOT claim control risk;
+  we state "authority exists" and link the docs explaining why curators check it.
+
+## 7. Stablecoin / peg handling
+
+- If debt asset is a stable (USDC/USDT/USDS/PYUSD/USD1…), `refPrice` is still sourced;
+  peg deviation `|refPrice − 1|` is displayed next to quoted output values.
+- If collateral itself is a stable, its own reference price is used identically; peg
+  deviation becomes part of market-quality evidence.
+
+## 8. Failure handling (no silent anything)
+
+| Case | Behavior |
+|---|---|
+| Mint not found onchain | Hard stop: report cannot exist; UI explains |
+| Decimal mismatch between providers | Item flagged + excluded from math |
+| No pools on CoinGecko but Jupiter has a route | Proceed; market-quality sections labeled "no pool data" |
+| No route at a size | Size recorded `no_route`; contributes nothing to capacity |
+| Provider timeout/429 | Retry per adapter policy (below); final failure ⇒ size marked failed; report still built |
+| Missing top_holders (no Analyst/Helius) | Section renders "unavailable" with reason; verdict's confidence lowered |
+| Missing OHLCV | Volatility labeled insufficient; verdict unaffected but flagged |
+| Stale quotes | All ladder rows carry quote timestamps; report header shows total age |
+
+Adapter retry policy: 2 retries, exponential backoff (1s, 2s) + jitter; honor
+`Retry-After`/`x-ratelimit-reset`; never retry 4xx (except 429). Coingecko 429 ⇒
+backoff ≥ 60s is not viable interactively ⇒ fail fast with clear message.
+
+## 9. Assessment verdicts (structured, not scored)
+
+The engine emits typed findings; the UI renders them as sections:
+`capacity_sufficient | capacity_partial | capacity_insufficient | capacity_unknown |
+no_executable_route | insufficient_data`. Each finding lists its evidence items
+(source, timestamp, values) — nothing is asserted without a provenance link.
+
+## 10. Provenance taxonomy (every number carries exactly one)
+
+1. `onchain` — verified Solana RPC fact (mint fields, holder accounts)
+2. `coingecko` — CoinGecko-reported market data (endpoint + time)
+3. `jupiter` — Jupiter quote/price/metadata (endpoint + time)
+4. `derived` — computed by this codebase (link to definition in this doc)
+5. `user` — user-configured assumption (exposure, constraint, ladder)
+6. `unavailable` — absent, with reason
