@@ -8,6 +8,10 @@ import { formatUsd } from "@/lib/calc/amount";
 import { HolderSection } from "./identity-section";
 import { PROVENANCE_METHODS } from "@/components/method-notes";
 
+/**
+ * Station 04 — the assessment. Deterministic findings with their evidence.
+ * No score, no LTV recommendation: the reader makes the call.
+ */
 export function ReportView({ report, reportId }: { report: AnalysisReport; reportId: string | null }) {
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -47,97 +51,106 @@ export function ReportView({ report, reportId }: { report: AnalysisReport; repor
         title="Collateral assessment"
         subtitle="Deterministic findings assembled from the evidence above. No score, no LTV recommendation — read the evidence."
         right={
-          <div className="no-print flex items-center gap-2">
-            <button onClick={() => copy("link")} className="rounded border border-ink-600 px-2 py-1 text-[11px] text-paper-dim hover:border-amber/50 hover:text-amber">
+          <div className="no-print flex items-center gap-1.5">
+            <button onClick={() => copy("link")} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
               copy link
             </button>
-            <button onClick={() => copy("json")} className="rounded border border-ink-600 px-2 py-1 text-[11px] text-paper-dim hover:border-amber/50 hover:text-amber">
-              copy JSON
+            <button onClick={() => copy("json")} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
+              copy json
             </button>
-            <button onClick={download} className="rounded border border-ink-600 px-2 py-1 text-[11px] text-paper-dim hover:border-amber/50 hover:text-amber">
+            <button onClick={download} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
               download
             </button>
           </div>
         }
       />
-      {copied ? <p className="mt-2 text-xs text-amber">{copied}</p> : null}
+      {copied ? (
+        <p role="status" className="mt-2 flex items-center gap-1.5 text-[11.5px] text-signal">
+          <span className="size-1.5 bg-signal" />
+          {copied}
+        </p>
+      ) : null}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+        {/* ---- findings ---------------------------------------------------- */}
         <div className="space-y-2">
           {report.findings.map((f) => (
-            <div key={f.id} className="panel-inset px-4 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <SeverityPill severity={f.severity}>{f.severity}</SeverityPill>
-                  <h4 className="text-[13px] font-medium text-paper">{f.title}</h4>
-                </div>
+            <article key={f.id} className="border border-rule">
+              <div className="flex flex-wrap items-center gap-2 border-b border-rule px-4 py-2">
+                <SeverityPill severity={f.severity} />
+                <h3 className="text-[13px] font-medium text-ink">{f.title}</h3>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-paper-dim">{f.body}</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <p className="px-4 py-3 text-[12px] leading-relaxed text-ink-dim">{f.body}</p>
+              <div className="flex flex-wrap gap-1.5 border-t border-rule px-4 py-2.5">
                 {f.evidence.map((e, i) => (
-                  <span key={i} className="num flex items-center gap-1 rounded bg-ink-800 px-1.5 py-0.5 text-[10px] text-paper-mute">
+                  <span key={i} className="num flex items-center gap-1.5 border border-rule bg-panel-2 px-1.5 py-0.5 text-[10px] text-ink-mute">
                     {e.label}
-                    {e.value ? <span className="text-paper-dim">: {e.value}</span> : null}
+                    {e.value ? <span className="text-ink-dim">: {e.value}</span> : null}
                     <ProvenanceBadge provenance={e.provenance} />
                   </span>
                 ))}
               </div>
-            </div>
+            </article>
           ))}
         </div>
 
+        {/* ---- verdict + completeness -------------------------------------- */}
         <div className="space-y-4">
-          <div className="panel px-4 py-4">
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-medium tracking-[0.08em] text-paper-mute uppercase">verdict</h4>
-              <VerdictPill verdict={report.verdict} />
+          <div className="border border-rule">
+            <div className="flex items-center justify-between border-b border-rule px-4 py-2.5">
+              <span className="label">verdict</span>
+              <VerdictPill verdict={report.verdict} size="sm" />
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-paper-dim">{verdictText(report)}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-              <Row label="required liquidation" value={formatUsd(report.scenario.exposureUsd, 0)} />
-              <Row
-                label="observed capacity"
-                value={report.capacity.maxObservedPassingUsd !== null ? formatUsd(report.capacity.maxObservedPassingUsd, 0) : "none"}
-              />
-              <Row
-                label="uncovered"
-                value={report.capacity.uncoveredUsd !== null && report.capacity.uncoveredUsd > 0 ? formatUsd(report.capacity.uncoveredUsd, 0) : "none"}
-              />
-              <Row label="constraint applied" value={`≤ ${report.scenario.impactConstraintPct}%`} />
+            <div className="p-4">
+              <p className="text-[12px] leading-relaxed text-ink-dim">{verdictText(report)}</p>
+              <div className="mt-4 divide-y divide-rule border-y border-rule">
+                <ReadingRow label="required liquidation" value={formatUsd(report.scenario.exposureUsd, 0)} />
+                <ReadingRow
+                  label="observed capacity"
+                  value={report.capacity.maxObservedPassingUsd !== null ? formatUsd(report.capacity.maxObservedPassingUsd, 0) : "none"}
+                />
+                <ReadingRow
+                  label="uncovered"
+                  value={report.capacity.uncoveredUsd !== null && report.capacity.uncoveredUsd > 0 ? formatUsd(report.capacity.uncoveredUsd, 0) : "none"}
+                  tone={report.capacity.uncoveredUsd && report.capacity.uncoveredUsd > 0 ? "fail" : "pass"}
+                />
+                <ReadingRow label="constraint applied" value={`≤ ${report.scenario.impactConstraintPct}%`} />
+              </div>
+              <p className="mt-3 text-[10.5px] leading-relaxed text-ink-mute">
+                Quotes are snapshots taken at the timestamps in the ladder. This assessment reflects observed market
+                structure at those moments — it cannot guarantee future liquidation outcomes, and it does not replace a
+                protocol&apos;s oracle or liquidation engine.
+              </p>
             </div>
-            <p className="mt-3 border-t border-ink-700 pt-2 text-[10px] leading-relaxed text-paper-mute">
-              Quotes are snapshots taken at the timestamps in the ladder. This assessment reflects
-              observed market structure at those moments — it cannot guarantee future liquidation
-              outcomes, and it does not replace a protocol&apos;s oracle or liquidation engine.
-            </p>
           </div>
 
           <HolderSection concentration={report.concentration} note={null} />
 
-          <div className="panel px-4 py-4">
-            <h4 className="text-xs font-medium tracking-[0.08em] text-paper-mute uppercase">data completeness</h4>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {report.dataCompleteness.present.map((p) => (
-                <span key={p} className="num rounded border border-pass-dim px-1.5 py-0.5 text-[10px] text-pass/90">
-                  {p}
-                </span>
-              ))}
-              {report.dataCompleteness.missing.map((m) => (
-                <span
-                  key={m.key}
-                  title={m.reason}
-                  className="num rounded border border-fail-dim px-1.5 py-0.5 text-[10px] text-fail/90"
-                >
-                  {m.key} — unavailable
-                </span>
-              ))}
+          <div className="border border-rule">
+            <div className="border-b border-rule px-4 py-2.5">
+              <span className="label">data completeness</span>
             </div>
-            <div className="mt-3 space-y-1 border-t border-ink-700 pt-2">
-              {PROVENANCE_METHODS.map((m) => (
-                <p key={m.label} className="text-[10px] leading-relaxed text-paper-mute">
-                  <span className="text-paper-dim">{m.label}:</span> {m.body}
-                </p>
-              ))}
+            <div className="p-4">
+              <div className="flex flex-wrap gap-1.5">
+                {report.dataCompleteness.present.map((p) => (
+                  <span key={p} className="num border border-pass-dim px-1.5 py-0.5 text-[10px] text-pass/90">
+                    {p}
+                  </span>
+                ))}
+                {report.dataCompleteness.missing.map((m) => (
+                  <span key={m.key} title={m.reason} className="num border border-fail-dim px-1.5 py-0.5 text-[10px] text-fail/90">
+                    {m.key} — absent
+                  </span>
+                ))}
+              </div>
+              <div className="mt-3 space-y-1.5 border-t border-rule pt-3">
+                {PROVENANCE_METHODS.map((m) => (
+                  <div key={m.label} className="grid grid-cols-[80px_1fr] gap-2">
+                    <span className="label pt-px">{m.label}</span>
+                    <p className="text-[10.5px] leading-relaxed text-ink-mute">{m.body}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -163,12 +176,13 @@ function verdictText(r: AnalysisReport): string {
   }
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function ReadingRow({ label, value, tone }: { label: string; value: string; tone?: "pass" | "fail" }) {
   return (
-    <div className="flex items-baseline justify-between gap-2 border-b border-ink-800/60 pb-1">
-      <span className="text-paper-mute">{label}</span>
-      <span className="num text-paper">{value}</span>
+    <div className="flex items-baseline justify-between gap-3 py-1.5">
+      <span className="label">{label}</span>
+      <span className={`num text-right text-[12.5px] ${tone === "pass" ? "text-pass" : tone === "fail" ? "text-fail" : "text-ink"}`}>
+        {value}
+      </span>
     </div>
   );
 }
-{}

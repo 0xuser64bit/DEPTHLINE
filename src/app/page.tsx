@@ -1,122 +1,221 @@
 import Link from "next/link";
 import { MintSearch } from "@/components/mint-search";
+import { Brand } from "@/components/brand";
+import { Frame } from "@/components/ui/frame";
 import { PROVENANCE_METHODS } from "@/components/method-notes";
 
 const SAMPLES = [
-  { mint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", symbol: "JUP", note: "deep, multi-venue liquidity" },
+  { mint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", symbol: "JUP", note: "deep, multi-venue" },
   { mint: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", symbol: "WIF", note: "mid-tier, single-venue skew" },
   { mint: "74SBV4zDXxTRgv1pEMoECskKBkZHc2yGPnc7GYVepump", symbol: "swarms", note: "long-tail, thin book" },
 ];
 
 export default function Landing() {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-5 pb-16">
-      <header className="flex items-center justify-between py-5">
-        <div className="flex items-baseline gap-2">
-          <Link href="/" className="font-display text-xl tracking-tight text-paper">
-            DEPTH<span className="text-amber">LINE</span>
-          </Link>
-          <span className="text-[10px] tracking-[0.14em] text-paper-mute uppercase">collateral preflight</span>
-        </div>
-        <nav className="flex gap-4 text-xs text-paper-dim">
-          <Link href="/#method" className="hover:text-amber">method</Link>
+    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 sm:px-8">
+      <header className="flex items-center justify-between border-b border-rule py-4">
+        <Brand />
+        <nav className="flex items-center gap-5">
+          <a href="#method" className="label hover:text-ink">
+            method
+          </a>
+          <span className="num hidden border border-rule-strong px-2 py-1 text-[10px] text-ink-mute sm:inline">
+            read-only · no wallet
+          </span>
         </nav>
       </header>
 
       <main className="flex-1">
-        <section className="gridlines relative mt-6 rounded-xl border border-ink-700 px-6 py-14 sm:px-10">
-          <p className="mb-3 text-[11px] font-medium tracking-[0.18em] text-amber uppercase">
-            Before a token becomes collateral
-          </p>
-          <h1 className="font-display max-w-2xl text-[40px] leading-[1.08] text-paper sm:text-[52px]">
-            Can this asset actually be liquidated — at the size your exposure implies?
-          </h1>
-          <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-paper-dim">
-            Lending markets admit collateral based on price oracles. Oracles measure what a token is
-            worth — not whether a defaulted position can be sold. DEPTHLINE measures{" "}
-            <span className="text-paper">executable liquidation capacity</span>: live quotes across
-            Solana venues, sized to your exposure, constrained by the execution cost you accept.
-          </p>
-          <div className="mt-8 max-w-xl">
-            <MintSearch />
+        {/* ---- thesis -------------------------------------------------------- */}
+        <section className="grid gap-8 py-14 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
+          <div className="flex flex-col justify-center">
+            <p className="label mb-4 text-signal">Collateral preflight · Solana lending</p>
+            <h1 className="max-w-2xl text-[34px] leading-[1.08] font-medium tracking-tight text-ink sm:text-[42px]">
+              Before a token becomes collateral, measure whether it can be sold.
+            </h1>
+            <p className="mt-5 max-w-xl text-[14px] leading-relaxed text-ink-dim">
+              Oracles price what a token is <em className="text-ink not-italic">worth</em>. They say nothing about
+              whether a defaulted position can be <em className="text-ink not-italic">sold</em>. DEPTHLINE sounds
+              the market — live quotations at the exact size your exposure implies — and reports the largest sale
+              that fits your execution-cost constraint, the cliff where it breaks, and everything it could not measure.
+            </p>
+            <div className="mt-7 max-w-xl">
+              <MintSearch />
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <span className="label mr-1">try</span>
+              {SAMPLES.map((s) => (
+                <Link
+                  key={s.mint}
+                  href={`/analyze/${s.mint}`}
+                  className="group flex items-baseline gap-2 border border-rule-strong bg-panel-2 px-2.5 py-1.5 transition-colors hover:border-signal/50"
+                >
+                  <span className="num text-[11.5px] font-medium text-signal">{s.symbol}</span>
+                  <span className="text-[11px] text-ink-mute group-hover:text-ink-dim">{s.note}</span>
+                </Link>
+              ))}
+            </div>
           </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {SAMPLES.map((s) => (
-              <Link
-                key={s.mint}
-                href={`/analyze/${s.mint}`}
-                className="num group flex items-baseline gap-2 rounded-md border border-ink-600 bg-ink-850 px-2.5 py-1.5 text-xs text-paper-dim transition-colors hover:border-amber/50 hover:text-paper"
-              >
-                <span className="text-amber">{s.symbol}</span>
-                <span className="text-paper-mute">{s.note}</span>
-              </Link>
-            ))}
-          </div>
+
+          {/* ---- the shape of the product, drawn small --------------------- */}
+          <Frame ticked className="flex flex-col justify-between p-5">
+            <div className="flex items-center justify-between">
+              <span className="label">the reading</span>
+              <span className="num text-[10px] text-ink-faint">cost vs sale size</span>
+            </div>
+            <ShelfGlyph />
+            <div className="mt-4 space-y-2.5 border-t border-rule pt-4">
+              <LegendRow color="bg-signal" title="Executable shelf" body="sizes that clear within your constraint" />
+              <LegendRow color="bg-fail" title="The cliff" body="where a liquidation stops being economic" />
+              <LegendRow color="bg-route" title="Uncovered exposure" body="the remainder with no acceptable exit" />
+            </div>
+          </Frame>
         </section>
 
-        <section className="mt-10 grid gap-4 sm:grid-cols-3">
-          <Feature
+        {/* ---- what it is / is not --------------------------------------- */}
+        <section className="grid gap-px border border-rule bg-rule sm:grid-cols-3">
+          <Thesis
+            n="01"
             title="Quotes, not reserves"
-            body="Pool TVL overstates what can be sold. Every size is priced with live executable quotations — Metis onchain DEX routing and the aggregated lane (RFQ included) reported separately, never blended."
+            body="Pool TVL overstates what can be sold. Every rung is a live executable quotation — the onchain DEX lane and the aggregated/RFQ lane reported separately, never blended."
           />
-          <Feature
+          <Thesis
+            n="02"
             title="Sized to the decision"
-            body="State the exposure, the debt asset, and the impact constraint you would tolerate in liquidation. DEPTHLINE reports the largest sale that fits — and exactly what remains uncovered."
+            body="You state the exposure, the debt asset, and the cost you would tolerate at liquidation. DEPTHLINE reports the largest sale that fits — and exactly what remains uncovered."
           />
-          <Feature
-            title="Evidence with provenance"
-            body="Onchain facts, provider market data, derived calculations, and your assumptions are labeled separately on every number. Absent data is reported as absent."
+          <Thesis
+            n="03"
+            title="Evidence, with provenance"
+            body="Chain facts, provider data, derived math, and your own assumptions are labelled separately on every number. Absent data is reported as absent — never estimated."
           />
         </section>
 
-        <section id="method" className="mt-12 panel px-6 py-6">
-          <h2 className="font-display text-xl text-paper">How the preflight works</h2>
-          <ol className="mt-4 grid gap-3 text-sm text-paper-dim sm:grid-cols-2">
-            {[
-              "Verify the mint onchain — decimals, supply, mint & freeze authorities.",
-              "Discover liquidity: pools per venue, reserves, volumes, realized volatility.",
-              "Size the ladder to your exposure and quote each rung live.",
-              "Compute total execution cost per size against sourced reference prices.",
-              "Bound capacity: largest passing size, cliff location, uncovered remainder.",
-              "Assemble the evidence report — with everything that could not be measured.",
-            ].map((s, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="num text-amber">{String(i + 1).padStart(2, "0")}</span>
-                <span>{s}</span>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-5 grid gap-2 border-t border-ink-700 pt-4">
-            {PROVENANCE_METHODS.map((m) => (
-              <p key={m.label} className="text-xs text-paper-mute">
-                <span className="text-paper-dim">{m.label}:</span> {m.body}
+        {/* ---- method ----------------------------------------------------- */}
+        <section id="method" className="scroll-mt-6 py-14">
+          <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+            <div>
+              <p className="label text-signal">The preflight</p>
+              <h2 className="mt-3 text-[24px] font-medium tracking-tight text-ink">
+                A sound line, run end to end.
+              </h2>
+              <p className="mt-3 max-w-md text-[13px] leading-relaxed text-ink-dim">
+                Six ordered stages. Each one adds evidence; none of them invent it. When a stage cannot be measured,
+                it says so and the report carries the gap forward.
               </p>
-            ))}
+              <div className="mt-6 space-y-3 border-t border-rule pt-5">
+                {PROVENANCE_METHODS.map((m) => (
+                  <div key={m.label} className="grid grid-cols-[88px_1fr] gap-3">
+                    <span className="label pt-px">{m.label}</span>
+                    <p className="text-[11.5px] leading-relaxed text-ink-mute">{m.body}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <ol className="border border-rule">
+              {STAGES.map((s, i) => (
+                <li
+                  key={s.title}
+                  className={`grid grid-cols-[44px_1fr] ${i > 0 ? "border-t border-rule" : ""}`}
+                >
+                  <span className="num flex items-start justify-center border-r border-rule py-4 text-[12px] text-signal">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <div className="px-4 py-3.5">
+                    <h3 className="text-[13px] font-medium text-ink">{s.title}</h3>
+                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-mute">{s.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
-          <p className="mt-4 border-t border-ink-700 pt-4 text-xs leading-relaxed text-paper-mute">
-            DEPTHLINE is an analysis instrument, not an oracle, not a risk model, and not a
-            recommendation. Quotations are point-in-time observations. Capacity claims are bounded by
-            tested sizes. No composite score is produced — curators should read the evidence.
+
+          <p className="mt-8 max-w-3xl border-l-2 border-signal-dim pl-4 text-[12px] leading-relaxed text-ink-mute">
+            DEPTHLINE is an analysis instrument — not an oracle, not a risk model, not a recommendation. Quotations
+            are point-in-time observations. Capacity claims are bounded by the sizes actually tested. No composite
+            score is produced: read the evidence.
           </p>
         </section>
       </main>
 
-      <footer className="mt-12 flex flex-wrap items-center justify-between gap-2 border-t border-ink-700 pt-5 text-[11px] text-paper-mute">
-        <span>
-          Data: CoinGecko (onchain) · Jupiter Swap/Price/Token APIs · Solana JSON-RPC — attributed per
-          datum in the report.
+      <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-rule py-5">
+        <span className="text-[11px] text-ink-mute">
+          Data: CoinGecko (onchain) · Jupiter Swap/Price/Token APIs · Solana JSON-RPC — attributed per datum.
         </span>
-        <span className="num">v1 · read-only · no wallet, no transactions</span>
+        <span className="num text-[10.5px] text-ink-faint">v1 · read-only · no wallet, no transactions</span>
       </footer>
     </div>
   );
 }
 
-function Feature({ title, body }: { title: string; body: string }) {
+const STAGES = [
+  { title: "Verify the mint onchain", body: "decimals, supply, mint & freeze authorities — SPL vs Token-2022." },
+  { title: "Map market structure", body: "pools per venue, reserves, volume, realized volatility." },
+  { title: "Size the scenario", body: "exposure, debt asset, and the execution-cost constraint you accept." },
+  { title: "Quote the ladder", body: "a live quotation at each rung, streamed as it lands." },
+  { title: "Bound the capacity", body: "largest passing size, the cliff, and the uncovered remainder." },
+  { title: "Assemble the assessment", body: "deterministic findings — carried with everything that could not be measured." },
+];
+
+function Thesis({ n, title, body }: { n: string; title: string; body: string }) {
   return (
-    <div className="panel-inset px-4 py-4">
-      <h3 className="text-sm font-medium text-paper">{title}</h3>
-      <p className="mt-1.5 text-xs leading-relaxed text-paper-dim">{body}</p>
+    <div className="bg-panel p-5">
+      <span className="num text-[11px] text-signal">{n}</span>
+      <h3 className="mt-3 text-[13.5px] font-medium text-ink">{title}</h3>
+      <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-mute">{body}</p>
     </div>
+  );
+}
+
+function LegendRow({ color, title, body }: { color: string; title: string; body: string }) {
+  return (
+    <div className="flex items-start gap-2.5">
+      <span className={`mt-1 size-2 shrink-0 ${color}`} />
+      <div>
+        <span className="text-[11.5px] font-medium text-ink-dim">{title}</span>
+        <span className="text-[11.5px] text-ink-mute"> — {body}</span>
+      </div>
+    </div>
+  );
+}
+
+/** A compact drawing of the shelf→cliff reading, as the landing's visual thesis. */
+function ShelfGlyph() {
+  const pts = [
+    [0, 58],
+    [46, 52],
+    [92, 44],
+    [138, 30],
+    [166, 20],
+    [186, 44],
+    [210, 96],
+    [240, 150],
+  ];
+  const d = pts.map(([px, py], i) => `${i === 0 ? "M" : "L"}${px},${py}`).join(" ");
+  return (
+    <svg viewBox="0 0 256 176" className="my-4 w-full" role="img" aria-label="Execution cost rising slowly across the executable shelf, then dropping sharply past the constraint — the cliff.">
+      <defs>
+        <linearGradient id="shelf" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#eaa23c" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="#eaa23c" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {[24, 56, 88, 120, 152].map((yy) => (
+        <line key={yy} x1="0" x2="256" y1={yy} y2={yy} stroke="#1a2128" />
+      ))}
+      {/* shelf fill */}
+      <path d={`${d} L240,176 L0,176 Z`} fill="url(#shelf)" />
+      {/* constraint */}
+      <line x1="0" x2="256" y1="96" y2="96" stroke="#eaa23c" strokeWidth="1" strokeDasharray="5 4" />
+      <text x="256" y="90" textAnchor="end" fontSize="9" fill="#f6c368" fontFamily="var(--font-mono)">
+        constraint
+      </text>
+      {/* curve */}
+      <path d={d} fill="none" stroke="#eaa23c" strokeWidth="1.6" />
+      {pts.map(([px, py], i) => (
+        <circle key={i} cx={px} cy={py} r="2.6" fill={py > 96 ? "#e1616e" : "#eaa23c"} stroke="#050709" strokeWidth="1" />
+      ))}
+    </svg>
   );
 }

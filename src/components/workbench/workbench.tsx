@@ -17,6 +17,7 @@ import type {
 import { defaultLadder } from "@/lib/calc/capacity";
 import { SectionHeader, Spinner, ErrorNote } from "@/components/ui/display";
 import { ProvenanceBadge, Badge } from "@/components/ui/badges";
+import { Button } from "@/components/ui/controls";
 import { ScenarioForm } from "./scenario-form";
 import { IdentitySection, HolderSection } from "./identity-section";
 import { LadderDisplay } from "./ladder-display";
@@ -91,7 +92,6 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
   const [holdersNote, setHoldersNote] = useState<string | null>(null);
   const [reportNotice, setReportNotice] = useState<string | null>(null);
 
-  // user adjustments on top of the derived default scenario
   const [scenarioOverride, setScenarioOverride] = useState<Scenario | null>(null);
   const [rows, setRows] = useState<QuoteRow[]>([]);
   const [runProgress, setRunProgress] = useState<string | null>(null);
@@ -126,8 +126,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
     }
   }, [mintInput]);
 
-  // ---- market structure (independent of identity — starts immediately;
-  // retry bumps the attempt counter from the retry button's handler) --------
+  // ---- market structure ----------------------------------------------------
   const [marketAttempt, setMarketAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -163,7 +162,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
     };
   }, [mintInput, marketAttempt, loadHolders]);
 
-  // ---- init: shared report (?report=id) or live identity --------------------
+  // ---- init: shared report (?report=id) or live identity -------------------
   useEffect(() => {
     let alive = true;
 
@@ -179,8 +178,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
             setIdentity({
               mint: stored.identity.mint,
               token: stored.identity.token,
-              referencePrice:
-                stored.referencePrices.find((p) => p.mint === stored.scenario.collateralMint) ?? null,
+              referencePrice: stored.referencePrices.find((p) => p.mint === stored.scenario.collateralMint) ?? null,
             });
             setScenarioOverride(stored.scenario);
             setRunScenario(stored.scenario);
@@ -234,7 +232,6 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
     };
   }, [mintInput]);
 
-  // default scenario derived from identity + market; user edits take precedence
   const defaultScenario = useMemo<Scenario | null>(() => {
     if (!identity) return null;
     return {
@@ -277,10 +274,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       if (!res.ok || !res.body) {
         const errBody = await res.json().catch(() => null);
         setPhase("error");
-        setPhaseError({
-          title: "Ladder run rejected",
-          detail: errBody?.error?.message ?? `HTTP ${res.status}`,
-        });
+        setPhaseError({ title: "Ladder run rejected", detail: errBody?.error?.message ?? `HTTP ${res.status}` });
         return;
       }
 
@@ -292,7 +286,6 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       let debtDecimals: number | undefined = undefined;
       let streamError: { code: string; message: string } | null = null;
 
-      // stream until the server closes
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -335,7 +328,6 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       }
 
       setRunProgress("assembling report…");
-      // build the report server-side (integrity boundary)
       const rawQuotes: RawQuote[] = collected.map((r) => ({
         sizeUsd: r.sizeUsd,
         engine: r.engine,
@@ -390,17 +382,17 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-32">
         <Spinner className="size-5" />
-        <p className="text-sm text-paper-dim">verifying mint onchain…</p>
+        <p className="text-[13px] text-ink-dim">verifying mint onchain…</p>
       </div>
     );
   }
   if (phase === "invalid" || phase === "error") {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 py-24">
-        <div className="max-w-md">
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 py-28">
+        <div className="w-full max-w-md">
           <ErrorNote title={phaseError?.title ?? "error"} detail={phaseError?.detail} />
         </div>
-        <Link href="/" className="text-xs text-amber hover:underline">
+        <Link href="/" className="label text-signal hover:underline">
           ← back to search
         </Link>
       </div>
@@ -411,9 +403,9 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
   const displayScenario = runScenario ?? scenario;
 
   return (
-    <main className="flex flex-1 flex-col gap-6">
+    <main className="flex flex-1 flex-col gap-7">
       {reportNotice ? (
-        <div role="status" className="panel-inset px-4 py-3 text-xs text-paper-dim">
+        <div role="status" className="border border-signal-dim bg-signal/5 px-4 py-2.5 text-[11.5px] text-signal-bright">
           {reportNotice}
         </div>
       ) : null}
@@ -440,7 +432,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         <SectionHeader
           index="02"
           title="Liquidation scenario"
-          subtitle="Configure the exposure this asset would back, the debt asset it must unwind into, and the execution cost you would tolerate at liquidation."
+          subtitle="Configure the exposure this asset would back, the asset it must unwind into, and the execution cost you would tolerate at liquidation."
         />
         <div className="mt-4">
           <ScenarioForm
@@ -450,49 +442,37 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
             totalReserveUsd={market?.market.totalReserveUsd ?? null}
           />
         </div>
-        <div className="mt-4 flex items-center gap-3">
-          <button
-            onClick={runLadder}
-            disabled={running}
-            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md bg-amber px-4 text-sm font-medium text-ink-950 transition-colors hover:bg-amber-bright disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {running ? <Spinner className="border-ink-950/30 border-t-ink-950" /> : null}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button size="lg" onClick={runLadder} disabled={running}>
+            {running ? <Spinner className="border-canvas/30 border-t-canvas" /> : null}
             {running ? "Quoting ladder…" : rows.length > 0 && phase === "ready" ? "Re-run ladder" : "Quote liquidation ladder"}
-          </button>
+          </Button>
           {running && runProgress ? (
-            <span className="num text-xs text-paper-dim" role="status">
+            <span className="num text-[12px] text-ink-dim" role="status">
               {runProgress}
             </span>
           ) : null}
           {running ? (
-            <button
-              onClick={() => abortRef.current?.abort()}
-              className="text-xs text-paper-mute hover:text-fail"
-            >
+            <button type="button" onClick={() => abortRef.current?.abort()} className="label text-ink-mute hover:text-fail">
               abort
             </button>
           ) : null}
         </div>
         {runNotice && !running ? (
-          <p role="status" className="num mt-2 text-xs text-amber">
+          <p role="status" className="num mt-2 text-[11.5px] text-signal">
             {runNotice}
           </p>
         ) : null}
       </section>
 
       {scenarioStale ? (
-        <div
-          role="status"
-          className="panel-inset flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-paper-dim"
-        >
-          <span>Scenario changed since this run — the ladder and report below still reflect the previous settings.</span>
-          <button
-            onClick={runLadder}
-            disabled={running}
-            className="rounded-md bg-amber px-3 py-1.5 text-xs font-medium text-ink-950 transition-colors hover:bg-amber-bright disabled:opacity-40"
-          >
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 border border-signal-dim bg-signal/5 px-4 py-2.5">
+          <span className="text-[11.5px] text-ink-dim">
+            Scenario changed since this run — the readings below still reflect the previous settings.
+          </span>
+          <Button size="sm" onClick={runLadder} disabled={running}>
             Re-run with new settings
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -500,15 +480,15 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
 
       {phase === "report" && report ? <ReportView report={report} reportId={reportId} /> : null}
 
-      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-ink-700 pt-4 text-[11px] text-paper-mute">
-        <span>provenance legend:</span>
+      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-rule pt-4">
+        <span className="label">provenance</span>
         <ProvenanceBadge provenance={{ kind: "onchain", source: "helius", retrievedAt: 0 }} />
         <ProvenanceBadge provenance={{ kind: "coingecko", endpoint: "x", plan: "analyst", retrievedAt: 0 }} />
         <ProvenanceBadge provenance={{ kind: "jupiter", endpoint: "x", plan: "free-key", retrievedAt: 0 }} />
         <ProvenanceBadge provenance={{ kind: "derived", spec: "—" }} />
         <ProvenanceBadge provenance={{ kind: "user" }} />
         <ProvenanceBadge provenance={{ kind: "unavailable", reason: "x" }} />
-        <Badge tone="neutral">hover a badge for detail</Badge>
+        <Badge>hover a badge for detail</Badge>
       </div>
     </main>
   );
