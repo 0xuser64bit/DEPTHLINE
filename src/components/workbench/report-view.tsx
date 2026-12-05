@@ -16,13 +16,8 @@ import { PROVENANCE_METHODS } from "@/components/method-notes";
 export function ReportView({ report, reportId }: { report: AnalysisReport; reportId: string | null }) {
   const [copied, setCopied] = useState<string | null>(null);
 
-  const copy = async (what: "link" | "json") => {
+  const copyLink = async () => {
     try {
-      if (what === "json") {
-        await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
-        setCopied("Report JSON copied to clipboard");
-        return;
-      }
       // Prefer a self-contained link: the report lives in the URL fragment,
       // which never expires with the server-side store.
       const base = `${window.location.origin}/analyze/${report.scenario.collateralMint}`;
@@ -109,20 +104,17 @@ export function ReportView({ report, reportId }: { report: AnalysisReport; repor
         subtitle="Deterministic findings assembled from the evidence above. No score, no LTV recommendation — read the evidence."
         right={
           <div className="no-print flex items-center gap-1.5">
-            <button onClick={() => copy("link")} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
+            <button onClick={copyLink} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
               copy link
-            </button>
-            <button onClick={() => copy("json")} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
-              copy json
             </button>
             <button onClick={() => window.print()} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
               print
             </button>
-            <button onClick={downloadCsv} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
-              csv
+            <button onClick={download} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal" title="download the full report as JSON">
+              json ↓
             </button>
-            <button onClick={download} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
-              json
+            <button onClick={downloadCsv} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal" title="download the raw quote ladder as CSV">
+              csv ↓
             </button>
           </div>
         }

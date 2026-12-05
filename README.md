@@ -64,14 +64,26 @@ DEPTHLINE makes the measurement self-serve, pre-listing, cross-venue, and free t
 
 ---
 
-## Screenshots
+## Interface
 
-| | |
+The UI is a **precision survey instrument**, not a dashboard. Its organising
+metaphor is the product's own name: the *depth profile* — a liquidity shelf that
+holds within your cost constraint and a cliff where liquidation stops being
+economic. Ruled hairlines frame every reading; one signal colour carries the
+measurement lane; every number rides with a provenance mark; monospace is the
+instrument's hand. It is dark-native, square, and quiet, because it is read in
+dark rooms by people with capital at risk.
+
+| Surface | Route |
 |---|---|
-| ![landing](docs/screenshots/landing.png) | ![long-tail run](docs/screenshots/longtail-ladder.png) |
-| Landing | Long-tail asset: capacity $19.9k of $50k required — uncovered $30.1k |
-| ![liquid asset](docs/screenshots/liquid-jup.png) | |
-| Same scenario on a liquid asset: full exposure covered at ≤1.2% cost | |
+| Landing — the thesis, drawn | `/` |
+| Workbench — dossier → scenario → readings → assessment | `/analyze/{mint}` |
+| Method — every formula, unit, and failure rule | `/method` |
+| Command palette — ⌘K / Ctrl-K, paste-to-run | anywhere |
+
+Report share links are **self-contained**: the whole report is compressed into
+the URL fragment and never sent to the server, so a link outlives the in-memory
+store. Print the assessment for a governance memo; export the raw ladder as CSV. |
 
 ## Quick start
 

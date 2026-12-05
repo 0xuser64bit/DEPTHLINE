@@ -4,8 +4,9 @@
 
 | Layer | Choice | Rationale |
 |---|---|---|
-| Framework | Next.js 15 (App Router, TS) | Server Route Handlers keep keys off the client; streaming UI for the quote ladder |
-| Styling | Tailwind CSS v4 | Fast, precise; custom design tokens |
+| Framework | Next.js (App Router, TS) | Server Route Handlers keep keys off the client; streaming UI for the quote ladder |
+| Styling | Tailwind CSS v4 | Fast, precise; custom design tokens (see `src/app/globals.css`) |
+| Type | IBM Plex Sans + Plex Mono | One industrial superfamily, two registers — voice + measurement |
 | Validation | Zod | Runtime validation of all provider responses + user input |
 | Solana | No web3 SDK — plain fetch to JSON-RPC + `@scure/base` for address checks | Read-only needs are tiny; avoids bundling web3.js; works on Workers |
 | Charts | Hand-rolled SVG components | Full design control, no 100KB chart dep, no decorative charts |
