@@ -50,28 +50,159 @@ export interface RawQuote {
   error?: string;
 }
 
+/** Fetch with an overall timeout plus any caller signal; whichever fires first wins. */
+async function fetchWithTimeout(url: string, ms: number, caller?: AbortSignal, init?: RequestInit): Promise<Response> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  const onAbort = () => ctrl.abort();
+  if (caller) {
+    if (caller.aborted) ctrl.abort();
+    else caller.addEventListener("abort", onAbort, { once: true });
+  }
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+    caller?.removeEventListener("abort", onAbort);
+  }
+}
+
+function sameScenario(a: Scenario, b: Scenario): boolean {
+  return (
+    a.collateralMint === b.collateralMint &&
+    a.debtMint === b.debtMint &&
+    a.exposureUsd === b.exposureUsd &&
+    a.impactConstraintPct === b.impactConstraintPct &&
+    a.slippageBps === b.slippageBps &&
+    JSON.stringify([...a.engines].sort()) === JSON.stringify([...b.engines].sort()) &&
+    JSON.stringify(a.ladderUsd) === JSON.stringify(b.ladderUsd)
+  );
+}
+
 export function Workbench({ mint: mintInput }: { mint: string }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [phaseError, setPhaseError] = useState<{ title: string; detail?: string } | null>(null);
   const [identity, setIdentity] = useState<IdentityPayload | null>(null);
   const [market, setMarket] = useState<MarketPayload | null>(null);
+  const [marketError, setMarketError] = useState<string | null>(null);
+  const [marketLoading, setMarketLoading] = useState(true);
+  const [holders, setHolders] = useState<Concentration | null>(null);
+  const [holdersLoading, setHoldersLoading] = useState(false);
+  const [holdersNote, setHoldersNote] = useState<string | null>(null);
+  const [reportNotice, setReportNotice] = useState<string | null>(null);
 
   // user adjustments on top of the derived default scenario
   const [scenarioOverride, setScenarioOverride] = useState<Scenario | null>(null);
   const [rows, setRows] = useState<QuoteRow[]>([]);
   const [runProgress, setRunProgress] = useState<string | null>(null);
+  const [runNotice, setRunNotice] = useState<string | null>(null);
   const [report, setReport] = useState<AnalysisReport | null>(null);
+  const [reportId, setReportId] = useState<string | null>(null);
+  const [runScenario, setRunScenario] = useState<Scenario | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const marketAbortRef = useRef<AbortController | null>(null);
+  const holdersAbortRef = useRef<AbortController | null>(null);
 
-  // ---- identity + market on mount ------------------------------------------
+  // ---- supplementary holders (CG in market payload, else /api/holders) -----
+  const loadHolders = useCallback(async () => {
+    holdersAbortRef.current?.abort();
+    const ctrl = new AbortController();
+    holdersAbortRef.current = ctrl;
+    setHoldersLoading(true);
+    try {
+      const res = await fetchWithTimeout(`/api/holders/${mintInput}`, 30_000, ctrl.signal);
+      const body = await res.json();
+      if (ctrl.signal.aborted) return;
+      if (body.ok) {
+        setHolders(body.data.concentration as Concentration | null);
+        setHoldersNote(body.data.note as string | null);
+      } else {
+        setHoldersNote("holder lookup failed");
+      }
+    } catch {
+      if (!ctrl.signal.aborted) setHoldersNote("holder lookup timed out or failed");
+    } finally {
+      if (!ctrl.signal.aborted) setHoldersLoading(false);
+    }
+  }, [mintInput]);
+
+  // ---- market structure (independent of identity — starts immediately;
+  // retry bumps the attempt counter from the retry button's handler) --------
+  const [marketAttempt, setMarketAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
+    const ctrl = new AbortController();
+    marketAbortRef.current = ctrl;
     (async () => {
       try {
-        const res = await fetch(`/api/mint/${mintInput}`);
+        const res = await fetchWithTimeout(`/api/market/${mintInput}?ohlcv=1&holders=1`, 45_000, ctrl.signal);
         const body = await res.json();
+        if (!alive || ctrl.signal.aborted) return;
         if (!body.ok) {
+          setMarketError(body.error?.message ?? "market data unavailable");
+          return;
+        }
+        const data = body.data as MarketPayload;
+        setMarket(data);
+        setMarketError(null);
+        if (data.concentration) {
+          setHolders(data.concentration);
+          setHoldersNote(data.concentrationNote);
+        } else {
+          void loadHolders();
+        }
+      } catch {
+        if (alive && !ctrl.signal.aborted) setMarketError("market data request failed or timed out");
+      } finally {
+        if (alive && !ctrl.signal.aborted) setMarketLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+      ctrl.abort();
+    };
+  }, [mintInput, marketAttempt, loadHolders]);
+
+  // ---- init: shared report (?report=id) or live identity --------------------
+  useEffect(() => {
+    let alive = true;
+
+    (async () => {
+      const sharedId = new URLSearchParams(window.location.search).get("report");
+      if (sharedId && /^[a-z0-9]{10,14}$/.test(sharedId)) {
+        try {
+          const res = await fetchWithTimeout(`/api/report?id=${sharedId}`, 20_000);
+          const body = await res.json();
           if (!alive) return;
+          if (body.ok) {
+            const stored = body.data.report as AnalysisReport;
+            setIdentity({
+              mint: stored.identity.mint,
+              token: stored.identity.token,
+              referencePrice:
+                stored.referencePrices.find((p) => p.mint === stored.scenario.collateralMint) ?? null,
+            });
+            setScenarioOverride(stored.scenario);
+            setRunScenario(stored.scenario);
+            setRows(stored.capacity.rows);
+            setReport(stored);
+            setReportId(sharedId);
+            setPhase("report");
+            setTimeout(() => document.getElementById("report")?.scrollIntoView({ behavior: "smooth" }), 60);
+            return;
+          }
+          setReportNotice("this shared report link has expired — showing the live asset instead; re-run to mint a fresh link");
+        } catch {
+          if (alive) setReportNotice("could not load the shared report — showing the live asset instead");
+        }
+      }
+
+      try {
+        const res = await fetchWithTimeout(`/api/mint/${mintInput}`, 30_000);
+        const body = await res.json();
+        if (!alive) return;
+        if (!body.ok) {
+          marketAbortRef.current?.abort();
           setPhase("invalid");
           setPhaseError({
             title:
@@ -84,60 +215,63 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
           });
           return;
         }
-        if (!alive) return;
         setIdentity(body.data as IdentityPayload);
         setPhase("ready");
-        // market + holders after identity paints
-        fetch(`/api/market/${mintInput}?ohlcv=1&holders=1`)
-          .then((r) => r.json())
-          .then((b) => {
-            if (alive && b.ok) setMarket(b.data as MarketPayload);
-          })
-          .catch(() => undefined);
       } catch (err) {
         if (!alive) return;
         setPhase("error");
-        setPhaseError({ title: "Could not reach the analysis service", detail: String(err) });
+        setPhaseError({
+          title: "Could not reach the analysis service",
+          detail: err instanceof Error && err.name === "AbortError" ? "verification timed out — try again" : String(err),
+        });
       }
     })();
+
     return () => {
       alive = false;
+      abortRef.current?.abort();
+      holdersAbortRef.current?.abort();
     };
   }, [mintInput]);
 
   // default scenario derived from identity + market; user edits take precedence
   const defaultScenario = useMemo<Scenario | null>(() => {
     if (!identity) return null;
-    const reserve = market?.market.totalReserveUsd ?? null;
     return {
       collateralMint: mintInput,
       debtMint: USDC_MINT,
       exposureUsd: 50_000,
       impactConstraintPct: 5,
-      ladderUsd: defaultLadder(reserve),
+      ladderUsd: defaultLadder(market?.market.totalReserveUsd ?? null),
       slippageBps: 50,
       engines: ["onchain-dex"],
     };
   }, [identity, market, mintInput]);
   const scenario = scenarioOverride ?? defaultScenario;
   const setScenario = setScenarioOverride;
+  const scenarioStale = Boolean(scenario && runScenario && !sameScenario(scenario, runScenario));
 
   // ---- ladder run (NDJSON stream) -------------------------------------------
   const runLadder = useCallback(async () => {
     if (!scenario || !identity) return;
+    const runSc = scenario;
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setPhase("running");
     setRows([]);
     setReport(null);
+    setReportId(null);
+    setRunScenario(runSc);
+    setRunNotice(null);
     setRunProgress("starting…");
+    const initialTargets = runSc.ladderUsd.length * runSc.engines.length;
 
     try {
       const res = await fetch("/api/ladder", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(scenario),
+        body: JSON.stringify(runSc),
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) {
@@ -177,10 +311,13 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
           if (event.type === "row") {
             collected.push(event.row);
             setRows([...collected]);
-            const done = collected.filter((r) => r.status !== "failed").length;
-            setRunProgress(`${done} of ${scenario.ladderUsd.length * scenario.engines.length} quote targets priced…`);
+            const n = collected.length;
+            setRunProgress(
+              n <= initialTargets ? `${n} of ${initialTargets} quotes landed` : `${n} quotes landed (incl. cliff refinement)`,
+            );
           } else if (event.type === "price") {
             streamPrices = [event.collateral, event.debt];
+            if (event.debt.decimals !== undefined) debtDecimals = event.debt.decimals;
           } else if (event.type === "mints") {
             debtDecimals = event.debt.decimals;
           } else if (event.type === "error") {
@@ -192,6 +329,9 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         setPhase("error");
         setPhaseError({ title: "Quote engine unavailable", detail: streamError.message });
         return;
+      }
+      if (streamError) {
+        setRunNotice(`the quote stream ended with an error after ${collected.length} quotes — the report below reflects partial data`);
       }
 
       setRunProgress("assembling report…");
@@ -213,15 +353,16 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          scenario,
+          scenario: runSc,
           mint: identity.mint,
           debtVerification: debtDecimals !== undefined ? { decimals: debtDecimals } : undefined,
           token: identity.token,
           market: market?.market ?? null,
-          concentration: market?.concentration ?? null,
+          concentration: holders ?? market?.concentration ?? null,
           prices: streamPrices,
           rawQuotes,
         }),
+        signal: ctrl.signal,
       });
       const reportBody = await reportRes.json();
       if (!reportBody.ok) {
@@ -230,16 +371,18 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         return;
       }
       setReport(reportBody.data.report as AnalysisReport);
+      setReportId(reportBody.data.id as string);
       setPhase("report");
     } catch (err) {
       if ((err as Error).name === "AbortError") {
         setPhase("ready");
+        setRunNotice("run aborted — the rows below are a partial ladder; no report was assembled for them");
         return;
       }
       setPhase("error");
       setPhaseError({ title: "Run failed", detail: String(err) });
     }
-  }, [scenario, identity, market]);
+  }, [scenario, identity, market, holders]);
 
   const running = phase === "running";
 
@@ -265,17 +408,32 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
   }
   if (!identity || !scenario) return null;
 
+  const displayScenario = runScenario ?? scenario;
+
   return (
     <main className="flex flex-1 flex-col gap-6">
+      {reportNotice ? (
+        <div role="status" className="panel-inset px-4 py-3 text-xs text-paper-dim">
+          {reportNotice}
+        </div>
+      ) : null}
+
       <IdentitySection
         mint={identity.mint}
         token={identity.token}
         referencePrice={identity.referencePrice}
         market={market?.market ?? null}
+        marketError={marketError}
+        marketLoading={marketLoading}
+        onRetryMarket={() => {
+          setMarketLoading(true);
+          setMarketError(null);
+          setMarketAttempt((n) => n + 1);
+        }}
       />
 
-      {market?.concentration ? (
-        <HolderSection concentration={market.concentration} note={market.concentrationNote} />
+      {phase !== "report" && (holders || holdersLoading || holdersNote) ? (
+        <HolderSection concentration={holders} note={holdersNote} loading={holdersLoading} />
       ) : null}
 
       <section>
@@ -302,7 +460,9 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
             {running ? "Quoting ladder…" : rows.length > 0 && phase === "ready" ? "Re-run ladder" : "Quote liquidation ladder"}
           </button>
           {running && runProgress ? (
-            <span className="num text-xs text-paper-dim">{runProgress}</span>
+            <span className="num text-xs text-paper-dim" role="status">
+              {runProgress}
+            </span>
           ) : null}
           {running ? (
             <button
@@ -313,19 +473,32 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
             </button>
           ) : null}
         </div>
+        {runNotice && !running ? (
+          <p role="status" className="num mt-2 text-xs text-amber">
+            {runNotice}
+          </p>
+        ) : null}
       </section>
 
-      <LadderDisplay
-        rows={rows}
-        scenario={scenario}
-        running={running}
-        report={report}
-        onOpenReport={phase === "ready" && rows.length > 0 ? runLadder : undefined}
-      />
-
-      {phase === "report" && report ? (
-        <ReportView report={report} />
+      {scenarioStale ? (
+        <div
+          role="status"
+          className="panel-inset flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-paper-dim"
+        >
+          <span>Scenario changed since this run — the ladder and report below still reflect the previous settings.</span>
+          <button
+            onClick={runLadder}
+            disabled={running}
+            className="rounded-md bg-amber px-3 py-1.5 text-xs font-medium text-ink-950 transition-colors hover:bg-amber-bright disabled:opacity-40"
+          >
+            Re-run with new settings
+          </button>
+        </div>
       ) : null}
+
+      <LadderDisplay rows={rows} scenario={displayScenario} running={running} report={report} />
+
+      {phase === "report" && report ? <ReportView report={report} reportId={reportId} /> : null}
 
       <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-ink-700 pt-4 text-[11px] text-paper-mute">
         <span>provenance legend:</span>

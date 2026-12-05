@@ -22,16 +22,16 @@ export function CapacityChart({
   scenario: Scenario;
   maxObservedPassingUsd: number | null;
 }) {
-  const quoted = rows.filter((r) => r.status === "quoted" && r.shortfallPct !== undefined);
-  const lanes = useMemo(() => {
+  const { quoted, lanes } = useMemo(() => {
+    const quotedRows = rows.filter((r) => r.status === "quoted" && r.shortfallPct !== undefined);
     const byEngine = new Map<string, QuoteRow[]>();
-    for (const r of quoted) {
+    for (const r of quotedRows) {
       const list = byEngine.get(r.engine) ?? [];
       list.push(r);
       byEngine.set(r.engine, list);
     }
-    return [...byEngine.entries()];
-  }, [quoted]);
+    return { quoted: quotedRows, lanes: [...byEngine.entries()] };
+  }, [rows]);
 
   if (quoted.length === 0) return null;
 
@@ -164,7 +164,8 @@ export function CapacityChart({
 }
 
 function fmtAxisUsd(n: number): string {
-  if (n >= 1000) return `$${n / 1000 >= 1000 ? `${n / 1e6}M` : `${Math.round(n / 1000)}k`}`;
+  if (n >= 1_000_000) return `$${Math.round((n / 1e6) * 10) / 10}M`;
+  if (n >= 1000) return `$${Math.round(n / 1000)}k`;
   return `$${n}`;
 }
 

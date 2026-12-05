@@ -8,7 +8,7 @@ import { formatUsd } from "@/lib/calc/amount";
 import { HolderSection } from "./identity-section";
 import { PROVENANCE_METHODS } from "@/components/method-notes";
 
-export function ReportView({ report }: { report: AnalysisReport }) {
+export function ReportView({ report, reportId }: { report: AnalysisReport; reportId: string | null }) {
   const [copied, setCopied] = useState<string | null>(null);
 
   const copy = async (what: "link" | "json") => {
@@ -16,10 +16,12 @@ export function ReportView({ report }: { report: AnalysisReport }) {
       if (what === "json") {
         await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
         setCopied("Report JSON copied to clipboard");
+      } else if (reportId) {
+        await navigator.clipboard.writeText(`${window.location.origin}/analyze/${report.scenario.collateralMint}?report=${reportId}`);
+        setCopied("Report link copied (expires with the server-side report TTL)");
       } else {
-        const id = reportIdCache.get(report);
-        await navigator.clipboard.writeText(`${window.location.origin}/analyze/${report.scenario.collateralMint}#report-${id}`);
-        setCopied("Report link copied");
+        setCopied("No share id for this report — use download instead");
+        return;
       }
     } catch {
       setCopied("Clipboard unavailable — use the download button");
@@ -39,7 +41,7 @@ export function ReportView({ report }: { report: AnalysisReport }) {
   };
 
   return (
-    <section>
+    <section id="report">
       <SectionHeader
         index="04"
         title="Collateral assessment"
@@ -169,6 +171,4 @@ function Row({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-
-const reportIdCache = new WeakMap<AnalysisReport, string>();
-void reportIdCache;
+{}

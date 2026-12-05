@@ -1,22 +1,28 @@
 "use client";
 
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import type { MarketQuality, MintVerification, ReferencePrice, TokenIdentity, Concentration } from "@/lib/types";
-import { SectionHeader, Stat, Spinner } from "@/components/ui/display";
+import { SectionHeader, Stat, Spinner, ErrorNote } from "@/components/ui/display";
 import { ProvenanceBadge, Badge } from "@/components/ui/badges";
 import { freshnessLabel } from "@/lib/calc/market";
 import { formatPct, formatUsd, humanAmount } from "@/lib/calc/amount";
 
-export function IdentitySection({
+function IdentitySectionImpl({
   mint,
   token,
   referencePrice,
   market,
+  marketError,
+  marketLoading,
+  onRetryMarket,
 }: {
   mint: MintVerification;
   token: TokenIdentity | null;
   referencePrice: ReferencePrice | null;
   market: MarketQuality | null;
+  marketError: string | null;
+  marketLoading: boolean;
+  onRetryMarket: () => void;
 }) {
   return (
     <section>
@@ -97,10 +103,17 @@ export function IdentitySection({
         <div className="panel px-5 py-4">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-medium tracking-[0.08em] text-paper-mute uppercase">Market structure</h4>
-            {!market ? <Spinner className="size-3" /> : null}
+            {!market && marketLoading ? <Spinner className="size-3" /> : null}
           </div>
-          {!market ? (
+          {!market && marketError ? (
             <div className="mt-3 space-y-2">
+              <ErrorNote title="Market structure unavailable" detail={marketError} />
+              <button onClick={onRetryMarket} className="text-xs text-amber hover:underline">
+                retry market data →
+              </button>
+            </div>
+          ) : !market ? (
+            <div className="mt-3 space-y-2" aria-label="loading market structure">
               {[...Array(4)].map((_, i) => (
                 <div key={i} className="h-8 animate-pulse rounded bg-ink-700/40" />
               ))}
@@ -110,8 +123,8 @@ export function IdentitySection({
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <Stat
                   label="deduped pools"
-                  value={String(market.pools.length)}
-                  title="pool addresses deduped across endpoints (no double-counting)"
+                  value={market.dataGaps.includes("pool-list-truncated-to-first-page") ? `${market.pools.length}+` : String(market.pools.length)}
+                  title="pool addresses deduped across endpoints (no double-counting); + means the first pools page was full and more may exist"
                   provenance={market.pools[0]?.provenance}
                 />
                 <Stat
@@ -142,6 +155,10 @@ export function IdentitySection({
     </section>
   );
 }
+
+/** Memoized: ladder streaming re-renders the workbench per quote row;
+ *  this section's inputs only change on identity/market load. */
+export const IdentitySection = memo(IdentitySectionImpl);
 
 function PoolBars({ market }: { market: MarketQuality }) {
   const top = market.pools.slice(0, 6);
@@ -194,7 +211,7 @@ function trimNum(n: number, d: number): string {
   return n.toLocaleString("en-US", { maximumFractionDigits: d });
 }
 
-export function HolderSection({ concentration, note }: { concentration: Concentration | null; note: string | null }) {
+function HolderSectionImpl({ concentration, note, loading }: { concentration: Concentration | null; note: string | null; loading?: boolean }) {
   const age = useMemo(
     () =>
       freshnessLabel(
@@ -205,6 +222,20 @@ export function HolderSection({ concentration, note }: { concentration: Concentr
     [concentration],
   );
   if (!concentration) {
+    if (loading) {
+      return (
+        <div className="panel-inset px-4 py-3" aria-label="loading holder concentration">
+          <div className="flex items-center gap-2 text-xs text-paper-dim">
+            <Spinner className="size-3" /> fetching holder snapshot…
+          </div>
+          <div className="mt-2 space-y-1.5">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-4 animate-pulse rounded bg-ink-700/40" />
+            ))}
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="panel-inset px-4 py-3 text-xs text-paper-dim">
         <div className="flex items-center justify-between gap-2">
@@ -247,3 +278,5 @@ export function HolderSection({ concentration, note }: { concentration: Concentr
     </div>
   );
 }
+
+export const HolderSection = memo(HolderSectionImpl);

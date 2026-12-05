@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { Input, Select, Label } from "@/components/ui/controls";
 import type { Engine, Scenario } from "@/lib/types";
 import { defaultLadder } from "@/lib/calc/capacity";
@@ -9,7 +10,7 @@ const ENGINE_LABEL: Record<Engine, string> = {
   "aggregated-rfq": "Aggregated (may include RFQ market makers)",
 };
 
-export function ScenarioForm({
+function ScenarioFormImpl({
   scenario,
   onChange,
   disabled,
@@ -152,3 +153,7 @@ export function ScenarioForm({
     </div>
   );
 }
+
+/** Memoized: streamed quote rows re-render the workbench, but the form's
+ *  inputs (scenario object, disabled flag, reserve) are unchanged by them. */
+export const ScenarioForm = memo(ScenarioFormImpl);

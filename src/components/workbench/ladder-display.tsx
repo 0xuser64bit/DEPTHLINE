@@ -11,13 +11,12 @@ export function LadderDisplay({
   scenario,
   running,
   report,
-  onOpenReport,
 }: {
   rows: QuoteRow[];
+  /** scenario the displayed rows were quoted under (may lag the form) */
   scenario: Scenario;
   running: boolean;
   report: AnalysisReport | null;
-  onOpenReport?: () => void;
 }) {
   const capacity = report?.capacity ?? null;
   const empty = rows.length === 0 && !running;
@@ -47,7 +46,7 @@ export function LadderDisplay({
         </div>
       ) : (
         <div className="mt-4 grid gap-4 xl:grid-cols-[1.25fr_1fr]">
-          <LadderTable rows={rows} scenario={scenario} capacity={capacity} />
+          <LadderTable rows={rows} scenario={scenario} />
           <div className="panel px-4 py-4">
             <CapacityChart
               rows={rows}
@@ -89,16 +88,6 @@ export function LadderDisplay({
           </div>
         </div>
       )}
-      {report && onOpenReport ? (
-        <div className="mt-3">
-          <button
-            onClick={onOpenReport}
-            className="text-xs text-amber hover:underline"
-          >
-            scenario changed — re-run the ladder to refresh the report →
-          </button>
-        </div>
-      ) : null}
     </section>
   );
 }
@@ -106,11 +95,9 @@ export function LadderDisplay({
 function LadderTable({
   rows,
   scenario,
-  capacity,
 }: {
   rows: QuoteRow[];
   scenario: Scenario;
-  capacity: AnalysisReport["capacity"] | null;
 }) {
   return (
     <div className="panel scroll-thin overflow-x-auto">
