@@ -10,7 +10,7 @@
  * browsers and in workerd/Node). When it is unavailable, or the payload is
  * implausibly large for a URL, callers fall back to the server share id.
  */
-import type { AnalysisReport } from "@/lib/types";
+import type { AnalysisReport, Engine, Scenario } from "@/lib/types";
 
 const PREFIX = "r1."; // version tag so the format can evolve
 const MAX_FRAGMENT_CHARS = 60_000; // conservative ceiling for a shareable URL
@@ -58,6 +58,53 @@ export async function encodeReportFragment(report: AnalysisReport): Promise<stri
   } catch {
     return null;
   }
+}
+
+/**
+ * Scenario ⇄ query-string sync. A configured-but-un-run scenario belongs in
+ * the URL: it makes the settings shareable and survivable across a refresh.
+ * Compact kebab keys keep the URL legible.
+ */
+export function scenarioToSearchParams(s: Scenario): URLSearchParams {
+  const p = new URLSearchParams();
+  p.set("exposure", String(s.exposureUsd));
+  p.set("constraint", String(s.impactConstraintPct));
+  p.set("slippage", String(s.slippageBps));
+  p.set("debt", s.debtMint);
+  p.set("ladder", s.ladderUsd.join(","));
+  p.set("lanes", s.engines.join(","));
+  return p;
+}
+
+export function parseScenarioParams(params: URLSearchParams, base: Scenario): Scenario | null {
+  // Only override when the URL actually carries scenario params.
+  if (!params.has("exposure") && !params.has("ladder") && !params.has("lanes")) return null;
+  const num = (key: string, fallback: number, min: number, max: number): number => {
+    const raw = params.get(key);
+    if (raw === null) return fallback;
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
+  };
+  const ladderRaw = params.get("ladder");
+  const ladder = ladderRaw
+    ? ladderRaw
+        .split(",")
+        .map((x) => Number(x.trim()))
+        .filter((n) => Number.isFinite(n) && n > 0)
+    : base.ladderUsd;
+  const lanesRaw = params.get("lanes");
+  const lanes = lanesRaw
+    ? (lanesRaw.split(",").filter((e): e is Engine => e === "onchain-dex" || e === "aggregated-rfq"))
+    : base.engines;
+  return {
+    ...base,
+    exposureUsd: num("exposure", base.exposureUsd, 1, 1_000_000_000),
+    impactConstraintPct: num("constraint", base.impactConstraintPct, 0.05, 100),
+    slippageBps: Math.round(num("slippage", base.slippageBps, 1, 1000)),
+    debtMint: params.get("debt") ?? base.debtMint,
+    ladderUsd: ladder.length > 0 && ladder.length <= 12 ? ladder : base.ladderUsd,
+    engines: lanes.length > 0 ? lanes : base.engines,
+  };
 }
 
 /** Decode a fragment value back into a report, or null if malformed. */

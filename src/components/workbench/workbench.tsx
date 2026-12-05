@@ -15,7 +15,7 @@ import type {
   TokenIdentity,
 } from "@/lib/types";
 import { defaultLadder } from "@/lib/calc/capacity";
-import { decodeReportFragment } from "@/lib/share";
+import { decodeReportFragment, parseScenarioParams, scenarioToSearchParams } from "@/lib/share";
 import { SectionHeader, Spinner, ErrorNote } from "@/components/ui/display";
 import { ProvenanceBadge, Badge } from "@/components/ui/badges";
 import { Button } from "@/components/ui/controls";
@@ -260,7 +260,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
 
   const defaultScenario = useMemo<Scenario | null>(() => {
     if (!identity) return null;
-    return {
+    const base: Scenario = {
       collateralMint: mintInput,
       debtMint: USDC_MINT,
       exposureUsd: 50_000,
@@ -269,10 +269,24 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       slippageBps: 50,
       engines: ["onchain-dex"],
     };
+    // A scenario carried in the URL (shared or refreshed) takes precedence.
+    const fromUrl =
+      typeof window !== "undefined" ? parseScenarioParams(new URLSearchParams(window.location.search), base) : null;
+    return fromUrl ?? base;
   }, [identity, market, mintInput]);
   const scenario = scenarioOverride ?? defaultScenario;
   const setScenario = setScenarioOverride;
   const scenarioStale = Boolean(scenario && runScenario && !sameScenario(scenario, runScenario));
+
+  // Mirror the scenario into the URL (replaceState — no history spam) so a
+  // configured scenario is shareable and survives a refresh. Skipped while a
+  // report is loaded, whose own link already encodes the state.
+  useEffect(() => {
+    if (!scenario || phase === "report") return;
+    const params = scenarioToSearchParams(scenario);
+    const url = `${window.location.pathname}?${params.toString()}`;
+    window.history.replaceState(null, "", url);
+  }, [scenario, phase]);
 
   // ---- ladder run (NDJSON stream) -------------------------------------------
   const runLadder = useCallback(async () => {
