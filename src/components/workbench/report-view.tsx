@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { AnalysisReport } from "@/lib/types";
+import { encodeReportFragment } from "@/lib/share";
 import { SectionHeader, VerdictPill } from "@/components/ui/display";
 import { ProvenanceBadge, SeverityPill } from "@/components/ui/badges";
 import { formatUsd } from "@/lib/calc/amount";
@@ -20,8 +21,17 @@ export function ReportView({ report, reportId }: { report: AnalysisReport; repor
       if (what === "json") {
         await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
         setCopied("Report JSON copied to clipboard");
+        return;
+      }
+      // Prefer a self-contained link: the report lives in the URL fragment,
+      // which never expires with the server-side store.
+      const base = `${window.location.origin}/analyze/${report.scenario.collateralMint}`;
+      const fragment = await encodeReportFragment(report);
+      if (fragment) {
+        await navigator.clipboard.writeText(`${base}#${fragment}`);
+        setCopied("Self-contained link copied — it carries the report and does not expire");
       } else if (reportId) {
-        await navigator.clipboard.writeText(`${window.location.origin}/analyze/${report.scenario.collateralMint}?report=${reportId}`);
+        await navigator.clipboard.writeText(`${base}?report=${reportId}`);
         setCopied("Report link copied (expires with the server-side report TTL)");
       } else {
         setCopied("No share id for this report — use download instead");
@@ -30,16 +40,63 @@ export function ReportView({ report, reportId }: { report: AnalysisReport; repor
     } catch {
       setCopied("Clipboard unavailable — use the download button");
     } finally {
-      setTimeout(() => setCopied(null), 2500);
+      setTimeout(() => setCopied(null), 3000);
     }
   };
+
+  const stamp = `${report.identity.token?.symbol ?? report.scenario.collateralMint.slice(0, 6)}-${new Date(report.createdAt).toISOString().slice(0, 10)}`;
 
   const download = () => {
     const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `depthline-${report.scenario.collateralMint.slice(0, 6)}-${new Date(report.createdAt).toISOString().slice(0, 10)}.json`;
+    a.download = `depthline-${stamp}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  /** Curators live in spreadsheets. Export the raw ladder as CSV. */
+  const downloadCsv = () => {
+    const header = [
+      "sale_size_usd",
+      "lane",
+      "status",
+      "reference_value_usd",
+      "quoted_output_usd",
+      "execution_cost_usd",
+      "execution_cost_pct",
+      "api_price_impact_pct",
+      "worst_case_usd",
+      "route_legs",
+      "router",
+      "quote_at_iso",
+      "within_constraint",
+    ];
+    const rows = report.capacity.rows.map((r) => {
+      const pass = r.status === "quoted" && (r.shortfallPct ?? Infinity) <= report.scenario.impactConstraintPct;
+      return [
+        r.sizeUsd,
+        r.engine,
+        r.status,
+        num(r.referenceOutputUsd),
+        num(r.outputUsd),
+        num(r.shortfallUsd),
+        num(r.shortfallPct),
+        num(r.apiPriceImpactPct != null ? r.apiPriceImpactPct * 100 : undefined),
+        num(r.worstCaseUsd),
+        r.legs?.map((l) => `${l.label} ${l.percent}%`).join(" + ") ?? "",
+        r.router ?? "",
+        new Date(r.quoteAt).toISOString(),
+        r.status === "quoted" ? String(pass) : "n/a",
+      ];
+    });
+    const csv = [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `depthline-ladder-${stamp}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -61,8 +118,11 @@ export function ReportView({ report, reportId }: { report: AnalysisReport; repor
             <button onClick={() => window.print()} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
               print
             </button>
+            <button onClick={downloadCsv} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
+              csv
+            </button>
             <button onClick={download} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
-              download
+              json
             </button>
           </div>
         }
@@ -210,6 +270,16 @@ function verdictText(r: AnalysisReport): string {
     case "insufficient_data":
       return `Quote attempts failed upstream — no capacity conclusion is possible from this run. Re-run when the engine is responsive.`;
   }
+}
+
+function num(n: number | undefined): string {
+  return n === undefined || !Number.isFinite(n) ? "" : String(n);
+}
+
+/** RFC-4180 cell: quote when the value contains a comma, quote, or newline. */
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 function ReadingRow({ label, value, tone }: { label: string; value: string; tone?: "pass" | "fail" }) {

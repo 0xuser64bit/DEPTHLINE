@@ -15,6 +15,7 @@ import type {
   TokenIdentity,
 } from "@/lib/types";
 import { defaultLadder } from "@/lib/calc/capacity";
+import { decodeReportFragment } from "@/lib/share";
 import { SectionHeader, Spinner, ErrorNote } from "@/components/ui/display";
 import { ProvenanceBadge, Badge } from "@/components/ui/badges";
 import { Button } from "@/components/ui/controls";
@@ -168,6 +169,30 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
     let alive = true;
 
     (async () => {
+      // Self-contained share links carry the whole report in the URL fragment
+      // (never sent to the server), so they outlive the in-memory store.
+      const hash = window.location.hash.replace(/^#/, "");
+      if (hash.startsWith("r1.")) {
+        const stored = await decodeReportFragment(hash);
+        if (!alive) return;
+        if (stored) {
+          setIdentity({
+            mint: stored.identity.mint,
+            token: stored.identity.token,
+            referencePrice: stored.referencePrices.find((p) => p.mint === stored.scenario.collateralMint) ?? null,
+          });
+          setScenarioOverride(stored.scenario);
+          setRunScenario(stored.scenario);
+          setRows(stored.capacity.rows);
+          setReport(stored);
+          setReportId(null);
+          setPhase("report");
+          setTimeout(() => document.getElementById("report")?.scrollIntoView({ behavior: "smooth" }), 60);
+          return;
+        }
+        setReportNotice("this shared link could not be read — showing the live asset instead");
+      }
+
       const sharedId = new URLSearchParams(window.location.search).get("report");
       if (sharedId && /^[a-z0-9]{10,14}$/.test(sharedId)) {
         try {
