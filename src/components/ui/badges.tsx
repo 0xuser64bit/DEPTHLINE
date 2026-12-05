@@ -1,23 +1,29 @@
 import { cn } from "@/lib/cn";
 import type { Provenance, Severity } from "@/lib/types";
 
-/** Honest provenance badge — every displayed number carries one. */
+/**
+ * Provenance — first-class evidence. Every number in DEPTHLINE traces to a
+ * source; these marks make that traceable at a glance and legible on hover.
+ * Colours encode the *source class*, never a judgement: onchain is factual
+ * (green-lit), providers are neutral-cool, the user's own assumption is ink,
+ * and absence is explicit (never silently omitted).
+ */
 const PROV_LABEL: Record<Provenance["kind"], string> = {
-  onchain: "onchain",
+  onchain: "chain",
   coingecko: "coingecko",
   jupiter: "jupiter",
   derived: "derived",
-  user: "your input",
-  unavailable: "unavailable",
+  user: "assumption",
+  unavailable: "absent",
 };
 
 const PROV_TONE: Record<Provenance["kind"], string> = {
-  onchain: "border-pass-dim/60 text-pass/90",
+  onchain: "border-pass-dim text-pass/90",
   coingecko: "border-route-dim text-route/90",
-  jupiter: "border-amber-dim text-amber",
-  derived: "border-ink-500 text-paper-dim",
-  user: "border-ink-500 text-paper-dim",
-  unavailable: "border-fail-dim text-fail/90",
+  jupiter: "border-signal-dim text-signal/90",
+  derived: "border-rule-strong text-ink-mute",
+  user: "border-rule-strong text-ink-mute",
+  unavailable: "border-fail-dim text-fail/80",
 };
 
 export function ProvenanceBadge({
@@ -30,17 +36,19 @@ export function ProvenanceBadge({
   const label = PROV_LABEL[provenance.kind];
   const title =
     provenance.kind === "unavailable"
-      ? `unavailable: ${provenance.reason}`
+      ? `absent — ${provenance.reason}`
       : provenance.kind === "derived"
-        ? `computed here — spec: ${provenance.spec}`
-        : provenance.kind === "onchain" || provenance.kind === "coingecko" || provenance.kind === "jupiter"
-          ? `${provenance.kind} — retrieved ${new Date(provenance.retrievedAt).toLocaleTimeString()}`
-          : "user-configured assumption";
+        ? `computed here — ${provenance.spec}`
+        : provenance.kind === "onchain"
+          ? `read onchain via ${provenance.source} at ${new Date(provenance.retrievedAt).toLocaleTimeString()}`
+          : provenance.kind === "coingecko" || provenance.kind === "jupiter"
+            ? `${provenance.kind} ${provenance.endpoint} (${provenance.plan}) at ${new Date(provenance.retrievedAt).toLocaleTimeString()}`
+            : "user-configured assumption";
   return (
     <span
       title={title}
       className={cn(
-        "inline-flex shrink-0 items-center rounded border px-1 py-px text-[9.5px] tracking-[0.06em] uppercase",
+        "label inline-flex shrink-0 items-center border px-1 py-px text-[9px] tracking-[0.07em]",
         PROV_TONE[provenance.kind],
         className,
       )}
@@ -50,26 +58,34 @@ export function ProvenanceBadge({
   );
 }
 
-const SEV_TONE: Record<Severity, string> = {
-  info: "text-paper-dim border-ink-600",
-  caution: "text-amber border-amber-dim",
-  flag: "text-fail border-fail-dim",
+const SEV_TONE: Record<Severity, { cls: string; mark: string }> = {
+  info: { cls: "text-ink-dim border-rule-strong", mark: "bg-ink-faint" },
+  caution: { cls: "text-signal border-signal-dim", mark: "bg-signal" },
+  flag: { cls: "text-fail border-fail-dim", mark: "bg-fail" },
 };
 
-export function SeverityPill({ severity, children }: { severity: Severity; children: React.ReactNode }) {
+const SEV_LABEL: Record<Severity, string> = {
+  info: "observed",
+  caution: "caution",
+  flag: "flag",
+};
+
+export function SeverityPill({ severity, children }: { severity: Severity; children?: React.ReactNode }) {
+  const t = SEV_TONE[severity];
   return (
-    <span className={cn("rounded border px-1.5 py-px text-[10px] tracking-[0.08em] uppercase", SEV_TONE[severity])}>
-      {children}
+    <span className={cn("label inline-flex items-center gap-1.5 border px-1.5 py-0.5 text-[9.5px]", t.cls)}>
+      <span className={cn("size-1.5", t.mark)} />
+      {children ?? SEV_LABEL[severity]}
     </span>
   );
 }
 
 const TONE_BG: Record<string, string> = {
-  neutral: "bg-ink-800 border-ink-600 text-paper-dim",
-  amber: "bg-amber/10 border-amber/40 text-amber-bright",
-  pass: "bg-pass/10 border-pass/40 text-pass",
-  fail: "bg-fail/10 border-fail/40 text-fail",
-  route: "bg-route/10 border-route/40 text-route",
+  neutral: "bg-panel-3 border-rule-strong text-ink-dim",
+  signal: "bg-signal/8 border-signal-dim text-signal-bright",
+  pass: "bg-pass/8 border-pass-dim text-pass",
+  fail: "bg-fail/8 border-fail-dim text-fail",
+  route: "bg-route/8 border-route-dim text-route",
 };
 
 export function Badge({
@@ -87,7 +103,7 @@ export function Badge({
     <span
       title={title}
       className={cn(
-        "num inline-flex items-center gap-1 rounded border px-1.5 py-px text-[10.5px]",
+        "num inline-flex items-center gap-1 border px-1.5 py-px text-[10.5px]",
         TONE_BG[tone],
         className,
       )}

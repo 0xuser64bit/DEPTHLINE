@@ -1,21 +1,25 @@
 import { cn } from "@/lib/cn";
 
+/**
+ * Controls on the instrument: square edges, one signal colour, no pills.
+ * The primary action is the only solid-fill element on a screen.
+ */
 const variants = {
-  solid:
-    "bg-amber text-ink-950 font-medium hover:bg-amber-bright disabled:opacity-40 disabled:hover:bg-amber",
+  primary:
+    "bg-signal text-canvas font-medium hover:bg-signal-bright disabled:opacity-35 disabled:hover:bg-signal",
   outline:
-    "border border-ink-500 text-paper hover:border-amber hover:text-amber-bright disabled:opacity-40",
-  ghost: "text-paper-dim hover:text-paper hover:bg-ink-700/60 disabled:opacity-40",
+    "border border-rule-strong text-ink hover:border-signal hover:text-signal-bright disabled:opacity-35",
+  ghost: "text-ink-dim hover:text-ink hover:bg-panel-3 disabled:opacity-35",
 } as const;
 
 const sizes = {
-  sm: "h-7 px-2.5 text-xs gap-1.5",
-  md: "h-9 px-3.5 text-sm gap-2",
-  lg: "h-11 px-5 text-[15px] gap-2",
+  sm: "h-6 px-2 text-[11px] gap-1.5",
+  md: "h-8 px-3 text-[12.5px] gap-2",
+  lg: "h-10 px-4 text-[13px] gap-2",
 } as const;
 
 export function Button({
-  variant = "solid",
+  variant = "primary",
   size = "md",
   className,
   type = "button",
@@ -28,8 +32,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex cursor-pointer items-center justify-center rounded-md transition-colors select-none",
-        "disabled:cursor-not-allowed",
+        "label inline-flex cursor-pointer items-center justify-center text-[10.5px] select-none",
         variants[variant],
         sizes[size],
         className,
@@ -39,14 +42,13 @@ export function Button({
   );
 }
 
+/** Input — a ruled field. The underline carries the rule, not a box. */
 export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       className={cn(
-        "num h-9 w-full rounded-md border border-ink-600 bg-ink-850 px-3 text-sm text-paper",
-        // no focus:outline-none: the global :focus-visible outline is the
-        // keyboard indicator and must not be suppressed on inputs
-        "placeholder:text-paper-mute focus:border-amber/70",
+        "num h-9 w-full border border-rule-strong bg-well px-2.5 text-[13px] text-ink",
+        "placeholder:text-ink-faint focus:border-signal/70",
         className,
       )}
       {...props}
@@ -59,21 +61,21 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
     <div className="relative">
       <select
         className={cn(
-          "h-9 w-full appearance-none rounded-md border border-ink-600 bg-ink-850 pr-8 pl-2.5 text-sm text-paper",
-          "focus:border-amber/70 [&>option]:bg-ink-850",
+          "num h-9 w-full appearance-none border border-rule-strong bg-well pr-8 pl-2.5 text-[13px] text-ink",
+          "focus:border-signal/70 [&>option]:bg-panel-2",
           className,
         )}
         {...props}
       />
       <svg
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-paper-mute"
+        className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-ink-mute"
         viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="1.6"
       >
-        <path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 6.5l4 4 4-4" strokeLinecap="square" />
       </svg>
     </div>
   );
@@ -91,10 +93,63 @@ export function Label({
   return (
     <label
       htmlFor={htmlFor}
-      className="mb-1.5 flex items-baseline justify-between text-[11px] font-medium tracking-[0.08em] text-paper-mute uppercase"
+      className="label mb-1.5 flex items-baseline justify-between gap-2"
     >
       <span>{children}</span>
-      {hint ? <span className="tracking-normal normal-case opacity-70">{hint}</span> : null}
+      {hint ? <span className="tracking-normal text-ink-faint normal-case">{hint}</span> : null}
     </label>
+  );
+}
+
+/**
+ * Segmented — a lane/option picker rendered as one ruled strip, the way a
+ * physical instrument presents mutually-exclusive switches. Not a row of
+ * floating chips.
+ */
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  disabled,
+  ariaLabel,
+}: {
+  value: T[];
+  options: { id: T; label: string; tone?: "signal" | "route" }[];
+  onChange: (next: T[]) => void;
+  disabled?: boolean;
+  ariaLabel: string;
+}) {
+  const toggle = (id: T) => {
+    const on = value.includes(id);
+    const next = on ? value.filter((v) => v !== id) : [...value, id];
+    if (next.length === 0) return;
+    onChange(next);
+  };
+  return (
+    <div role="group" aria-label={ariaLabel} className="inline-flex divide-x divide-rule-strong border border-rule-strong">
+      {options.map((o) => {
+        const on = value.includes(o.id);
+        return (
+          <button
+            key={o.id}
+            type="button"
+            disabled={disabled}
+            aria-pressed={on}
+            onClick={() => toggle(o.id)}
+            className={cn(
+              "label flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] transition-colors disabled:opacity-40",
+              on
+                ? o.tone === "route"
+                  ? "bg-route/10 text-route"
+                  : "bg-signal/10 text-signal-bright"
+                : "text-ink-faint hover:text-ink-dim",
+            )}
+          >
+            <span className={cn("size-1.5", on ? (o.tone === "route" ? "bg-route" : "bg-signal") : "bg-ink-faint/50")} />
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }

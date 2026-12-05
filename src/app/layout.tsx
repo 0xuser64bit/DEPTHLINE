@@ -1,29 +1,30 @@
 import type { Metadata } from "next";
-import { Instrument_Serif, Inter, JetBrains_Mono } from "next/font/google";
+import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
-const display = Instrument_Serif({
+/**
+ * Typography: one industrial superfamily, two registers.
+ * Voice and headings use Plex Sans; every measured value, label, field name and
+ * address uses Plex Mono. The mono is the instrument's hand — it carries the
+ * product's identity far more than any display face could.
+ */
+const sans = IBM_Plex_Sans({
   subsets: ["latin"],
-  weight: "400",
-  variable: "--font-display",
-  display: "swap",
-});
-
-const sans = Inter({
-  subsets: ["latin"],
+  weight: ["400", "500", "600"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const mono = JetBrains_Mono({
+const mono = IBM_Plex_Mono({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   variable: "--font-mono",
   display: "swap",
 });
 
 const TITLE = "DEPTHLINE — collateral preflight for Solana lending markets";
 const DESCRIPTION =
-  "Before a token becomes collateral: executable liquidation capacity, live-quoted, evidence-backed. Collateral admission intelligence for Solana lending market curators.";
+  "Before a token becomes collateral: executable liquidation capacity, live-quoted, evidence-backed. A collateral admission instrument for Solana lending market curators.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -43,7 +44,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body className="min-h-dvh">{children}</body>
     </html>
   );
