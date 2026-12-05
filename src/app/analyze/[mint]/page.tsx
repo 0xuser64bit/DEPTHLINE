@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Workbench } from "@/components/workbench/workbench";
 import { Brand } from "@/components/brand";
+import { CommandPalette } from "@/components/command-palette";
+import { SAMPLES } from "@/lib/samples";
 
 /**
  * The mint arrives as a server-resolved prop — no client connector, no
@@ -19,6 +21,7 @@ export default async function AnalyzePage({ params }: { params: Promise<{ mint: 
           </Link>
         </div>
       </header>
+      <CommandPalette samples={[...SAMPLES]} />
       <div className="pt-6 pb-14">
         <Workbench mint={mint} />
       </div>

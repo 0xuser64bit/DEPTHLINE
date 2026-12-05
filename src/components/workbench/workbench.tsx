@@ -18,6 +18,7 @@ import { defaultLadder } from "@/lib/calc/capacity";
 import { SectionHeader, Spinner, ErrorNote } from "@/components/ui/display";
 import { ProvenanceBadge, Badge } from "@/components/ui/badges";
 import { Button } from "@/components/ui/controls";
+import { RememberPreflight } from "@/components/recents";
 import { ScenarioForm } from "./scenario-form";
 import { IdentitySection, HolderSection } from "./identity-section";
 import { LadderDisplay } from "./ladder-display";
@@ -404,6 +405,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
 
   return (
     <main className="flex flex-1 flex-col gap-7">
+      <RememberPreflight mint={mintInput} symbol={identity.token?.symbol ?? null} name={identity.token?.name ?? null} />
       {reportNotice ? (
         <div role="status" className="border border-signal-dim bg-signal/5 px-4 py-2.5 text-[11.5px] text-signal-bright">
           {reportNotice}

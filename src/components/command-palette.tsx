@@ -1,0 +1,161 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { isValidSolanaAddress } from "@/lib/addr";
+import { readRecents } from "@/lib/recents";
+
+/**
+ * CommandPalette — a keyboard-first jump surface (⌘K / Ctrl-K).
+ * The workflow is repetitive: paste a mint, run the preflight, then do it
+ * again fifty times in a session. A palette keeps a curator's hands on the
+ * keyboard. It does not replace the on-page search — they share the router.
+ */
+export function CommandPalette({ samples }: { samples: { mint: string; symbol: string; note: string }[] }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const commands = useMemo(() => {
+    const recents = readRecents().map((r) => ({
+      kind: "recent" as const,
+      mint: r.mint,
+      label: r.symbol ?? `${r.mint.slice(0, 4)}…${r.mint.slice(-4)}`,
+      hint: r.name ?? "recent",
+    }));
+    const preset = samples.map((s) => ({
+      kind: "sample" as const,
+      mint: s.mint,
+      label: s.symbol,
+      hint: s.note,
+    }));
+    const seen = new Set<string>();
+    return [...recents, ...preset].filter((c) => (seen.has(c.mint) ? false : (seen.add(c.mint), true)));
+  }, [samples]);
+
+  const lower = query.trim().toLowerCase();
+  const filtered = useMemo(() => {
+    if (!lower) return commands;
+    return commands.filter((c) => c.label.toLowerCase().includes(lower) || c.mint.toLowerCase().includes(lower));
+  }, [commands, lower]);
+
+  const runnableMint = isValidSolanaAddress(query.trim()) ? query.trim() : null;
+  const items = useMemo(() => {
+    const base = filtered.map((c) => ({ key: c.mint, label: c.label, hint: c.hint, mint: c.mint }));
+    if (runnableMint && !base.some((b) => b.mint === runnableMint)) {
+      base.unshift({
+        key: runnableMint,
+        label: "Run preflight",
+        hint: `${runnableMint.slice(0, 6)}…${runnableMint.slice(-6)}`,
+        mint: runnableMint,
+      });
+    }
+    return base;
+  }, [filtered, runnableMint]);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    setQuery("");
+    setActive(0);
+  }, []);
+
+  const go = useCallback(
+    (mint: string) => {
+      close();
+      router.push(`/analyze/${mint}`);
+    },
+    [close, router],
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen((v) => !v);
+      } else if (e.key === "Escape") {
+        close();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/70 px-4 pt-[12vh] backdrop-blur-[2px]"
+      onClick={close}
+      role="presentation"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        className="w-full max-w-lg border border-rule-strong bg-panel shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-3 border-b border-rule px-4">
+          <span className="label text-signal">▸</span>
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(0);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setActive((a) => Math.min(a + 1, items.length - 1));
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setActive((a) => Math.max(a - 1, 0));
+              } else if (e.key === "Enter" && items[active]) {
+                go(items[active].mint);
+              }
+            }}
+            placeholder="Paste a mint, or search a recent asset…"
+            className="num h-12 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-faint"
+            aria-label="Search mints and commands"
+          />
+          <kbd className="label border border-rule-strong px-1.5 py-0.5 text-[9px] text-ink-faint">esc</kbd>
+        </div>
+        <ul className="max-h-80 overflow-y-auto py-1">
+          {items.length === 0 ? (
+            <li className="px-4 py-6 text-center text-[12px] text-ink-mute">No matches.</li>
+          ) : (
+            items.map((it, i) => (
+              <li key={it.key}>
+                <button
+                  type="button"
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => go(it.mint)}
+                  className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors ${
+                    i === active ? "bg-panel-3" : ""
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className={`size-1.5 shrink-0 ${i === active ? "bg-signal" : "bg-rule-bright"}`} />
+                    <span className="num truncate text-[12.5px] text-ink">{it.label}</span>
+                  </span>
+                  <span className="num truncate text-[10.5px] text-ink-mute">{it.hint}</span>
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+        <div className="flex items-center justify-between border-t border-rule px-4 py-2">
+          <span className="label">↑↓ navigate · ↵ run</span>
+          <span className="label">⌘K to toggle</span>
+        </div>
+      </div>
+    </div>
+  );
+}

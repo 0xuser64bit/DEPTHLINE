@@ -1,14 +1,11 @@
 import Link from "next/link";
 import { MintSearch } from "@/components/mint-search";
+import { RecentPreflights } from "@/components/recents";
 import { Brand } from "@/components/brand";
 import { Frame } from "@/components/ui/frame";
 import { PROVENANCE_METHODS } from "@/components/method-notes";
-
-const SAMPLES = [
-  { mint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", symbol: "JUP", note: "deep, multi-venue" },
-  { mint: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", symbol: "WIF", note: "mid-tier, single-venue skew" },
-  { mint: "74SBV4zDXxTRgv1pEMoECskKBkZHc2yGPnc7GYVepump", symbol: "swarms", note: "long-tail, thin book" },
-];
+import { CommandPalette } from "@/components/command-palette";
+import { SAMPLES } from "@/lib/samples";
 
 export default function Landing() {
   return (
@@ -19,11 +16,12 @@ export default function Landing() {
           <a href="#method" className="label hover:text-ink">
             method
           </a>
-          <span className="num hidden border border-rule-strong px-2 py-1 text-[10px] text-ink-mute sm:inline">
-            read-only · no wallet
+          <span className="num hidden items-center gap-1 border border-rule-strong px-2 py-1 text-[10px] text-ink-mute sm:inline-flex">
+            <kbd className="text-ink-faint">⌘K</kbd> to search
           </span>
         </nav>
       </header>
+      <CommandPalette samples={[...SAMPLES]} />
 
       <main className="flex-1">
         {/* ---- thesis -------------------------------------------------------- */}
@@ -55,6 +53,7 @@ export default function Landing() {
                 </Link>
               ))}
             </div>
+            <RecentPreflights />
           </div>
 
           {/* ---- the shape of the product, drawn small --------------------- */}
