@@ -123,6 +123,8 @@ export interface QuoteRow {
   shortfallPct?: number;
   apiPriceImpactPct?: number | null;
   worstCaseOutputRaw?: string;
+  /** otherAmountThreshold valued in USD at quote time (debt-decimal aware) */
+  worstCaseUsd?: number;
   legs?: { label: string; percent: number }[];
   router?: string | null;
   quoteAt: number;

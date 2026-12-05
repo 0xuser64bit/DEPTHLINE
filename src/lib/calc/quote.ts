@@ -66,6 +66,14 @@ export function enrichQuote(
   const shortfallUsd = referenceOutputUsd - outputUsd;
   const shortfallPct = referenceOutputUsd !== 0 ? (shortfallUsd / referenceOutputUsd) * 100 : 0;
 
+  // Worst-case output (minimum out under slippage) valued with the verified
+  // debt decimals — the UI previously divided raw by 1e6, which is 1000x
+  // wrong for 9-decimal debt assets like SOL.
+  let worstCaseUsd: number | undefined;
+  if (e.otherRaw !== undefined && /^\d+$/.test(e.otherRaw)) {
+    worstCaseUsd = usdValueOf(BigInt(e.otherRaw), d.usdPrice, decimals.debt);
+  }
+
   return {
     ...base,
     status: "quoted",
@@ -77,6 +85,7 @@ export function enrichQuote(
     shortfallPct,
     apiPriceImpactPct: e.priceImpactPct ?? null,
     worstCaseOutputRaw: e.otherRaw,
+    worstCaseUsd,
     legs: e.legs.map((l) => ({ label: l.label, percent: l.percent })),
   };
 }

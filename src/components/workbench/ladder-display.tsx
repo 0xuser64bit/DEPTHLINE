@@ -159,7 +159,7 @@ function LadderTable({
                   {r.apiPriceImpactPct != null ? formatPct(r.apiPriceImpactPct * 100) : "—"}
                 </td>
                 <td className="px-3 py-2 text-paper-mute">
-                  {r.worstCaseOutputRaw ? formatUsd(Number(r.worstCaseOutputRaw) / 1e6, 2) : "—"}
+                  {r.worstCaseUsd !== undefined ? formatUsd(r.worstCaseUsd) : "—"}
                 </td>
                 <td className="px-3 py-2 max-w-[200px]">
                   {r.status === "quoted" && r.legs?.length ? (

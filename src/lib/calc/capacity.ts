@@ -2,7 +2,7 @@
  * Capacity estimation (docs/CALCULATIONS.md §4) — bounded, observed-only.
  * Never extrapolates beyond quoted sizes.
  */
-import type { CapacityResult, QuoteRow, Scenario } from "@/lib/types";
+import type { CapacityResult, QuoteRow } from "@/lib/types";
 
 /**
  * Derive capacity from quote rows (one engine's rows are combined here —
@@ -29,16 +29,28 @@ export function buildCapacity(
 
   const uncoveredUsd = maxObservedPassingUsd === null ? null : Math.max(0, exposureUsd - maxObservedPassingUsd);
 
+  const passes = (r: QuoteRow) =>
+    r.status === "quoted" && r.shortfallPct !== undefined && r.shortfallPct <= impactConstraintPct;
+
   let boundNote: string | null = null;
   if (ordered.length > 0) {
-    const largest = ordered[ordered.length - 1];
-    const largestPasses = largest.status === "quoted" && largest.shortfallPct !== undefined && largest.shortfallPct <= impactConstraintPct;
-    if (largestPasses) {
-      boundNote = `all tested sizes up to ${fmt(largest.sizeUsd)} passed the ${impactConstraintPct}% constraint — capacity is at least this large; the true maximum was not tested and is unknown`;
+    const largestSize = ordered[ordered.length - 1].sizeUsd;
+    // Any lane passing at the largest tested size counts (rows are
+    // per-engine; reading only the last row made this engine-order luck).
+    const largestPasses = ordered.some((r) => r.sizeUsd === largestSize && passes(r));
+    const allPass = ordered.every(passes);
+    if (largestPasses && allPass) {
+      boundNote = `all tested sizes up to ${fmt(largestSize)} passed the ${impactConstraintPct}% constraint — capacity is at least this large; the true maximum was not tested and is unknown`;
+    } else if (largestPasses) {
+      boundNote = `the largest tested size ${fmt(largestSize)} passed the ${impactConstraintPct}% constraint, but some smaller sizes did not — routing is non-monotonic at these sizes; capacity is at least ${fmt(largestSize)} and the true maximum was not tested and is unknown`;
     }
   }
-  if (maxObservedPassingUsd !== null && cliffIndex !== null) {
-    boundNote = `largest passing size ${fmt(maxObservedPassingUsd)}; sizes beyond ${fmt(maxObservedPassingUsd)} first violated the ${impactConstraintPct}% constraint at ${fmt(ordered[cliffIndex].sizeUsd)}`;
+  if (maxObservedPassingUsd !== null && cliffIndex !== null && !boundNote) {
+    const cliffSize = ordered[cliffIndex].sizeUsd;
+    boundNote =
+      cliffSize > maxObservedPassingUsd
+        ? `largest passing size ${fmt(maxObservedPassingUsd)}; sizes beyond ${fmt(maxObservedPassingUsd)} first violated the ${impactConstraintPct}% constraint at ${fmt(cliffSize)}`
+        : `smaller size ${fmt(cliffSize)} violated the ${impactConstraintPct}% constraint while ${fmt(maxObservedPassingUsd)} passed — routing is non-monotonic at these sizes`;
   }
 
   return {
@@ -97,12 +109,4 @@ export function fmt(n: number): string {
   return `$${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 }
 
-/** Data completeness summary for the report. */
-export function dataCompleteness(
-  scenario: Scenario,
-  present: string[],
-  missing: { key: string; reason: string }[],
-) {
-  void scenario;
-  return { present, missing };
-}
+{}

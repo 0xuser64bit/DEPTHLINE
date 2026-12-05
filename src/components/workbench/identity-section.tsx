@@ -5,7 +5,7 @@ import type { MarketQuality, MintVerification, ReferencePrice, TokenIdentity, Co
 import { SectionHeader, Stat, Spinner } from "@/components/ui/display";
 import { ProvenanceBadge, Badge } from "@/components/ui/badges";
 import { freshnessLabel } from "@/lib/calc/market";
-import { formatPct, formatUsd } from "@/lib/calc/amount";
+import { formatPct, formatUsd, humanAmount } from "@/lib/calc/amount";
 
 export function IdentitySection({
   mint,
@@ -181,9 +181,13 @@ function PoolBars({ market }: { market: MarketQuality }) {
 }
 
 function formatSupply(supplyRaw: string, decimals: number): string {
-  const s = supplyRaw.padStart(decimals + 1, "0");
-  const human = Number(`${s.slice(0, -decimals) || "0"}.${s.slice(-decimals)}`);
-  return formatUsd(human, 0).replace("$", "");
+  // humanAmount handles decimals=0 correctly (the old local slicing
+  // rendered a 42-unit supply as "0.42").
+  try {
+    return formatUsd(humanAmount(BigInt(supplyRaw), decimals), 0);
+  } catch {
+    return supplyRaw;
+  }
 }
 
 function trimNum(n: number, d: number): string {

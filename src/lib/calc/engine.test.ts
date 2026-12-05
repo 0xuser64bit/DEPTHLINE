@@ -117,6 +117,24 @@ describe("quote enrichment", () => {
     expect(r.status).toBe("failed");
   });
 
+  it("values worst-case output with verified debt decimals (9-dec SOL, not /1e6)", () => {
+    const r = enrichQuote(
+      {
+        sizeUsd: 1000,
+        engine: "onchain-dex",
+        inputRaw: "1200000",
+        outRaw: "1200000000", // 1.2 SOL @ $2 (debt price below) — debt ref price overridden next
+        otherRaw: "1140000000", // 1.14 SOL worst case → $2.28 at $2/SOL? no: debt usdPrice=2
+        legs: [],
+        quoteAt: 1,
+      },
+      { collateral: COLL_REF, debt: { ...DEBT_REF, usdPrice: 2 } },
+      { collateral: 6, debt: 9 },
+    );
+    // 1.14 tokens × $2 = $2.28 (the old UI divided raw by 1e6 → $1,140)
+    expect(r.worstCaseUsd).toBeCloseTo(2.28, 6);
+  });
+
   it("decimal mismatch against the verified mint excludes the row", () => {
     const r = enrichQuote(
       { sizeUsd: 1000, engine: "onchain-dex", inputRaw: "1", outRaw: "1", legs: [], quoteAt: 1 },
@@ -150,6 +168,22 @@ describe("capacity", () => {
     const cap = buildCapacity([healthy(1000, 20), healthy(5000, 30)], 25_000, 5);
     expect(cap.maxObservedPassingUsd).toBeNull();
     expect(cap.uncoveredUsd).toBeNull();
+  });
+
+  it("bound note stays honest when a smaller size fails but the largest passes", () => {
+    const rows = [healthy(1000, 6), healthy(5000, 2)];
+    const cap = buildCapacity(rows, 10_000, 5);
+    expect(cap.cliffIndex).toBe(0);
+    expect(cap.boundNote).toContain("non-monotonic");
+    expect(cap.boundNote).not.toContain("all tested sizes");
+  });
+
+  it("largest-size pass is recognized across lanes, not only on the last row", () => {
+    const dexFail = { ...healthy(50000, 9), engine: "onchain-dex" as const };
+    const rfqPass = { ...healthy(50000, 1), engine: "aggregated-rfq" as const };
+    const cap = buildCapacity([healthy(1000, 0.5), dexFail, rfqPass], 10_000, 5);
+    expect(cap.maxObservedPassingUsd).toBe(50000);
+    expect(cap.boundNote).toContain("unknown");
   });
 
   it("cliff can be non-monotonic (larger size may route better)", () => {

@@ -42,8 +42,14 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
   const failedRows = capacity.rows.filter((r) => r.status === "failed");
   const noRouteRows = capacity.rows.filter((r) => r.status === "no_route");
   const maxPass = capacity.maxObservedPassingUsd;
-  const largest = capacity.rows[capacity.rows.length - 1];
-  const largestPassing = largest?.status === "quoted" && (largest.shortfallPct ?? Infinity) <= scenario.impactConstraintPct;
+  // Largest tested size passing in ANY enabled lane (rows are per-engine;
+  // the previous last-row check depended on engine sort order).
+  const largestSize = capacity.rows.length ? capacity.rows[capacity.rows.length - 1].sizeUsd : null;
+  const largestPassing =
+    largestSize !== null &&
+    capacity.rows.some(
+      (r) => r.sizeUsd === largestSize && r.status === "quoted" && (r.shortfallPct ?? Infinity) <= scenario.impactConstraintPct,
+    );
 
   // ---- verdict -------------------------------------------------------------
   let verdict: Verdict;
