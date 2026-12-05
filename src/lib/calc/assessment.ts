@@ -41,7 +41,6 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
   const quotedRows = capacity.rows.filter((r) => r.status === "quoted");
   const failedRows = capacity.rows.filter((r) => r.status === "failed");
   const noRouteRows = capacity.rows.filter((r) => r.status === "no_route");
-  const passing = quotedRows.filter((r) => (r.shortfallPct ?? Infinity) <= scenario.impactConstraintPct);
   const maxPass = capacity.maxObservedPassingUsd;
   const largest = capacity.rows[capacity.rows.length - 1];
   const largestPassing = largest?.status === "quoted" && (largest.shortfallPct ?? Infinity) <= scenario.impactConstraintPct;

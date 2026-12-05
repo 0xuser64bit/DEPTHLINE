@@ -167,7 +167,7 @@ export async function poolOhlcv(
     600_000,
   );
   if (!d) return null;
-  const list = d.attributes.ohlcv_list;
+  const list = d.data.attributes.ohlcv_list;
   return list
     .map((row) => {
       const [t, o, h, l, c, v] = row.map((x) => (typeof x === "string" ? Number(x) : x));

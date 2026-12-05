@@ -1,0 +1,100 @@
+import { NextRequest } from "next/server";
+import { QuoteRequestSchema } from "@/lib/schemas";
+import { verifyMint } from "@/lib/providers/solana";
+import { referencePrices, quote, NoRouteError } from "@/lib/providers/jupiter";
+import { enrichQuote } from "@/lib/calc/quote";
+import { rawForUsd } from "@/lib/calc/price";
+import { guard, errorResponse, okResponse } from "@/lib/api";
+import type { ReferencePrice } from "@/lib/types";
+
+
+/** Single quote — scenario preview + lane comparison. */
+export async function POST(req: NextRequest) {
+  const blocked = guard(req);
+  if (blocked) return blocked;
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return errorResponse("invalid_body", "request body must be JSON", 400);
+  }
+  const parsed = QuoteRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return errorResponse("invalid_input", "invalid quote request", 400, parsed.error.issues);
+  }
+  const q = parsed.data;
+
+  try {
+    // verified mint decimals are the normalization source
+    const [mint, priceMap] = await Promise.all([
+      verifyMint(q.collateralMint),
+      referencePrices([q.collateralMint, q.debtMint]),
+    ]);
+    if (!mint) return errorResponse("not_found", "collateral mint not found onchain", 404);
+    const cPrice = priceMap[q.collateralMint];
+    const dPrice = priceMap[q.debtMint];
+    if (!cPrice || !dPrice) {
+      return errorResponse("no_reference_price", "reference price unavailable for one or both assets", 502);
+    }
+    const debt = await verifyMint(q.debtMint);
+    if (!debt) return errorResponse("not_found", "debt mint not found onchain", 404);
+
+    const collateral: ReferencePrice = { mint: q.collateralMint, usdPrice: cPrice.usdPrice, decimals: mint.decimals, source: "jupiter-price-v3", retrievedAt: Date.now() };
+    const debtRef: ReferencePrice = { mint: q.debtMint, usdPrice: dPrice.usdPrice, decimals: debt.decimals, source: "jupiter-price-v3", retrievedAt: Date.now() };
+    const inputRaw = rawForUsd(q.sizeUsd, collateral.usdPrice, mint.decimals);
+
+    try {
+      const quote_ = await quote({
+        inputMint: q.collateralMint,
+        outputMint: q.debtMint,
+        amountRaw: inputRaw.toString(),
+        slippageBps: q.slippageBps,
+        engine: q.engine,
+      });
+      const row = enrichQuote(
+        {
+          sizeUsd: q.sizeUsd,
+          engine: q.engine,
+          inputRaw: inputRaw.toString(),
+          outRaw: quote_.outAmountRaw,
+          otherRaw: quote_.otherAmountThresholdRaw,
+          priceImpactPct: quote_.priceImpactPct,
+          legs: quote_.legs,
+          router: quote_.router,
+          quoteAt: quote_.quoteAt,
+        },
+        { collateral, debt: debtRef },
+        { collateral: mint.decimals, debt: debt.decimals },
+      );
+      return okResponse({ row, referencePrices: [collateral, debtRef] });
+    } catch (err) {
+      if (err instanceof NoRouteError) {
+        return okResponse({
+          row: {
+            sizeUsd: q.sizeUsd,
+            engine: q.engine,
+            status: "no_route",
+            inputRaw: inputRaw.toString(),
+            quoteAt: Date.now(),
+            error: "no executable route",
+          },
+          referencePrices: [collateral, debtRef],
+        });
+      }
+      return okResponse({
+        row: {
+          sizeUsd: q.sizeUsd,
+          engine: q.engine,
+          status: "failed",
+          inputRaw: inputRaw.toString(),
+          quoteAt: Date.now(),
+          error: err instanceof Error ? err.message : "quote failed",
+        },
+        referencePrices: [collateral, debtRef],
+      });
+    }
+  } catch (err) {
+    return errorResponse("upstream_unavailable", "quote pipeline failed", 502, String(err instanceof Error ? err.message : err));
+  }
+}

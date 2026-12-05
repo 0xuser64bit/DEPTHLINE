@@ -1,0 +1,132 @@
+/**
+ * Report assembly — server-side integrity boundary. The client supplies raw
+ * quote outputs; shortfall/capacity/findings are recomputed here so a
+ * tampered client cannot fabricate numbers (docs/SECURITY.md §4).
+ */
+import { ScenarioSchema } from "@/lib/schemas";
+import { z } from "zod";
+import { buildCapacity } from "@/lib/calc/capacity";
+import { enrichQuote, QuoteDecimals } from "@/lib/calc/quote";
+import { assess } from "@/lib/calc/assessment";
+import { dedupePools, totalReserveUsd } from "@/lib/calc/market";
+import type {
+  AnalysisReport,
+  Concentration,
+  MarketQuality,
+  MintVerification,
+  QuoteRow,
+  ReferencePrice,
+  TokenIdentity,
+} from "@/lib/types";
+
+export const ReportRequest = z.object({
+  scenario: ScenarioSchema,
+  mint: z.custom<MintVerification>((v) => !!v && typeof v === "object" && "decimals" in v && "supplyRaw" in v),
+  debtVerification: z
+    .object({
+      decimals: z.number().int().min(0).max(20),
+    })
+    .optional(),
+  token: z.custom<TokenIdentity | null>((v) => v === null || typeof v === "object"),
+  market: z.custom<MarketQuality | null>((v) => v === null || typeof v === "object"),
+  concentration: z.custom<Concentration | null>((v) => v === null || typeof v === "object"),
+  prices: z.array(z.custom<ReferencePrice>((v) => !!v && typeof v === "object" && "usdPrice" in v)).min(1),
+  rawQuotes: z
+    .array(
+      z.object({
+        sizeUsd: z.number().positive(),
+        engine: z.enum(["onchain-dex", "aggregated-rfq"]),
+        status: z.enum(["quoted", "failed", "no_route"]),
+        inputRaw: z.string(),
+        outRaw: z.string().optional(),
+        otherRaw: z.string().optional(),
+        priceImpactPct: z.number().nullable().optional(),
+        legs: z.array(z.object({ label: z.string(), percent: z.number(), ammKey: z.string().optional() })).optional(),
+        router: z.string().nullable().optional(),
+        quoteAt: z.number(),
+        error: z.string().optional(),
+      }),
+    )
+    .max(64),
+});
+export type ReportRequestInput = z.infer<typeof ReportRequest>;
+
+export function buildReport(input: ReportRequestInput): AnalysisReport {
+  const { scenario, mint, token, market, concentration } = input;
+
+  const prices: ReferencePrice[] = input.prices.map((p) => ({ ...p }));
+  const collateral = prices.find((p) => p.mint === scenario.collateralMint);
+  const debt = prices.find((p) => p.mint === scenario.debtMint);
+  const pricesForQuote = { collateral, debt };
+  const decimals: QuoteDecimals = { collateral: mint.decimals, debt: 6 };
+
+  // debt decimals: prefer verified onchain decimals passed via debt verification
+  if (input.debtVerification) decimals.debt = input.debtVerification.decimals;
+  const rows: QuoteRow[] = input.rawQuotes.map((q) =>
+    enrichQuote(
+      {
+        sizeUsd: q.sizeUsd,
+        engine: q.engine,
+        inputRaw: q.inputRaw,
+        outRaw: q.outRaw,
+        otherRaw: q.otherRaw,
+        priceImpactPct: q.priceImpactPct,
+        legs: (q.legs ?? []).map((l) => ({ label: l.label, percent: l.percent, ammKey: l.ammKey ?? "" })),
+        router: q.router,
+        quoteAt: q.quoteAt,
+        status: q.status,
+        error: q.error,
+      },
+      pricesForQuote,
+      decimals,
+    ),
+  );
+
+  const capacity = buildCapacity(rows, scenario.exposureUsd, scenario.impactConstraintPct);
+
+  const marketQuality: MarketQuality | null = market
+    ? {
+        ...market,
+        pools: dedupePools(market.pools),
+        totalReserveUsd: totalReserveUsd(market.pools),
+      }
+    : null;
+
+  const { findings, verdict } = assess({
+    scenario,
+    mint,
+    token,
+    prices,
+    market: marketQuality,
+    concentration,
+    capacity,
+  });
+
+  // data completeness
+  const present: string[] = [];
+  const missing: { key: string; reason: string }[] = [];
+  if (token) present.push("token-identity");
+  else missing.push({ key: "token-identity", reason: "no token metadata source responded" });
+  if (marketQuality && marketQuality.pools.length > 0) present.push("pool-discovery");
+  else missing.push({ key: "pool-discovery", reason: "pool data unavailable" });
+  if (marketQuality?.volatility.annualizedParkinson != null) present.push("volatility");
+  else missing.push({ key: "volatility", reason: "insufficient or unavailable OHLCV history" });
+  if (concentration && concentration.accounts.length > 0) present.push("holder-concentration");
+  else missing.push({ key: "holder-concentration", reason: "requires CoinGecko Analyst key or Helius free key" });
+  if (capacity.rows.some((r) => r.status === "quoted")) present.push("executable-quotes");
+  else missing.push({ key: "executable-quotes", reason: "no quote succeeded at any tested size" });
+
+  return {
+    version: "1",
+    createdAt: Date.now(),
+    scenario,
+    identity: { mint, token },
+    referencePrices: prices,
+    marketQuality,
+    concentration,
+    capacity,
+    findings,
+    verdict,
+    dataCompleteness: { present, missing },
+  };
+}

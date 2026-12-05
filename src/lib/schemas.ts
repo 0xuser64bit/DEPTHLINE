@@ -137,14 +137,16 @@ export const CgTokenPools = z.object({
 });
 
 export const CgOhlcv = z.object({
-  attributes: z.object({
-    ohlcv_list: z.array(
-      z.union([
-        z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number()]),
-        // API sometimes returns nested arrays of strings for older windows
-        z.tuple([z.number(), z.string(), z.string(), z.string(), z.string(), z.string()]),
-      ]),
-    ),
+  data: z.object({
+    attributes: z.object({
+      ohlcv_list: z.array(
+        z.union([
+          z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number()]),
+          // API sometimes returns numeric strings in older windows
+          z.tuple([z.number(), z.string(), z.string(), z.string(), z.string(), z.string()]),
+        ]),
+      ),
+    }),
   }),
 });
 
