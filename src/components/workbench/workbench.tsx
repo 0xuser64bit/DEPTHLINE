@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { USDC_MINT } from "@/lib/addr";
+import { USDC_MINT, isValidSolanaAddress } from "@/lib/addr";
 import type {
   AnalysisReport,
   Concentration,
@@ -83,8 +83,13 @@ function sameScenario(a: Scenario, b: Scenario): boolean {
 }
 
 export function Workbench({ mint: mintInput }: { mint: string }) {
-  const [phase, setPhase] = useState<Phase>("loading");
-  const [phaseError, setPhaseError] = useState<{ title: string; detail?: string } | null>(null);
+  // Validate the address up front so a malformed URL does not fire three
+  // doomed provider requests before the error state renders.
+  const addressValid = useMemo(() => isValidSolanaAddress(mintInput), [mintInput]);
+  const [phase, setPhase] = useState<Phase>(addressValid ? "loading" : "invalid");
+  const [phaseError, setPhaseError] = useState<{ title: string; detail?: string } | null>(
+    addressValid ? null : { title: "Not a valid Solana address", detail: "Paste a base58 mint address (32–44 characters)." },
+  );
   const [identity, setIdentity] = useState<IdentityPayload | null>(null);
   const [market, setMarket] = useState<MarketPayload | null>(null);
   const [marketError, setMarketError] = useState<string | null>(null);
@@ -131,6 +136,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
   // ---- market structure ----------------------------------------------------
   const [marketAttempt, setMarketAttempt] = useState(0);
   useEffect(() => {
+    if (!addressValid) return;
     let alive = true;
     const ctrl = new AbortController();
     marketAbortRef.current = ctrl;
@@ -162,10 +168,11 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       alive = false;
       ctrl.abort();
     };
-  }, [mintInput, marketAttempt, loadHolders]);
+  }, [mintInput, marketAttempt, loadHolders, addressValid]);
 
   // ---- init: shared report (?report=id) or live identity -------------------
   useEffect(() => {
+    if (!addressValid) return;
     let alive = true;
 
     (async () => {
@@ -256,7 +263,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       abortRef.current?.abort();
       holdersAbortRef.current?.abort();
     };
-  }, [mintInput]);
+  }, [mintInput, addressValid]);
 
   const defaultScenario = useMemo<Scenario | null>(() => {
     if (!identity) return null;
