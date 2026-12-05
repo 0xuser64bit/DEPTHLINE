@@ -80,8 +80,10 @@ export function VerdictPill({ verdict }: { verdict: string }) {
 export function Spinner({ className }: { className?: string }) {
   return (
     <span
+      role="status"
+      aria-label="loading"
       className={cn(
-        "inline-block size-3.5 animate-spin rounded-full border-[1.5px] border-amber/30 border-t-amber",
+        "inline-block size-3.5 animate-spin rounded-full border-[1.5px] border-amber/30 border-t-amber motion-reduce:animate-none",
         className,
       )}
     />

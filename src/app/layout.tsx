@@ -21,10 +21,24 @@ const mono = JetBrains_Mono({
   display: "swap",
 });
 
+const TITLE = "DEPTHLINE — collateral preflight for Solana lending markets";
+const DESCRIPTION =
+  "Before a token becomes collateral: executable liquidation capacity, live-quoted, evidence-backed. Collateral admission intelligence for Solana lending market curators.";
+
 export const metadata: Metadata = {
-  title: "DEPTHLINE — collateral preflight for Solana lending markets",
-  description:
-    "Before a token becomes collateral: executable liquidation capacity, live-quoted, evidence-backed. Collateral admission intelligence for Solana lending market curators.",
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: {
+    title: TITLE,
+    description: DESCRIPTION,
+    type: "website",
+    siteName: "DEPTHLINE",
+  },
+  twitter: {
+    card: "summary",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

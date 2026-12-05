@@ -20,7 +20,6 @@ export default function Landing() {
         </div>
         <nav className="flex gap-4 text-xs text-paper-dim">
           <Link href="/#method" className="hover:text-amber">method</Link>
-          <a href="https://github.com" className="hover:text-amber">source</a>
         </nav>
       </header>
 
@@ -43,14 +42,14 @@ export default function Landing() {
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {SAMPLES.map((s) => (
-              <a
+              <Link
                 key={s.mint}
                 href={`/analyze/${s.mint}`}
                 className="num group flex items-baseline gap-2 rounded-md border border-ink-600 bg-ink-850 px-2.5 py-1.5 text-xs text-paper-dim transition-colors hover:border-amber/50 hover:text-paper"
               >
                 <span className="text-amber">{s.symbol}</span>
                 <span className="text-paper-mute">{s.note}</span>
-              </a>
+              </Link>
             ))}
           </div>
         </section>

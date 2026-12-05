@@ -184,6 +184,7 @@ function PoolBars({ market }: { market: MarketQuality }) {
             target="_blank"
             rel="noreferrer"
             className="shrink-0 text-paper-mute hover:text-amber"
+            aria-label={`open ${p.dex} pool on GeckoTerminal`}
             title="open on GeckoTerminal"
           >
             ↗

@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { AnalysisReport, QuoteRow, Scenario } from "@/lib/types";
 import { SectionHeader, Stat, VerdictPill } from "@/components/ui/display";
 import { Badge } from "@/components/ui/badges";
 import { formatPct, formatUsd } from "@/lib/calc/amount";
+import { freshnessLabel, QUOTE_STALE_MS } from "@/lib/calc/market";
 import { CapacityChart } from "./capacity-chart";
 
 export function LadderDisplay({
@@ -99,8 +101,19 @@ function LadderTable({
   rows: QuoteRow[];
   scenario: Scenario;
 }) {
+  // ticking clock so staleness flags appear while a report sits open
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
   return (
-    <div className="panel scroll-thin overflow-x-auto">
+    <div
+      className="panel scroll-thin overflow-x-auto"
+      tabIndex={0}
+      role="region"
+      aria-label="Executable quote ladder results — scroll horizontally for all columns"
+    >
       <table className="num w-full min-w-[640px] text-left text-[11.5px]">
         <thead>
           <tr className="border-b border-ink-700 text-[9.5px] tracking-[0.08em] text-paper-mute uppercase">
@@ -128,7 +141,15 @@ function LadderTable({
                 key={`${r.engine}-${r.sizeUsd}-${i}`}
                 className={`border-b border-ink-800/60 ${pass ? "" : "bg-fail/5"}`}
               >
-                <td className="px-3 py-2 text-paper">{formatUsd(r.sizeUsd, 0)}</td>
+                <td
+                  className="px-3 py-2 text-paper"
+                  title={`quoted ${new Date(r.quoteAt).toLocaleTimeString()} · ${freshnessLabel(r.quoteAt, now)}`}
+                >
+                  {formatUsd(r.sizeUsd, 0)}
+                  {now - r.quoteAt > QUOTE_STALE_MS ? (
+                    <span className="ml-1 text-[9px] text-paper-mute">stale</span>
+                  ) : null}
+                </td>
                 <td className="px-3 py-2">
                   <span className={r.engine === "onchain-dex" ? "text-amber" : "text-route"}>
                     {lane}

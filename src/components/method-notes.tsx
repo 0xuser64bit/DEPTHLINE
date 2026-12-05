@@ -14,7 +14,7 @@ export const PROVENANCE_METHODS: { label: string; body: string }[] = [
   },
   {
     label: "derived",
-    body: "computed here from the above under documented formulas (docs/CALCULATIONS.md) — every formula is linked from the number.",
+    body: "computed here from the above under documented formulas — the full spec is CALCULATIONS.md in the repository.",
   },
   {
     label: "your input",
