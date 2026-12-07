@@ -122,7 +122,8 @@ describe("solana adapter (fixtures)", () => {
     });
     const { topTokenAccounts } = await import("./solana");
     const holders = await topTokenAccounts("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
-    expect(holders).toEqual([{ address: "A1", rawAmount: "250000", sharePct: 25 }]);
+    expect(holders?.accounts).toEqual([{ address: "A1", rawAmount: "250000", sharePct: 25 }]);
+    expect(holders?.retrievedAt).toBeTypeOf("number");
     expect(methods.sort()).toEqual(["getTokenLargestAccounts", "getTokenSupply"]);
     // second call served from cache — no new RPC
     const before = methods.length;

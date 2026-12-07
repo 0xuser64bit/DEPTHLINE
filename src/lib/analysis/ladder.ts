@@ -51,7 +51,7 @@ export async function runLadder(
     decimals: ctx.collateralDecimals,
     source: "jupiter-price-v3",
     plan: jupiterPlanLabel(),
-    retrievedAt: Date.now(),
+    retrievedAt: cPrice.retrievedAt ?? Date.now(),
     blockId: cPrice.blockId ? String(cPrice.blockId) : undefined,
   };
   const debt: ReferencePrice = {
@@ -60,7 +60,7 @@ export async function runLadder(
     decimals: ctx.debtDecimals,
     source: "jupiter-price-v3",
     plan: jupiterPlanLabel(),
-    retrievedAt: Date.now(),
+    retrievedAt: dPrice.retrievedAt ?? Date.now(),
     blockId: dPrice.blockId ? String(dPrice.blockId) : undefined,
   };
   emit({ type: "price", collateral, debt });

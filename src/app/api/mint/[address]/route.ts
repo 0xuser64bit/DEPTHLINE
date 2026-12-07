@@ -23,7 +23,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
     }
     const [token, prices] = await Promise.all([
       fetchTokenIdentity(address),
-      referencePrices([address]).catch(() => ({} as Record<string, { usdPrice: number }>)),
+      referencePrices([address]).catch(() => ({} as Record<string, { usdPrice: number; retrievedAt?: number }>)),
     ]);
     const price = prices[address];
     return okResponse({
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
             usdPrice: price.usdPrice,
             source: "jupiter-price-v3" as const,
             plan: jupiterPlanLabel(),
-            retrievedAt: Date.now(),
+            retrievedAt: price.retrievedAt ?? Date.now(),
             decimals: mint.decimals,
           }
         : null,

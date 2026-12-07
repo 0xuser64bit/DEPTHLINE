@@ -15,7 +15,7 @@ import { log } from "@/lib/log";
 import { tokenProgramName } from "@/lib/addr";
 import type { HolderAccount, MintVerification, Provenance } from "@/lib/types";
 import { LargestAccounts, MintAccountInfo, RpcResponse } from "@/lib/schemas";
-import { cacheGet, cacheSet, cached } from "@/lib/cache";
+import { cacheGetWithMeta, cacheSet, cached } from "@/lib/cache";
 import { Gate } from "./gate";
 import { ProviderError } from "./http";
 
@@ -35,11 +35,11 @@ function fallbackRpcUrl(): string | null {
   return env.publicRpcUrlFallback;
 }
 
-export function rpcProvenance(): Provenance {
+export function rpcProvenance(retrievedAt: number = Date.now()): Provenance {
   return {
     kind: "onchain",
     source: env.heliusKey ? "helius" : "public-rpc",
-    retrievedAt: Date.now(),
+    retrievedAt,
   };
 }
 
@@ -179,10 +179,14 @@ const UINT_RE = /^\d+$/;
  * repeat visitors don't repay the cost, successes cached 10 minutes.
  * Returns null when upstream is unavailable; callers degrade honestly.
  */
-export async function topTokenAccounts(mint: string): Promise<HolderAccount[] | null> {
+export async function topTokenAccounts(
+  mint: string,
+): Promise<{ accounts: HolderAccount[]; retrievedAt: number } | null> {
   const key = `solana:holders:${mint}`;
-  const hit = cacheGet<HolderAccount[] | null>(key);
-  if (hit !== undefined) return hit;
+  const hit = cacheGetWithMeta<HolderAccount[] | null>(key);
+  if (hit !== undefined) {
+    return hit.value === null ? null : { accounts: hit.value, retrievedAt: hit.retrievedAt };
+  }
   try {
     const fast = { retries: 0 };
     const [largest, total] = await Promise.all([
@@ -203,8 +207,8 @@ export async function topTokenAccounts(mint: string): Promise<HolderAccount[] | 
         sharePct: supply > 0n ? Number((BigInt(a.amount) * 10_000n) / supply) / 100 : 0,
       }))
       .filter((a) => BigInt(a.rawAmount) > 0n);
-    cacheSet(key, accounts, 600_000);
-    return accounts;
+    const retrievedAt = cacheSet(key, accounts, 600_000);
+    return { accounts, retrievedAt };
   } catch (err) {
     log.warn("holders snapshot unavailable", {
       mint,

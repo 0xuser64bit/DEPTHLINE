@@ -22,21 +22,21 @@ export function concentrationFromAccounts(
   };
 }
 
-function cgProvenance(): Provenance {
+function cgProvenance(retrievedAt: number): Provenance {
   const tier = coingeckoTier();
   return {
     kind: "coingecko",
     endpoint: "/onchain/networks/solana/tokens/{mint}/top_holders",
     plan: tier === "analyst" ? "analyst" : tier === "demo" ? "demo" : "keyless-mirror",
-    retrievedAt: Date.now(),
+    retrievedAt,
   };
 }
 
 /** CoinGecko holders only (Analyst-gated; null on keyless/demo/failure). */
 export async function coingeckoConcentration(mint: string): Promise<Concentration | null> {
   const cg = await topHolders(mint).catch(() => null);
-  if (!cg || cg.length === 0) return null;
-  return concentrationFromAccounts(cg, "coingecko-holders", cgProvenance());
+  if (!cg || cg.accounts.length === 0) return null;
+  return concentrationFromAccounts(cg.accounts, "coingecko-holders", cgProvenance(cg.retrievedAt));
 }
 
 /**
@@ -51,13 +51,13 @@ export async function fetchConcentration(
   if (cg) return { concentration: cg, note: null };
 
   const rpc = await topTokenAccounts(mint).catch(() => null);
-  if (rpc && rpc.length > 0) {
+  if (rpc && rpc.accounts.length > 0) {
     const note =
       coingeckoTier() !== "keyless"
         ? "CoinGecko holders unavailable — showing onchain token accounts (top-20)"
         : null;
     return {
-      concentration: concentrationFromAccounts(rpc, "token-accounts", rpcProvenance()),
+      concentration: concentrationFromAccounts(rpc.accounts, "token-accounts", rpcProvenance(rpc.retrievedAt)),
       note,
     };
   }

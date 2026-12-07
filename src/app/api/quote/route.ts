@@ -43,8 +43,8 @@ export async function POST(req: NextRequest) {
       return errorResponse("no_reference_price", "reference price unavailable for one or both assets", 502);
     }
 
-    const collateral: ReferencePrice = { mint: q.collateralMint, usdPrice: cPrice.usdPrice, decimals: mint.decimals, source: "jupiter-price-v3", plan: jupiterPlanLabel(), retrievedAt: Date.now() };
-    const debtRef: ReferencePrice = { mint: q.debtMint, usdPrice: dPrice.usdPrice, decimals: debt.decimals, source: "jupiter-price-v3", plan: jupiterPlanLabel(), retrievedAt: Date.now() };
+    const collateral: ReferencePrice = { mint: q.collateralMint, usdPrice: cPrice.usdPrice, decimals: mint.decimals, source: "jupiter-price-v3", plan: jupiterPlanLabel(), retrievedAt: cPrice.retrievedAt ?? Date.now() };
+    const debtRef: ReferencePrice = { mint: q.debtMint, usdPrice: dPrice.usdPrice, decimals: debt.decimals, source: "jupiter-price-v3", plan: jupiterPlanLabel(), retrievedAt: dPrice.retrievedAt ?? Date.now() };
     const inputRaw = rawForUsd(q.sizeUsd, collateral.usdPrice, mint.decimals);
     if (inputRaw === 0n) {
       return okResponse({

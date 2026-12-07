@@ -98,6 +98,7 @@ describe("jupiter adapter (fixtures)", () => {
     const { referencePrices } = await import("./jupiter");
     const p = await referencePrices(["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"]);
     expect(p["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"]).toMatchObject({ usdPrice: 0.999477 });
+    expect(p["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"].retrievedAt).toBeTypeOf("number");
   });
 });
 

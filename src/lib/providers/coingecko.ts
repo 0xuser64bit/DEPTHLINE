@@ -18,7 +18,7 @@ import type { HolderAccount, OhlcvCandle, PoolSummary, Provenance } from "@/lib/
 export type { OhlcvCandle };
 import { CgOhlcv, CgTokenData, CgTokenPools, CgTopHolders } from "@/lib/schemas";
 import { acquire } from "@/lib/rate";
-import { cached } from "@/lib/cache";
+import { cachedWithMeta } from "@/lib/cache";
 import { Gate } from "./gate";
 import { ProviderError, fetchJson } from "./http";
 
@@ -51,12 +51,12 @@ function path(t: Tier, p: string): string {
   return t === "keyless" ? `${b}${p.replace("/onchain", "")}` : `${b}${p}`;
 }
 
-function provenance(t: Tier, endpoint: string): Provenance {
+function provenance(t: Tier, endpoint: string, retrievedAt: number = Date.now()): Provenance {
   return {
     kind: "coingecko",
     endpoint,
     plan: t === "keyless" ? "keyless-mirror" : t,
-    retrievedAt: Date.now(),
+    retrievedAt,
   };
 }
 
@@ -64,13 +64,13 @@ async function get<T extends z.ZodTypeAny>(
   endpoint: string,
   schema: T,
   ttlMs: number,
-): Promise<z.output<T> | null> {
+): Promise<{ data: z.output<T>; retrievedAt: number } | null> {
   const t = tier();
   const url = path(t, endpoint);
   const budget = t === "keyless" ? "coingecko-mirror" : "coingecko";
   const label = `coingecko:${endpoint}`;
 
-  return cached(`cg:${t}:${endpoint}`, ttlMs, async () => {
+  const hit = await cachedWithMeta<z.output<T> | null>(`cg:${t}:${endpoint}`, ttlMs, async () => {
     acquire(budget);
     const run = () =>
       fetchJson(url, schema, {
@@ -85,6 +85,7 @@ async function get<T extends z.ZodTypeAny>(
     }
     return data;
   });
+  return hit.value === null ? null : { data: hit.value, retrievedAt: hit.retrievedAt };
 }
 
 // ---- normalized operations --------------------------------------------------
@@ -105,8 +106,9 @@ export interface CgTokenSnapshot {
 
 export async function tokenSnapshot(mint: string): Promise<CgTokenSnapshot | null> {
   const t = tier();
-  const d = await get(`/onchain/networks/${NETWORK}/tokens/${mint}`, CgTokenData, 60_000);
-  if (!d) return null;
+  const res = await get(`/onchain/networks/${NETWORK}/tokens/${mint}`, CgTokenData, 60_000);
+  if (!res) return null;
+  const d = res.data;
   const a = d.attributes;
   return {
     address: a.address,
@@ -119,19 +121,19 @@ export async function tokenSnapshot(mint: string): Promise<CgTokenSnapshot | nul
     coingeckoId: a.coingecko_coin_id ?? null,
     gtScore: a.gt_score ?? null,
     honeypot: a.is_honeypot ?? null,
-    provenance: provenance(t, `/onchain/networks/${NETWORK}/tokens/{mint}`),
+    provenance: provenance(t, `/onchain/networks/${NETWORK}/tokens/{mint}`, res.retrievedAt),
   };
 }
 
 export async function tokenPools(mint: string): Promise<PoolSummary[] | null> {
   const t = tier();
-  const d = await get(
+  const res = await get(
     `/onchain/networks/${NETWORK}/tokens/${mint}/pools?page=1`,
     CgTokenPools,
     60_000,
   );
-  if (!d) return null;
-  return d.data.map((p) => {
+  if (!res) return null;
+  return res.data.data.map((p) => {
     const rel = p.relationships;
     // CG pools payload does not carry explicit base/quote mints here; we mark
     // the token's own mint as base and leave quote unknown unless included.
@@ -144,7 +146,7 @@ export async function tokenPools(mint: string): Promise<PoolSummary[] | null> {
       volumeUsd24h: p.attributes.volume_usd?.h24 ?? 0,
       priceUsd: p.attributes.base_token_price_usd ?? 0,
       createdAt: p.attributes.pool_created_at ? Date.parse(p.attributes.pool_created_at) : undefined,
-      provenance: provenance(t, `/onchain/networks/${NETWORK}/tokens/{mint}/pools`),
+      provenance: provenance(t, `/onchain/networks/${NETWORK}/tokens/{mint}/pools`, res.retrievedAt),
     } satisfies PoolSummary;
   });
 }
@@ -154,13 +156,13 @@ export async function poolOhlcv(
   timeframe: "day" | "hour" = "day",
   aggregate = "1",
 ): Promise<OhlcvCandle[] | null> {
-  const d = await get(
+  const res = await get(
     `/onchain/networks/${NETWORK}/pools/${poolAddress}/ohlcv/${timeframe}?aggregate=${aggregate}&limit=90&currency=usd`,
     CgOhlcv,
     600_000,
   );
-  if (!d) return null;
-  const list = d.data.attributes.ohlcv_list;
+  if (!res) return null;
+  const list = res.data.data.attributes.ohlcv_list;
   return list
     .map((row) => {
       const [t, o, h, l, c, v] = row.map((x) => (typeof x === "string" ? Number(x) : x));
@@ -173,25 +175,30 @@ export async function poolOhlcv(
  * Top holders — Analyst+ ONLY (401 on demo/keyless ⇒ documented degradation).
  * `wallet_tag` labels known entities; account ≠ beneficial owner.
  */
-export async function topHolders(mint: string): Promise<HolderAccount[] | null> {
+export async function topHolders(
+  mint: string,
+): Promise<{ accounts: HolderAccount[]; retrievedAt: number } | null> {
   const t = tier();
   if (t === "keyless") return null; // GT mirror has no holders endpoint
   try {
-    const d = await get(
+    const res = await get(
       `/onchain/networks/${NETWORK}/tokens/${mint}/top_holders`,
       CgTopHolders,
       600_000,
     );
-    if (!d) return null;
-    return d.data.map((h) => {
-      const balance = typeof h.attributes.balance === "string" ? BigInt(h.attributes.balance) : BigInt(Math.round(Number(h.attributes.balance)));
-      return {
-        address: h.attributes.owner_address ?? h.attributes.address,
-        rawAmount: balance.toString(),
-        sharePct: h.attributes.share ?? 0,
-        walletTag: h.attributes.wallet_tag ?? undefined,
-      };
-    });
+    if (!res) return null;
+    return {
+      retrievedAt: res.retrievedAt,
+      accounts: res.data.data.map((h) => {
+        const balance = typeof h.attributes.balance === "string" ? BigInt(h.attributes.balance) : BigInt(Math.round(Number(h.attributes.balance)));
+        return {
+          address: h.attributes.owner_address ?? h.attributes.address,
+          rawAmount: balance.toString(),
+          sharePct: h.attributes.share ?? 0,
+          walletTag: h.attributes.wallet_tag ?? undefined,
+        };
+      }),
+    };
   } catch (err) {
     if (err instanceof ProviderError && err.status === 401) {
       log.info("cg holders require Analyst plan — degrading", { mint });

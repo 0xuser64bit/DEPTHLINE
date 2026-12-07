@@ -34,7 +34,7 @@ export async function fetchTokenIdentity(mint: string): Promise<TokenIdentity | 
         kind: "jupiter",
         endpoint: "/tokens/v2/search",
         plan: jupiterPlanLabel(),
-        retrievedAt: Date.now(),
+        retrievedAt: meta.retrievedAt,
       },
     };
   }

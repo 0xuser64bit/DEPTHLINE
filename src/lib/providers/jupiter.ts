@@ -19,7 +19,7 @@ import { env } from "@/lib/env";
 import { QUOTE_TAKER } from "@/lib/addr";
 import type { Engine } from "@/lib/types";
 import { JupBuildQuote, JupOrderQuote, JupPriceV3, JupTokenSearch } from "@/lib/schemas";
-import { cached } from "@/lib/cache";
+import { cached, cachedWithMeta } from "@/lib/cache";
 import { Gate } from "./gate";
 import { ProviderError, fetchJson } from "./http";
 
@@ -36,12 +36,14 @@ function headers(): Record<string, string> {
 export interface PriceResult {
   usdPrice: number;
   blockId?: number;
+  /** When the batch was actually fetched (preserved across cache hits). */
+  retrievedAt: number;
 }
 
 export async function referencePrices(mints: string[]): Promise<Record<string, PriceResult>> {
   if (mints.length === 0) return {};
   const ids = mints.join(",");
-  const d = await cached(`jup:price:${ids}`, 10_000, async () => {
+  const { value: d, retrievedAt } = await cachedWithMeta(`jup:price:${ids}`, 10_000, async () => {
     const url = `${BASE}/price/v3?ids=${ids}`;
     const { data } = await gate.run(() =>
       fetchJson(url, JupPriceV3, { label: "jup:price/v3", init: { headers: headers() } }),
@@ -50,7 +52,7 @@ export async function referencePrices(mints: string[]): Promise<Record<string, P
   });
   const out: Record<string, PriceResult> = {};
   for (const [mint, v] of Object.entries(d)) {
-    out[mint] = { usdPrice: v.usdPrice, blockId: v.blockId };
+    out[mint] = { usdPrice: v.usdPrice, blockId: v.blockId, retrievedAt };
   }
   return out;
 }
@@ -67,6 +69,7 @@ export interface JupTokenMeta {
   organicScoreLabel: "low" | "medium" | "high" | null;
   organicScore: number | null;
   tokenProgram: string | null;
+  retrievedAt: number;
 }
 
 export async function tokenMeta(mint: string): Promise<JupTokenMeta | null> {
@@ -90,6 +93,7 @@ export async function tokenMeta(mint: string): Promise<JupTokenMeta | null> {
       organicScoreLabel:
         label === "low" || label === "medium" || label === "high" ? label : null,
       tokenProgram: row.tokenProgram ?? null,
+      retrievedAt: Date.now(),
     } satisfies JupTokenMeta;
   });
   return d;

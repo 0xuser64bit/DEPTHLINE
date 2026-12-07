@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cacheGet, cacheSet, cacheStats, cached } from "./cache";
+import { cacheGet, cacheSet, cacheStats, cached, cachedWithMeta } from "./cache";
 
 describe("cache", () => {
   it("stores and expires", async () => {
@@ -49,6 +49,23 @@ describe("cache", () => {
     // newest entries survive — the cache did not wholesale clear
     expect(cacheGet<number>("evict-2000")).toBe(2000);
     expect(cacheStats().entries).toBeLessThanOrEqual(2049);
+  });
+
+  it("cachedWithMeta preserves the original retrieval time on a hit", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(10_000);
+    let calls = 0;
+    const fetcher = async () => {
+      calls += 1;
+      return "v";
+    };
+    const first = await cachedWithMeta("meta", 60_000, fetcher);
+    vi.setSystemTime(25_000);
+    const second = await cachedWithMeta("meta", 60_000, fetcher);
+    expect(calls).toBe(1);
+    expect(first).toEqual({ value: "v", retrievedAt: 10_000 });
+    expect(second).toEqual({ value: "v", retrievedAt: 10_000 });
+    vi.useRealTimers();
   });
 
   it("propagates fetcher failure and does not cache it", async () => {
