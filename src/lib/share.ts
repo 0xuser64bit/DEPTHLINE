@@ -117,9 +117,12 @@ export function parseScenarioParams(params: URLSearchParams, base: Scenario): Sc
 export async function decodeReportFragment(fragment: string): Promise<AnalysisReport | null> {
   if (!supported() || !fragment.startsWith(PREFIX)) return null;
   try {
-    const report = JSON.parse(await inflate(base64UrlToBytes(fragment.slice(PREFIX.length)))) as AnalysisReport;
-    if (report && report.version === "1" && report.capacity && report.scenario) return report;
-    return null;
+    const raw: unknown = JSON.parse(await inflate(base64UrlToBytes(fragment.slice(PREFIX.length))));
+    // Loaded lazily so the validation schema (and Zod) are not part of the
+    // workbench's initial client bundle; they are needed only for share links.
+    const { AnalysisReportSchema } = await import("@/lib/schemas");
+    const parsed = AnalysisReportSchema.safeParse(raw);
+    return parsed.success ? (parsed.data as AnalysisReport) : null;
   } catch {
     return null;
   }

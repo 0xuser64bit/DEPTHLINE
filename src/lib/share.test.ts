@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { parseScenarioParams, scenarioToSearchParams } from "./share";
-import type { Scenario } from "./types";
+import { decodeReportFragment, encodeReportFragment, parseScenarioParams, scenarioToSearchParams } from "./share";
+import type { AnalysisReport, Scenario } from "./types";
 
 const BASE: Scenario = {
   collateralMint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
@@ -60,5 +60,57 @@ describe("scenario query sync", () => {
     expect(s.debtMint).toBe(BASE.debtMint);
     const bad = parseScenarioParams(new URLSearchParams("exposure=1000&debt=notanaddress"), BASE)!;
     expect(bad.debtMint).toBe(BASE.debtMint);
+  });
+});
+
+const REPORT: AnalysisReport = {
+  version: "1",
+  createdAt: 1,
+  scenario: BASE,
+  identity: {
+    mint: {
+      address: BASE.collateralMint,
+      exists: true,
+      program: "spl-token",
+      decimals: 6,
+      supplyRaw: "1000000",
+      mintAuthority: null,
+      freezeAuthority: null,
+      isInitialized: true,
+      provenance: { kind: "onchain", source: "public-rpc", retrievedAt: 1 },
+    },
+    token: null,
+  },
+  referencePrices: [
+    {
+      mint: BASE.collateralMint,
+      usdPrice: 2,
+      source: "jupiter-price-v3",
+      retrievedAt: 1,
+      plan: "keyless",
+      decimals: 6,
+    },
+    { mint: BASE.debtMint, usdPrice: 1, source: "jupiter-price-v3", retrievedAt: 1, plan: "keyless", decimals: 6 },
+  ],
+  marketQuality: null,
+  concentration: null,
+  capacity: { rows: [], maxObservedPassingUsd: null, cliffIndex: null, uncoveredUsd: null, boundNote: null },
+  findings: [],
+  verdict: "insufficient_data",
+  dataCompleteness: { present: [], missing: [] },
+};
+
+describe("report fragments", () => {
+  it("round-trips a structurally valid report", async () => {
+    const fragment = await encodeReportFragment(REPORT);
+    expect(fragment).not.toBeNull();
+    await expect(decodeReportFragment(fragment!)).resolves.toEqual(REPORT);
+  });
+
+  it("rejects a compressed payload that is not a complete report", async () => {
+    const malformed = { version: "1", scenario: BASE, capacity: { rows: [] } } as unknown as AnalysisReport;
+    const fragment = await encodeReportFragment(malformed);
+    expect(fragment).not.toBeNull();
+    await expect(decodeReportFragment(fragment!)).resolves.toBeNull();
   });
 });

@@ -31,6 +31,181 @@ export const QuoteRequestSchema = z.object({
   engine: EngineSchema,
 });
 
+// ---- decoded share-link reports -------------------------------------------
+// Fragment links are untrusted input: anything in the URL can be crafted, so a
+// decoded payload must prove it has the complete AnalysisReport shape before the
+// workbench dereferences identity/capacity/findings during rendering.
+const finite = z.number().finite();
+const finiteOrNull = finite.nullable();
+const finiteOrNullOptional = finite.nullable().optional();
+const uintRaw = z.string().regex(/^\d+$/);
+
+export const ProvenanceSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("onchain"), source: z.enum(["helius", "public-rpc"]), retrievedAt: finite }),
+  z.object({
+    kind: z.literal("coingecko"),
+    endpoint: z.string(),
+    plan: z.enum(["analyst", "demo", "keyless-mirror", "public-v3"]),
+    retrievedAt: finite,
+  }),
+  z.object({
+    kind: z.literal("jupiter"),
+    endpoint: z.string(),
+    plan: z.enum(["free-key", "keyless"]),
+    retrievedAt: finite,
+  }),
+  z.object({ kind: z.literal("derived"), spec: z.string() }),
+  z.object({ kind: z.literal("user") }),
+  z.object({ kind: z.literal("unavailable"), reason: z.string() }),
+]);
+
+const MintVerificationSchema = z.object({
+  address: SolanaAddress,
+  exists: z.boolean(),
+  program: z.string(),
+  decimals: z.number().int().min(0).max(20),
+  supplyRaw: uintRaw,
+  mintAuthority: z.string().nullable().optional(),
+  freezeAuthority: z.string().nullable().optional(),
+  isInitialized: z.boolean(),
+  provenance: ProvenanceSchema,
+});
+
+const TokenIdentitySchema = z.object({
+  address: SolanaAddress,
+  symbol: z.string(),
+  name: z.string(),
+  icon: z.string().optional(),
+  coingeckoId: z.string().optional(),
+  organicScore: finite.optional(),
+  organicScoreLabel: z.enum(["low", "medium", "high"]).optional(),
+  honeypot: z.boolean().optional(),
+  gtScore: finite.optional(),
+  provenance: ProvenanceSchema,
+});
+
+const ReferencePriceSchema = z.object({
+  mint: SolanaAddress,
+  usdPrice: finite,
+  source: z.enum(["jupiter-price-v3", "coingecko"]),
+  retrievedAt: finite,
+  blockId: z.string().optional(),
+  plan: z.enum(["free-key", "keyless"]).optional(),
+  decimals: z.number().int().min(0).max(20).optional(),
+});
+
+const PoolSummarySchema = z.object({
+  address: z.string().min(1),
+  dex: z.string(),
+  baseMint: z.string(),
+  quoteMint: z.string(),
+  reserveUsd: finiteOrNull,
+  volumeUsd24h: finiteOrNull,
+  priceUsd: finiteOrNull,
+  createdAt: finiteOrNullOptional,
+  provenance: ProvenanceSchema,
+});
+
+const VolatilityStatSchema = z.object({
+  annualizedParkinson: finiteOrNull,
+  windowDays: finite,
+  candleCount: finite,
+  provenance: ProvenanceSchema,
+});
+
+const MarketQualitySchema = z.object({
+  pools: z.array(PoolSummarySchema),
+  totalReserveUsd: finite,
+  volumeUsd24h: finite,
+  volatility: VolatilityStatSchema,
+  liquidityStability: z
+    .object({ removed7dUsd: finite, added7dUsd: finite, provenance: ProvenanceSchema })
+    .optional(),
+  dataGaps: z.array(z.string()),
+});
+
+const HolderAccountSchema = z.object({
+  address: z.string().min(1),
+  rawAmount: uintRaw,
+  sharePct: finite,
+  walletTag: z.string().optional(),
+});
+
+const ConcentrationSchema = z.object({
+  accounts: z.array(HolderAccountSchema),
+  top5SharePct: finiteOrNull,
+  top10SharePct: finiteOrNull,
+  basis: z.enum(["token-accounts", "coingecko-holders"]),
+  provenance: ProvenanceSchema,
+});
+
+const QuoteRowSchema = z.object({
+  sizeUsd: finite.positive(),
+  engine: EngineSchema,
+  status: z.enum(["quoted", "failed", "no_route"]),
+  inputRaw: uintRaw.optional(),
+  inputUsd: finiteOrNullOptional,
+  outRaw: uintRaw.optional(),
+  outputUsd: finiteOrNullOptional,
+  referenceOutputUsd: finiteOrNullOptional,
+  shortfallUsd: finiteOrNullOptional,
+  shortfallPct: finiteOrNullOptional,
+  apiPriceImpactPct: finiteOrNullOptional,
+  worstCaseOutputRaw: uintRaw.optional(),
+  worstCaseUsd: finiteOrNullOptional,
+  legs: z.array(z.object({ label: z.string(), percent: finiteOrNull })).optional(),
+  router: z.string().nullable().optional(),
+  quoteAt: finite,
+  error: z.string().optional(),
+});
+
+const CapacityResultSchema = z
+  .object({
+    rows: z.array(QuoteRowSchema).max(64),
+    maxObservedPassingUsd: finiteOrNull,
+    cliffIndex: z.number().int().nullable(),
+    uncoveredUsd: finiteOrNull,
+    boundNote: z.string().nullable(),
+  })
+  .refine((c) => c.cliffIndex === null || (c.cliffIndex >= 0 && c.cliffIndex < c.rows.length), {
+    message: "cliffIndex out of range",
+    path: ["cliffIndex"],
+  });
+
+const FindingSchema = z.object({
+  id: z.string().min(1),
+  severity: z.enum(["info", "caution", "flag"]),
+  title: z.string(),
+  body: z.string(),
+  evidence: z.array(
+    z.object({ label: z.string(), provenance: ProvenanceSchema, value: z.string().optional() }),
+  ),
+});
+
+export const AnalysisReportSchema = z.object({
+  version: z.literal("1"),
+  createdAt: finite,
+  scenario: ScenarioSchema,
+  identity: z.object({ mint: MintVerificationSchema, token: TokenIdentitySchema.nullable() }),
+  referencePrices: z.array(ReferencePriceSchema),
+  marketQuality: MarketQualitySchema.nullable(),
+  concentration: ConcentrationSchema.nullable(),
+  capacity: CapacityResultSchema,
+  findings: z.array(FindingSchema),
+  verdict: z.enum([
+    "capacity_sufficient",
+    "capacity_partial",
+    "capacity_insufficient",
+    "capacity_unknown",
+    "no_executable_route",
+    "insufficient_data",
+  ]),
+  dataCompleteness: z.object({
+    present: z.array(z.string()),
+    missing: z.array(z.object({ key: z.string(), reason: z.string() })),
+  }),
+});
+
 // ---- provider payload schemas (Solana JSON-RPC) --------------------------
 export const RpcResponse = z.object({
   jsonrpc: z.literal("2.0"),
