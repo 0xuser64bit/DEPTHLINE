@@ -8,16 +8,6 @@
  */
 import { humanAmount, rawAmount } from "./amount";
 
-export interface PricePair {
-  collateral: { mint: string; usdPrice: number; decimals: number };
-  debt: { mint: string; usdPrice: number; decimals: number };
-}
-
-/** Deviation of a stable-like price from $1, in percent. */
-export function pegDeviationPct(usdPrice: number): number {
-  return Math.abs(usdPrice - 1) * 100;
-}
-
 /** USD value of a raw amount (bigint-safe: raw→human is exact to 15 digits). */
 export function usdValueOf(raw: bigint, usdPrice: number, decimals: number): number {
   if (!Number.isInteger(decimals) || decimals < 0 || decimals > 20) {

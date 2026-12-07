@@ -36,11 +36,3 @@ export const env = {
 export function jupiterPlanLabel(): "free-key" | "keyless" {
   return env.jupiterKey ? "free-key" : "keyless";
 }
-
-export function providerStatus() {
-  return {
-    coingecko: env.coingeckoKey ? "key" : "keyless-mirror",
-    jupiter: env.jupiterKey ? "free-key" : "keyless",
-    solana: env.heliusKey ? "helius" : "public-rpc",
-  };
-}

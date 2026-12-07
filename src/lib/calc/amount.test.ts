@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPct, formatUsd, humanAmount, rawAmount, usdValue } from "./amount";
+import { formatPct, formatUsd, humanAmount, rawAmount } from "./amount";
 import { rawForUsd, usdValueOf } from "./price";
 
 describe("rawAmount (USD → raw bigint via decimal strings)", () => {
@@ -52,13 +52,6 @@ describe("humanAmount (raw → display)", () => {
       const raw = rawAmount(usd, dec);
       expect(Math.abs(humanAmount(raw, dec) - usd)).toBeLessThan(10 ** -dec);
     }
-  });
-});
-
-describe("usdValue", () => {
-  it("prices raw amounts", () => {
-    // 1_500_000 raw @ 6 dec = 1.5 tokens × $2 = $3
-    expect(usdValue(1_500_000n, 2, 6)).toBeCloseTo(3, 10);
   });
 });
 

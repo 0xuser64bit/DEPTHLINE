@@ -54,5 +54,3 @@ export function freshnessLabel(retrievedAt: number, now = Date.now()): string {
 
 /** Quote staleness: quotes older than this are flagged in the UI. */
 export const QUOTE_STALE_MS = 120_000;
-export const MARKET_STALE_MS = 15 * 60_000;
-export const HOLDER_STALE_MS = 60 * 60_000;

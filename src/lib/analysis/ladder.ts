@@ -5,7 +5,6 @@
  */
 import { jupiterPlanLabel } from "@/lib/env";
 import { log } from "@/lib/log";
-import { USDC_MINT } from "@/lib/addr";
 import type {
   CapacityResult,
   Engine,
@@ -168,8 +167,3 @@ export async function runLadder(
 
   return firstPass;
 }
-
-export function defaultDebtMint(): string {
-  return USDC_MINT;
-}
-{}

@@ -51,11 +51,6 @@ function quantizeNumber(n: number): string {
     .replace(/\.$/, "");
 }
 
-/** USD per raw unit of a token. */
-export function usdPerRaw(refPrice: number, decimals: number): number {
-  return refPrice / 10 ** decimals;
-}
-
 export function usdValue(raw: bigint, refPrice: number, decimals: number): number {
   return humanAmount(raw, decimals) * refPrice;
 }

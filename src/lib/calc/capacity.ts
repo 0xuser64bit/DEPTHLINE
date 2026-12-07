@@ -108,5 +108,3 @@ export function defaultLadder(totalReserveUsd: number | null): number[] {
 export function fmt(n: number): string {
   return `$${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 }
-
-{}
