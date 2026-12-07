@@ -17,6 +17,7 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const commands = useMemo(() => {
     const recents = readRecents().map((r) => ({
@@ -82,8 +83,37 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
 
+  // Focus lifecycle: move focus into the palette on open, trap Tab inside it
+  // (aria-modal declares the background inert, so keyboard focus must not
+  // escape), and restore focus to the trigger on close.
+  const restoreRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    if (!open) return;
+    restoreRef.current = document.activeElement as HTMLElement | null;
+    inputRef.current?.focus();
+    const dialog = dialogRef.current;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !dialog) return;
+      const focusables = dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const activeEl = document.activeElement;
+      if (e.shiftKey && activeEl === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && activeEl === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    dialog?.addEventListener("keydown", onKeyDown);
+    return () => {
+      dialog?.removeEventListener("keydown", onKeyDown);
+      restoreRef.current?.focus?.();
+    };
   }, [open]);
 
   if (!open) return null;
@@ -95,6 +125,7 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
       role="presentation"
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
