@@ -24,6 +24,22 @@ export const NATIVE_MINT = "So11111111111111111111111111111111111111112";
 export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 export const USDT_MINT = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB";
 
+/**
+ * The debt assets the scenario form can represent. The select and the URL
+ * scenario-sync both read this list, so a scenario can never execute against a
+ * debt mint the form cannot display (which would make the shown select diverge
+ * from the scenario actually used).
+ */
+export const DEBT_ASSETS: { mint: string; label: string }[] = [
+  { mint: USDC_MINT, label: "USDC" },
+  { mint: USDT_MINT, label: "USDT" },
+  { mint: NATIVE_MINT, label: "SOL (wrapped)" },
+];
+
+export function isSupportedDebtMint(mint: string): boolean {
+  return DEBT_ASSETS.some((d) => d.mint === mint);
+}
+
 export function tokenProgramName(programId: string): string {
   if (programId === TOKEN_PROGRAM) return "spl-token";
   if (programId === TOKEN_2022_PROGRAM) return "token-2022";

@@ -45,4 +45,20 @@ describe("scenario query sync", () => {
     const s = parseScenarioParams(new URLSearchParams("exposure=1000&lanes=bogus"), BASE)!;
     expect(s.engines).toEqual(BASE.engines);
   });
+
+  it("accepts a supported debt asset from the URL", () => {
+    const usdt = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB";
+    const s = parseScenarioParams(new URLSearchParams(`exposure=1000&debt=${usdt}`), BASE)!;
+    expect(s.debtMint).toBe(usdt);
+  });
+
+  it("falls back to the base debt asset when the URL names an unsupported mint", () => {
+    // A syntactically valid mint that is not one of the form's debt assets —
+    // keeping it would make the select show a different asset than the one the
+    // scenario runs against (and an invalid string would 400 the ladder).
+    const s = parseScenarioParams(new URLSearchParams("exposure=1000&debt=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"), BASE)!;
+    expect(s.debtMint).toBe(BASE.debtMint);
+    const bad = parseScenarioParams(new URLSearchParams("exposure=1000&debt=notanaddress"), BASE)!;
+    expect(bad.debtMint).toBe(BASE.debtMint);
+  });
 });

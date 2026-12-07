@@ -5,7 +5,7 @@ import { Input, Label, Segmented, Select } from "@/components/ui/controls";
 import type { Engine, Scenario } from "@/lib/types";
 import { defaultLadder } from "@/lib/calc/capacity";
 import { parseLadderInput } from "@/lib/calc/ladder-input";
-import { NATIVE_MINT, USDC_MINT, USDT_MINT } from "@/lib/addr";
+import { DEBT_ASSETS } from "@/lib/addr";
 import { SCENARIO_PRESETS } from "@/lib/samples";
 
 const ENGINE_LABEL: Record<Engine, { label: string; tone: "signal" | "route" }> = {
@@ -302,9 +302,11 @@ function DebtSelect({
 }) {
   return (
     <Select id="scenario-debt" name="debtMint" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-      <option value={USDC_MINT}>USDC</option>
-      <option value={USDT_MINT}>USDT</option>
-      <option value={NATIVE_MINT}>SOL (wrapped)</option>
+      {DEBT_ASSETS.map((a) => (
+        <option key={a.mint} value={a.mint}>
+          {a.label}
+        </option>
+      ))}
     </Select>
   );
 }

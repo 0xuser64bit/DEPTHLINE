@@ -11,6 +11,7 @@
  * implausibly large for a URL, callers fall back to the server share id.
  */
 import type { AnalysisReport, Engine, Scenario } from "@/lib/types";
+import { isSupportedDebtMint } from "@/lib/addr";
 
 const PREFIX = "r1."; // version tag so the format can evolve
 const MAX_FRAGMENT_CHARS = 60_000; // conservative ceiling for a shareable URL
@@ -96,12 +97,17 @@ export function parseScenarioParams(params: URLSearchParams, base: Scenario): Sc
   const lanes = lanesRaw
     ? (lanesRaw.split(",").filter((e): e is Engine => e === "onchain-dex" || e === "aggregated-rfq"))
     : base.engines;
+  // `debt` is trusted only when it names an asset the scenario form can
+  // display; otherwise the form's select would show a different asset than the
+  // scenario executed against (and an unsupported mint fails schema validation).
+  const debtRaw = params.get("debt");
+  const debtMint = debtRaw && isSupportedDebtMint(debtRaw) ? debtRaw : base.debtMint;
   return {
     ...base,
     exposureUsd: num("exposure", base.exposureUsd, 1, 1_000_000_000),
     impactConstraintPct: num("constraint", base.impactConstraintPct, 0.05, 100),
     slippageBps: Math.round(num("slippage", base.slippageBps, 1, 1000)),
-    debtMint: params.get("debt") ?? base.debtMint,
+    debtMint,
     ladderUsd: ladder.length > 0 && ladder.length <= 12 ? ladder : base.ladderUsd,
     engines: lanes.length > 0 ? lanes : base.engines,
   };
