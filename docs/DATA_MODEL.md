@@ -1,14 +1,14 @@
 # DATA_MODEL — internal types
 
-All types in `src/lib/types/`. Provider responses are normalized into these shapes
-before calculations; Zod schemas in `src/lib/schemas/`.
+All types in `src/lib/types.ts`. Provider responses are normalized into these shapes
+before calculations; Zod schemas in `src/lib/schemas.ts`.
 
 ```ts
 // ---- provenance ----------------------------------------------------------
 type Provenance =
   | { kind: "onchain"; source: "helius" | "public-rpc"; retrievedAt: number }
-  | { kind: "coingecko"; endpoint: string; plan: string; retrievedAt: number }
-  | { kind: "jupiter"; endpoint: string; plan: "free" | "keyless"; retrievedAt: number }
+  | { kind: "coingecko"; endpoint: string; plan: "analyst" | "demo" | "keyless-mirror" | "public-v3"; retrievedAt: number }
+  | { kind: "jupiter"; endpoint: string; plan: "free-key" | "keyless"; retrievedAt: number }
   | { kind: "derived"; spec: string /* CALCULATIONS.md §ref */ }
   | { kind: "user" }
   | { kind: "unavailable"; reason: string };
@@ -46,6 +46,8 @@ interface ReferencePrice {
   source: "jupiter-price-v3" | "coingecko";
   retrievedAt: number;
   blockId?: string;
+  plan?: "free-key" | "keyless";    // Jupiter access tier at retrieval
+  decimals?: number;                // provider-reported; must match verified mint
 }
 
 interface PoolSummary {
@@ -116,6 +118,7 @@ interface QuoteRow {
   shortfallPct?: number;            // signed
   apiPriceImpactPct?: number | null;// provider metric, displayed separately
   worstCaseOutputRaw?: string;      // otherAmountThreshold
+  worstCaseUsd?: number;            // otherAmountThreshold valued at debt decimals
   legs?: { label: string; percent: number }[];
   router?: string | null;           // /order only; "jupiterz" ⇒ RFQ visible
   quoteAt: number;
@@ -145,7 +148,7 @@ interface AnalysisReport {
   scenario: Scenario;
   identity: { mint: MintVerification; token: TokenIdentity | null };
   referencePrices: ReferencePrice[];   // collateral + debt (+pegDeviation)
-  marketQuality: MarketQuality;
+  marketQuality: MarketQuality | null; // null when pool discovery is unavailable
   concentration: Concentration | null;
   capacity: CapacityResult;
   findings: Finding[];

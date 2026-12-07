@@ -28,7 +28,8 @@ Next.js Route Handlers (server)
    ├── /api/market/[address]      — CoinGecko token + pools (+OHLCV)
    ├── /api/holders/[address]     — Helius/RPC top accounts (or CG top_holders)
    ├── /api/quote                 — one quote (engine, mint, debt, size)
-   └── /api/ladder (streaming)    — full ladder run, NDJSON progress stream
+   ├── /api/ladder (streaming)    — full ladder run, NDJSON progress stream
+   └── /api/report                — POST build/persist report; GET ?id={id} fetch it
    │
    ▼
 src/lib/providers/*  (typed adapters, Zod-validated, cached, rate-limited)
@@ -38,52 +39,59 @@ src/lib/providers/*  (typed adapters, Zod-validated, cached, rate-limited)
    │
    ▼
 src/lib/calc/*  (pure functions per CALCULATIONS.md — no I/O, unit-tested)
-src/lib/cache.ts (in-memory TTL cache keyed by endpoint+params; Workers KV optional)
-src/lib/rate.ts  (per-provider token-bucket limiter, single-flight dedupe)
+src/lib/cache.ts (in-memory TTL value cache; no cross-request promise sharing)
+src/lib/rate.ts  (per-provider token-bucket limiter and inbound ladder slots)
 ```
 
 ## 3. Provider adapter contract
 
-Every adapter: `fetch<T>(op) → { data, provenance }` where provenance = source,
-endpoint, retrievedAt, plan tier. Adapters normalize upstream shapes into internal
-types (DATA_MODEL.md) before any calculation sees them. Zod parse on every response;
-a failed parse is a provider failure (never silently coerced).
+Adapters expose typed domain operations and normalize upstream shapes into internal
+types (DATA_MODEL.md) before calculations see them. Provenance—source, endpoint,
+retrieval time, and plan tier where applicable—is embedded in the returned domain
+objects or is reproducible from them. Zod parses provider responses; a failed parse
+is a provider failure rather than silent coercion.
 
-Engines: the Jupiter adapter exposes `quoteOnchain()` (`/swap/v2/build`, Metis DEX
-routing) and `quoteAggregated()` (`/swap/v2/order`, incl. RFQ) as distinct, labeled
-methods. `router` field from `/order` is surfaced (e.g. `jupiterz`) so RFQ is always
+Engines: Jupiter exposes one `quote(params)` operation. `engine: "onchain-dex"`
+dispatches to `/swap/v2/build` (Metis DEX routing), while
+`engine: "aggregated-rfq"` dispatches to `/swap/v2/order` (including RFQ). The
+order response's `router` field is surfaced (for example, `jupiterz`) so RFQ stays
 visibly distinct from pool liquidity.
 
 ## 4. Ladder execution (server-side, streamed)
 
-`/api/ladder` runs sizes sequentially (Jupiter free key ≈ 1 rps):
-adaptive pacing (honor `x-ratelimit-reset`), per-size retries per CALCULATIONS §8,
-and streams NDJSON `{type:"row", size, quote...}` so the UI renders each row as it
-lands. A run ≈ 6–14 quotes ⇒ ~15–40s keyless; the stream makes this acceptable UX.
-Optional client abort cancels upstream work.
+`/api/ladder` runs sizes sequentially (Jupiter free key ≈ 1 rps), with provider
+pacing, bounded retries, and client cancellation. It streams NDJSON events as work
+lands: `mints`, `meta`, `price`, `row`, and `capacity`; fatal failures emit `error`.
+The UI renders each row as it arrives instead of waiting for the complete ladder.
+It aborts after three consecutive non-route quote failures and may emit a second
+capacity event after bounded cliff refinement.
 
 ## 5. Caching
 
 | Data | TTL | Why |
 |---|---|---|
-| Mint verification | 5 min | Immutable-ish (authorities can change but rarely) |
-| Token metadata (Jupiter search / CG info) | 10 min |
+| Mint verification | 1 min | Fresh enough for display while limiting repeat RPC reads |
+| Jupiter token metadata | 10 min |
+| CoinGecko token snapshot and pools | 60 s |
 | Price v3 reference | 10 s | Shortfall math depends on it |
-| Pools / token market data | 60 s | Matches CG freshness tier |
 | OHLCV | 10 min | Historical |
-| Holder snapshot | 10 min | Expensive + slowly-changing |
-| Quotes | 0 (no cache) | Snapshots must be fresh; but same-params refetch within a run is deduped |
+| Holder snapshot | 10 min on success; 2 min on failure | Expensive and slowly changing; failures are briefly negative-cached |
+| Quotes | 0 (no cache) | Snapshots must be fresh |
 
-Cache is in-memory per isolate; on Cloudflare an isolate may be short-lived —
-acceptable (cache is an optimization, not a correctness dependency).
+The cache stores resolved values and deliberately does not share in-flight promises
+across requests because workerd forbids resolving a promise created in another
+request context. It is in-memory per isolate; on Cloudflare an isolate may be
+short-lived, which is acceptable because the cache is an optimization rather than a
+correctness dependency.
 
 ## 6. Report artifacts
 
-Analysis state serializes to a single `AnalysisReport` object (DATA_MODEL.md):
-`GET /api/report/[id]` returns the server-computed report; the export produces a
-self-contained JSON + printable view. Share-link = URL with encoded scenario +
-result id (in-memory store with TTL; stateless fallback = client re-render from
-encoded JSON in URL hash for long-lived links).
+Analysis state serializes to a single `AnalysisReport` object (DATA_MODEL.md).
+`POST /api/report` server-assembles and persists a report and returns its ID;
+`GET /api/report?id={id}` returns the server-computed report while its in-memory
+entry remains valid. Exports provide self-contained JSON, a printable assessment,
+and the raw ladder as CSV. The preferred share link places the complete report in a
+compressed URL fragment that is never sent to the server; the ID route is a fallback.
 
 ## 7. Why not a database
 
@@ -93,7 +101,7 @@ Supabase when accounts exist.
 
 ## 8. Error philosophy
 
-Every failure surfaces as a typed, human-readable state (see Stage 7 cases in
-BUILD_PLAN.md). No fake success: if the ladder partially completes, the report says
+Every failure surfaces as a typed, human-readable state (see CALCULATIONS.md §8).
+No fake success: if the ladder partially completes, the report says
 which sizes are observed vs failed; if a provider is down, sections degrade with
 explicit "unavailable" reasons — the report is still valuable and still honest.

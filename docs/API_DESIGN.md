@@ -1,9 +1,10 @@
 # API_DESIGN — internal API surface
 
 Base: same-origin Route Handlers under `/api`. All responses:
-`{ ok: true, data, provenance }` or `{ ok: false, error: { code, message, details? } }`.
-Errors: 400 invalid input · 404 not found · 429 upstream rate limit (pass-through
-semantics) · 502 upstream failure · 503 provider unavailable.
+`{ ok: true, data }` or `{ ok: false, error: { code, message, details? } }`.
+Provenance is embedded per datum inside `data`, never a top-level field.
+Errors: 400 invalid input · 404 not found · 429 inbound rate limit · 502 upstream
+failure.
 
 ## GET /api/mint/{address}
 
@@ -22,25 +23,32 @@ data: { mint: MintVerification, token: TokenIdentity | null,
 CoinGecko onchain market quality.
 
 ```
-data: { market: MarketQuality, referencePrice: ReferencePrice }
+data: { market: MarketQuality, concentration: Concentration | null,
+        concentrationNote: string | null }
 ```
-- `?pools=1` forces pool refresh. With no CoinGecko key: uses keyless GeckoTerminal
-  mirror when available; else `market` returned with `dataGaps: ["coingecko_unavailable"]`
-  and provenance explains (calculator still works on Jupiter lane alone).
-- OHLCV: `?ohlcv=1` includes volatility stats (one extra call, cached 10m).
+- `?ohlcv=1` includes volatility stats (one extra OHLCV call, cached 10m).
+- `?holders=1` also fetches CoinGecko top-holders in parallel; the CG read is
+  Analyst-gated, so without an Analyst key `concentration` is null and
+  `concentrationNote` explains the gap.
+- With no CoinGecko key: keyless GeckoTerminal mirror when available; else
+  `market.dataGaps` carries an explicit reason (e.g. `pool-discovery-unavailable`)
+  and provenance explains — the calculator still works on the Jupiter lane alone.
+  Possible gaps: `pool-discovery-unavailable`, `pool-list-truncated-to-first-page`,
+  `no-pool-for-ohlcv`.
 
 ## GET /api/holders/{address}
 
 ```
-data: { concentration: Concentration | null }
+data: { concentration: Concentration | null, note: string | null }
 ```
-Order of preference: CoinGecko top_holders (Analyst) → Helius `getTokenLargestAccounts`
-→ public RPC (last resort). If all unavailable ⇒ `concentration: null` +
-`{ kind:"unavailable", reason }` (UI renders honest gap).
+Order of preference: CoinGecko top_holders (Analyst) → onchain
+`getTokenLargestAccounts` (Helius or public RPC). If all unavailable ⇒
+`concentration: null` + a `note` explaining why (UI renders the honest gap).
 
 ## POST /api/quote
 
-One quote — used by scenario preview and engine comparisons.
+One quote — a standalone/programmatic endpoint for a single-point quote at an
+arbitrary size (the UI itself drives `/api/ladder` for the full ladder).
 
 ```json
 { "collateralMint": "…", "debtMint": "…", "sizeUsd": 25000,
@@ -54,31 +62,47 @@ data: QuoteRow (status quoted|failed|no_route)
 
 ## POST /api/ladder  (NDJSON stream)
 
+The request body **is the flat `Scenario`** (CALCULATIONS §4 client contract),
+validated by `ScenarioSchema`:
+
 ```json
-{ "scenario": Scenario, "refine": true }
+{ "collateralMint": "…", "debtMint": "…", "exposureUsd": 50000,
+  "impactConstraintPct": 5, "ladderUsd": [100, 1000, 10000],
+  "slippageBps": 50, "engines": ["onchain-dex"] }
 ```
-Response: `application/x-ndjson`, one JSON per line:
-`{type:"meta", startedAt, sizes, engines}` → `{type:"row", row: QuoteRow}` … →
-`{type:"capacity", capacity: CapacityResult, findings: Finding[], verdict}`.
-- Sequential execution honoring Jupiter rate headers; client abort ⇒ server aborts.
+
+Response: `application/x-ndjson`, one JSON event per line, in order:
+`{type:"mints", collateral, debt}` → `{type:"meta", startedAt, sizes, engines}` →
+`{type:"price", collateral, debt}` → `{type:"row", row: QuoteRow}` (one per quoted
+size, ascending, per lane) → `{type:"capacity", capacity: CapacityResult}` (emitted
+once after the first pass, and again after cliff refinement). A fatal error emits
+`{type:"error", code, message}`. The capacity event carries **only** `capacity`;
+findings and the verdict are computed by `/api/report`, not here.
+- Sequential execution honoring Jupiter rate limits; client abort ⇒ server aborts.
+- Aborts after 3 consecutive non-route quote failures.
 - Rows stream as computed: UI never waits for the whole ladder.
 
-## GET /api/report/{id}
+## POST /api/report  ·  GET /api/report?id={id}
 
-Fetches a completed in-memory report (TTL 1h) for share links. 404 after expiry —
-the UI then offers re-run via URL-encoded scenario.
+`POST` builds and persists a report server-side (mint / debt decimals and
+reference prices are re-verified server-side; token/market/concentration are
+re-assembled from the same cached reads, falling back to the client copies only
+if a server re-fetch throws). `GET` fetches a completed in-memory report
+(TTL 1h, `REPORT_TTL_MS`) for share links. 404 after expiry — the UI then offers
+re-run via the URL-encoded scenario.
 
 ## Rate limiting (this server's own, inbound)
 
-Per-IP token bucket: 60 req/min general; ladder endpoints: 2 concurrent runs per IP.
-429 responses carry `Retry-After`. Protects our upstream quotas (CoinGecko 500 RPM,
-Jupiter 1 rps) from burst users.
+Per-IP token bucket: burst 45, refill ~0.9/s (≈54 req/min steady); the ladder
+endpoint additionally allows 2 concurrent runs per IP, and concurrent runs beyond
+that get a `429` with `Retry-After`. Protects our upstream quotas (CoinGecko 500
+RPM, Jupiter 1 rps) from burst users.
 
 ## Upstream rate-limit policy (outbound)
 
 | Provider | Limit (free/hackathon) | Policy |
 |---|---|---|
-| CoinGecko Analyst | 500 RPM | Token bucket; honor 429 `Retry-After`; 2 retries |
+| CoinGecko Analyst | 500 RPM | Token bucket capped conservatively at 4 rps; honor 429 `Retry-After`; 2 retries |
 | CoinGecko keyless mirror | ~30 RPM | Same, tighter budget |
 | Jupiter free key | 1 RPS / 60 RPM | Honor `x-ratelimit-reset`; pacing ≥1.05s between quotes; 2 retries |
 | Jupiter keyless | 0.5 RPS | Pacing ≥2.1s |

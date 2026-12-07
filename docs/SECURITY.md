@@ -25,8 +25,10 @@
 
 ## 3. Input validation & abuse surface
 
-- All route inputs Zod-validated (base58 mint checks via `@scure/base`, 32-byte
-  length; USD sizes 0 < s ≤ 10^9; ladder ≤ 12 sizes; slippage 1..1000 bps).
+- All route inputs Zod-validated (`SolanaAddress`: base58 charset, 32–44 chars;
+  USD sizes 0 < s ≤ 10^9; ladder ≤ 12 sizes; slippage 1..1000 bps). The client
+  additionally byte-round-trip checks addresses via `@scure/base` before firing
+  any request; the route schema is the server-side gate.
 - Mint addresses are case-normalized only through base58 decode/encode (canonical
   bytes comparison) — no string trusting.
 - Outbound URLs are constructed from whitelisted provider bases + validated params —
@@ -38,16 +40,19 @@
 - Provenance on every displayed number (taxonomy in CALCULATIONS §10).
 - Provider responses Zod-parsed; schema mismatch ⇒ provider failure, not coercion.
 - Supply used in concentration ratios is the onchain-verified supply.
-- No synthetic/demo data can enter live views: fixtures exist only under `src/test/`
-  and are used exclusively by tests. The UI has no mock mode.
+- No synthetic/demo data can enter live views: test doubles are declared inline
+  in `*.test.ts` files only, and the UI has no mock mode.
 - Templated deterministic findings only — no LLM text, no unverifiable claims.
 
 ## 5. Content security
 
 - No `dangerouslySetInnerHTML` anywhere; icons/socials rendered as text or `<img>`
   with `referrerPolicy="no-referrer"`.
-- CSP via headers (default-src 'self'; img-src https:; connect-src 'self') in
-  `next.config.ts` (deployment applies same via Cloudflare `_headers`).
+- CSP via response headers in `next.config.ts`: `default-src 'self'`;
+  `script-src 'self' 'unsafe-inline'` (`'unsafe-eval'` in development only,
+  because Next ships inline bootstrap/flight scripts); `img-src 'self' https: data:`
+  (token icons are the single remote resource); `object-src 'none'`;
+  `base-uri 'self'`; `frame-ancestors 'none'`.
 - External links (explorers, docs) are user-visible plain anchors — no redirects.
 
 ## 6. Financial-claim hygiene
