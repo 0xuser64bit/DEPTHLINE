@@ -3,15 +3,12 @@
  * provider response. A schema mismatch is a provider failure — never coerced.
  */
 import { z } from "zod";
+import { isValidSolanaAddress } from "./addr";
 
-const BASE58 = /^[1-9A-HJ-NP-Za-km-z]+$/;
-
-/** Ed25519 pubkey base58 (32 bytes ⇒ 44 or fewer chars; on-chain mints are 32-45). */
+/** Canonical Ed25519 pubkey: base58 text that decodes to exactly 32 bytes and re-encodes identically. */
 export const SolanaAddress = z
   .string()
-  .min(32)
-  .max(44)
-  .regex(BASE58, "not base58");
+  .refine((v) => isValidSolanaAddress(v), "not a 32-byte base58 Solana address");
 
 export const EngineSchema = z.enum(["onchain-dex", "aggregated-rfq"]);
 

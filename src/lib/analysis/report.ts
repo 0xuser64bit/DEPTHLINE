@@ -22,6 +22,8 @@ import type {
   TokenIdentity,
 } from "@/lib/types";
 
+const RAW_AMOUNT = /^\d+$/;
+
 export const ReportRequest = z.object({
   scenario: ScenarioSchema,
   mint: z.custom<MintVerification>((v) => !!v && typeof v === "object" && "decimals" in v && "supplyRaw" in v),
@@ -40,16 +42,18 @@ export const ReportRequest = z.object({
   rawQuotes: z
     .array(
       z.object({
-        sizeUsd: z.number().positive(),
+        sizeUsd: z.number().finite().positive().max(1_000_000_000),
         engine: z.enum(["onchain-dex", "aggregated-rfq"]),
         status: z.enum(["quoted", "failed", "no_route"]),
-        inputRaw: z.string(),
-        outRaw: z.string().optional(),
-        otherRaw: z.string().optional(),
-        priceImpactPct: z.number().nullable().optional(),
-        legs: z.array(z.object({ label: z.string(), percent: z.number(), ammKey: z.string().optional() })).optional(),
+        inputRaw: z.string().regex(RAW_AMOUNT),
+        outRaw: z.string().regex(RAW_AMOUNT).optional(),
+        otherRaw: z.string().regex(RAW_AMOUNT).optional(),
+        priceImpactPct: z.number().finite().nullable().optional(),
+        legs: z
+          .array(z.object({ label: z.string(), percent: z.number().finite(), ammKey: z.string().optional() }))
+          .optional(),
         router: z.string().nullable().optional(),
-        quoteAt: z.number(),
+        quoteAt: z.number().finite().nonnegative(),
         error: z.string().nullish(),
       }),
     )

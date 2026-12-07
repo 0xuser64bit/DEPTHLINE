@@ -8,8 +8,23 @@ import type { AnalysisReport } from "@/lib/types";
 type Entry = { report: AnalysisReport; expiresAt: number };
 const store = new Map<string, Entry>();
 
+const ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+/** Cryptographically random 12-character ID, regenerated on the (astronomically unlikely) collision. */
 function id(): string {
-  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  let key: string;
+  do {
+    const chars: string[] = [];
+    while (chars.length < 12) {
+      const bytes = new Uint8Array(12);
+      crypto.getRandomValues(bytes);
+      // 252 is the largest multiple of 36 below 256; rejecting bytes at or
+      // above it avoids modulo bias in the generated characters.
+      for (const b of bytes) if (b < 252) chars.push(ID_ALPHABET[b % ID_ALPHABET.length]);
+    }
+    key = chars.slice(0, 12).join("");
+  } while (store.has(key));
+  return key;
 }
 
 export function saveReport(report: AnalysisReport): string {

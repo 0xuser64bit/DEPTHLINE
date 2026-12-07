@@ -86,8 +86,9 @@ findings and the verdict are computed by `/api/report`, not here.
 
 `POST` builds and persists a report server-side (mint / debt decimals and
 reference prices are re-verified server-side; token/market/concentration are
-re-assembled from the same cached reads, falling back to the client copies only
-if a server re-fetch throws). `GET` fetches a completed in-memory report
+re-assembled from the same cached reads and are reported absent—not replaced with
+client copies—if a server re-fetch throws unexpectedly). `GET` fetches a completed
+in-memory report
 (TTL 1h, `REPORT_TTL_MS`) for share links. 404 after expiry — the UI then offers
 re-run via the URL-encoded scenario.
 

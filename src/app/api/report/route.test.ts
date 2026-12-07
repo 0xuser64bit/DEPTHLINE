@@ -121,6 +121,97 @@ describe("POST /api/report integrity", () => {
     expect(report.capacity.rows[0].shortfallPct).toBeCloseTo(1, 4);
   });
 
+  it("does not trust a client-supplied market snapshot when server reassembly fails", async () => {
+    mocks.tokenPools.mockRejectedValue(new Error("upstream down"));
+    const fabricatedMarket = {
+      pools: [
+        {
+          address: "FabricatedPool111111111111111111111111111",
+          dex: "fabricated",
+          baseMint: COLL,
+          quoteMint: DEBT,
+          reserveUsd: 123_456,
+          volumeUsd24h: 0,
+          priceUsd: 2,
+          provenance: { kind: "coingecko", endpoint: "fabricated", plan: "analyst", retrievedAt: 1 },
+        },
+      ],
+      totalReserveUsd: 123_456,
+      volumeUsd24h: 0,
+      volatility: {
+        annualizedParkinson: null,
+        windowDays: 30,
+        candleCount: 0,
+        provenance: { kind: "unavailable", reason: "fabricated" },
+      },
+      dataGaps: [],
+    };
+    const body = {
+      scenario: {
+        collateralMint: COLL,
+        debtMint: DEBT,
+        exposureUsd: 1000,
+        impactConstraintPct: 5,
+        ladderUsd: [1000],
+        slippageBps: 50,
+        engines: ["onchain-dex"],
+      },
+      mint: mintInfo(6),
+      token: null,
+      market: fabricatedMarket,
+      concentration: null,
+      prices: [],
+      rawQuotes: [],
+    };
+    const req = new NextRequest("http://test/api/report", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.data.report.marketQuality).toBeNull();
+    expect(json.data.report.dataCompleteness.missing.map((m: { key: string }) => m.key)).toContain("pool-discovery");
+  });
+
+  it("rejects non-numeric raw quote amounts as invalid input", async () => {
+    const body = {
+      scenario: {
+        collateralMint: COLL,
+        debtMint: DEBT,
+        exposureUsd: 1000,
+        impactConstraintPct: 5,
+        ladderUsd: [1000],
+        slippageBps: 50,
+        engines: ["onchain-dex"],
+      },
+      mint: mintInfo(6),
+      token: null,
+      market: null,
+      concentration: null,
+      prices: [],
+      rawQuotes: [
+        {
+          sizeUsd: 1000,
+          engine: "onchain-dex",
+          status: "quoted",
+          inputRaw: "not-a-number",
+          outRaw: "990000000",
+          legs: [],
+          quoteAt: 1,
+        },
+      ],
+    };
+    const req = new NextRequest("http://test/api/report", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+  });
+
   it("fails closed when the mint does not exist onchain", async () => {
     mocks.verifyMint.mockResolvedValue(null);
     const body = {

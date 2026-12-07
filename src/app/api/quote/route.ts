@@ -46,6 +46,19 @@ export async function POST(req: NextRequest) {
     const collateral: ReferencePrice = { mint: q.collateralMint, usdPrice: cPrice.usdPrice, decimals: mint.decimals, source: "jupiter-price-v3", plan: jupiterPlanLabel(), retrievedAt: Date.now() };
     const debtRef: ReferencePrice = { mint: q.debtMint, usdPrice: dPrice.usdPrice, decimals: debt.decimals, source: "jupiter-price-v3", plan: jupiterPlanLabel(), retrievedAt: Date.now() };
     const inputRaw = rawForUsd(q.sizeUsd, collateral.usdPrice, mint.decimals);
+    if (inputRaw === 0n) {
+      return okResponse({
+        row: {
+          sizeUsd: q.sizeUsd,
+          engine: q.engine,
+          status: "failed",
+          inputRaw: "0",
+          quoteAt: Date.now(),
+          error: "size rounds below one raw token unit at the reference price",
+        },
+        referencePrices: [collateral, debtRef],
+      });
+    }
 
     try {
       const quote_ = await quote({

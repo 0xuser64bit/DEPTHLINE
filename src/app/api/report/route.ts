@@ -8,15 +8,16 @@ import { fetchTokenIdentity } from "@/lib/analysis/identity";
 import { fetchMarketQuality } from "@/lib/analysis/market-data";
 import { fetchConcentration } from "@/lib/analysis/concentration";
 import { jupiterPlanLabel } from "@/lib/env";
-import type { MarketQuality, ReferencePrice } from "@/lib/types";
+import type { ReferencePrice } from "@/lib/types";
 
 /**
  * Build + persist a report. Integrity boundary: the mint, debt mint and
  * reference prices are verified/fetched server-side (fail-closed);
  * token identity, market structure and concentration are re-assembled
- * server-side (the same cached reads the page just made), falling back
- * to client-supplied copies only if a server re-fetch throws. Raw quote
- * outputs come from the client stream; all derived numbers are recomputed.
+ * server-side (the same cached reads the page just made). If a server
+ * re-fetch throws unexpectedly, that section is absent rather than trusting a
+ * client-supplied copy. Raw quote outputs come from the client stream; all
+ * derived numbers are recomputed.
  */
 export async function POST(req: NextRequest) {
   const blocked = guard(req);
@@ -70,13 +71,14 @@ export async function POST(req: NextRequest) {
     ];
 
     // Server re-assembly (cache-warm from the page's own reads). Each input
-    // degrades independently to the client-supplied copy on failure.
+    // degrades independently to absent on an unexpected failure; unverified
+    // client copies are never elevated into a persisted report.
     const [serverToken, serverMarket, serverConcentration] = await Promise.all([
-      fetchTokenIdentity(scenario.collateralMint).catch(() => input.token),
-      fetchMarketQuality(scenario.collateralMint).catch((): MarketQuality | null => input.market),
+      fetchTokenIdentity(scenario.collateralMint).catch(() => null),
+      fetchMarketQuality(scenario.collateralMint).catch(() => null),
       fetchConcentration(scenario.collateralMint)
         .then((r) => r.concentration)
-        .catch(() => input.concentration),
+        .catch(() => null),
     ]);
 
     const report = buildReport({
