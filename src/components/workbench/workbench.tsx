@@ -451,6 +451,9 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
 
   return (
     <main id="main" className="flex flex-1 flex-col gap-7">
+      <h1 className="sr-only">
+        Collateral preflight — {identity.token?.symbol ?? identity.token?.name ?? mintInput}
+      </h1>
       {report ? <PrintHeader report={report} /> : null}
       <RememberPreflight mint={mintInput} symbol={identity.token?.symbol ?? null} name={identity.token?.name ?? null} />
       {reportNotice ? (

@@ -75,6 +75,7 @@ export default function Landing() {
         </section>
 
         {/* ---- what it is / is not --------------------------------------- */}
+        <h2 className="sr-only">What DEPTHLINE measures</h2>
         <section className="grid gap-px border border-rule bg-rule sm:grid-cols-3">
           <Thesis
             n="01"
@@ -137,7 +138,7 @@ export default function Landing() {
             DEPTHLINE is an analysis instrument — not an oracle, not a risk model, not a recommendation. Quotations
             are point-in-time observations. Capacity claims are bounded by the sizes actually tested. No composite
             score is produced: read the evidence.{" "}
-            <Link href="/method" className="text-signal hover:underline">
+            <Link href="/method" className="text-signal underline decoration-signal/40 underline-offset-2 hover:decoration-signal">
               Read the full method →
             </Link>
           </p>
