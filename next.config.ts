@@ -1,5 +1,29 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV === "development";
+
+/**
+ * Content Security Policy. The app is a read-only analysis instrument: no user
+ * HTML is ever rendered, external reads go only to our own /api routes, and
+ * token icons are the single remote resource (arbitrary https hosts). Scripts
+ * need 'unsafe-inline' because Next ships its bootstrap/flight payload as inline
+ * script; in development React also needs 'unsafe-eval'. `object-src 'none'`,
+ * `base-uri 'self'` and `frame-ancestors 'none'` close the common injection and
+ * clickjacking vectors regardless.
+ */
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' https: data:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   async headers() {
@@ -10,6 +34,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: CSP },
           {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=(), payment=()",
