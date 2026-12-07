@@ -8,7 +8,7 @@ import { isValidSolanaAddress } from "./addr";
 /** Canonical Ed25519 pubkey: base58 text that decodes to exactly 32 bytes and re-encodes identically. */
 export const SolanaAddress = z
   .string()
-  .refine((v) => isValidSolanaAddress(v), "not a 32-byte base58 Solana address");
+  .refine((v) => isValidSolanaAddress(v), "Not a 32-byte base58 Solana address.");
 
 export const EngineSchema = z.enum(["onchain-dex", "aggregated-rfq"]);
 

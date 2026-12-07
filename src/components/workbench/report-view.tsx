@@ -24,16 +24,16 @@ export function ReportView({ report, reportId }: { report: AnalysisReport; repor
       const fragment = await encodeReportFragment(report);
       if (fragment) {
         await navigator.clipboard.writeText(`${base}#${fragment}`);
-        setCopied("Self-contained link copied — it carries the report and does not expire");
+        setCopied("Link copied — the full report travels in the URL and never expires.");
       } else if (reportId) {
         await navigator.clipboard.writeText(`${base}?report=${reportId}`);
-        setCopied("Report link copied (expires with the server-side report TTL)");
+        setCopied("Link copied (expires with the server report).");
       } else {
-        setCopied("No share id for this report — use download instead");
+        setCopied("No link available — download the report instead.");
         return;
       }
     } catch {
-      setCopied("Clipboard unavailable — use the download button");
+      setCopied("Copy failed — use Download.");
     } finally {
       setTimeout(() => setCopied(null), 3000);
     }
@@ -101,7 +101,7 @@ export function ReportView({ report, reportId }: { report: AnalysisReport; repor
       <SectionHeader
         index="04"
         title="Collateral assessment"
-        subtitle="Deterministic findings assembled from the evidence above. No score, no LTV recommendation — read the evidence."
+        subtitle="Deterministic findings from the evidence above. No score. No LTV call. Read the evidence, make the decision."
         right={
           <div className="no-print flex items-center gap-1.5">
             <button onClick={copyLink} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
@@ -110,10 +110,10 @@ export function ReportView({ report, reportId }: { report: AnalysisReport; repor
             <button onClick={() => window.print()} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal">
               print
             </button>
-            <button onClick={download} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal" title="download the full report as JSON">
+            <button onClick={download} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal" title="Download full report (JSON)">
               json ↓
             </button>
-            <button onClick={downloadCsv} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal" title="download the raw quote ladder as CSV">
+            <button onClick={downloadCsv} className="label border border-rule-strong px-2 py-1 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal" title="Download quote ladder (CSV)">
               csv ↓
             </button>
           </div>
@@ -172,9 +172,8 @@ export function ReportView({ report, reportId }: { report: AnalysisReport; repor
                 <ReadingRow label="constraint applied" value={`≤ ${report.scenario.impactConstraintPct}%`} />
               </div>
               <p className="mt-3 text-[10.5px] leading-relaxed text-ink-mute">
-                Quotes are snapshots taken at the timestamps in the ladder. This assessment reflects observed market
-                structure at those moments — it cannot guarantee future liquidation outcomes, and it does not replace a
-                protocol&apos;s oracle or liquidation engine.
+                Quotes are snapshots at the ladder timestamps — observed conditions at those moments. No guarantee
+                of future liquidation, and no substitute for your oracle or liquidation engine.
               </p>
             </div>
           </div>
@@ -240,8 +239,7 @@ export function PrintHeader({ report }: { report: AnalysisReport }) {
         <span>quotes · {report.capacity.rows.filter((r) => r.status === "quoted").length}/{report.capacity.rows.length} landed</span>
       </div>
       <p className="mt-2 text-[9.5px] leading-relaxed">
-        Point-in-time observations. Capacity claims are bounded by tested sizes. Not an oracle, not a risk model, not a
-        recommendation.
+        Point-in-time quotes. Capacity bounded by sizes tested. Not an oracle, risk model, or recommendation.
       </p>
     </div>
   );
@@ -250,17 +248,17 @@ export function PrintHeader({ report }: { report: AnalysisReport }) {
 function verdictText(r: AnalysisReport): string {
   switch (r.verdict) {
     case "capacity_sufficient":
-      return `A sale of the full exposure was quoted within the constraint. Capacity is at least the exposure under current conditions.`;
+      return `The full ${formatUsd(r.scenario.exposureUsd, 0)} exposure quoted within your constraint. Observed capacity covers it under current conditions.`;
     case "capacity_partial":
-      return `Only part of the exposure could be sold within the constraint at tested sizes. The remainder would need staged execution or tighter parameters.`;
+      return `Only part of the exposure sells within your constraint at tested sizes. The rest needs staged execution or tighter parameters.`;
     case "capacity_insufficient":
-      return `No tested size met the constraint. Under the configured assumptions, liquidation of this exposure is not executable at acceptable cost today.`;
+      return `No tested size met your constraint. At these settings, this exposure can’t be liquidated at acceptable cost today.`;
     case "capacity_unknown":
-      return `Every tested size passed, so capacity is at least the largest tested size — but the true maximum was not probed and is unknown.`;
+      return `Every tested size passed. Capacity is at least the largest tested size — the true maximum wasn’t probed.`;
     case "no_executable_route":
-      return `Jupiter returned no executable route at any tested size. There is no observed liquidation path to the debt asset.`;
+      return `Jupiter found no executable route to the debt asset at any tested size. No liquidation path is currently observed.`;
     case "insufficient_data":
-      return `Quote attempts failed upstream — no capacity conclusion is possible from this run. Re-run when the engine is responsive.`;
+      return `Quote attempts failed upstream, so this run can’t size capacity. Re-run when the quote engine responds.`;
   }
 }
 

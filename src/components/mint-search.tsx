@@ -18,7 +18,7 @@ export function MintSearch({ compact = false }: { compact?: boolean }) {
   const submit = (mint: string) => {
     const v = mint.trim();
     if (!isValidSolanaAddress(v)) {
-      setError("not a valid Solana address — paste a base58 mint (32–44 chars)");
+      setError("Enter a valid Solana mint — base58, 32–44 characters.");
       return;
     }
     router.push(`/analyze/${v}`);
@@ -37,7 +37,7 @@ export function MintSearch({ compact = false }: { compact?: boolean }) {
           aria-label="Token mint address"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          placeholder="Paste a Solana token mint — JUPyiwr…DvCN"
+          placeholder="Paste a Solana mint — e.g. JUPyiwr…DvCN"
           value={value}
           onChange={(e) => {
             setValue(e.target.value);

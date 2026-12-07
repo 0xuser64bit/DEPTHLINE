@@ -16,7 +16,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
 
   const { address } = await ctx.params;
   const parsed = SolanaAddress.safeParse(address);
-  if (!parsed.success) return errorResponse("invalid_address", "not a valid Solana address", 400);
+  if (!parsed.success) return errorResponse("invalid_address", "Not a valid Solana address.", 400);
   const q = Query.safeParse(Object.fromEntries(req.nextUrl.searchParams));
   const wantOhlcv = q.success && q.data.ohlcv === "1";
   const wantHolders = q.success && q.data.holders === "1";
@@ -33,10 +33,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
       concentration: cgConcentration,
       concentrationNote:
         wantHolders && !cgConcentration
-          ? "CoinGecko top_holders unavailable here (requires an Analyst key) — onchain fallback runs separately"
+          ? "CoinGecko holder data needs an Analyst key — onchain fallback runs separately."
           : null,
     });
   } catch (err) {
-    return errorResponse("upstream_unavailable", "market data unavailable", 502, String(err instanceof Error ? err.message : err));
+    return errorResponse("upstream_unavailable", "Market data unavailable.", 502, String(err instanceof Error ? err.message : err));
   }
 }

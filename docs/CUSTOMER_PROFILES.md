@@ -19,9 +19,9 @@ Save permissionless pool creators.
   liquidity in a single session."
 - Save's pool creators must *personally* ensure a liquidator exists for their token.
 
-**What they need:** for a specific candidate token — executable sell capacity at the
-sizes their exposure implies, under a stated impact constraint, with authority and
-concentration red flags surfaced. Output they can paste into a proposal/multisig memo.
+**What they need:** for one candidate token — executable sell capacity at the sizes
+their exposure implies, under a stated impact constraint, with authority and
+concentration flags surfaced. In an artifact they can paste into a proposal.
 
 **Buyer map:** curator is both user and buyer (self-funded or via the market's
 origination-fee revenue). Time-to-value expectation: minutes, not an engagement.
@@ -34,9 +34,9 @@ Securitize/ACRED, Backed/xStocks, Remora). Venues' issuer flows (e.g. Loopscale
 "reach out", Allez whitelabel) start with a conversation — meaning the issuer arrives
 without numbers.
 
-**What they need:** a self-produced, evidence-backed report proving their token can
-support liquidation at the venue's required sizes (e.g. Allez's ≥$500K @ <2% bar), to
-shortcut the BD/curator conversation and justify parameter asks.
+**What they need:** a self-produced, evidence-backed report proving their token
+supports liquidation at venue-required sizes (e.g. Allez's ≥$500K @ <2% bar) — to
+shorten the BD/curator conversation and justify parameter asks.
 
 **Why they buy:** listing is direct revenue; a credible capacity report accelerates it.
 
@@ -61,5 +61,5 @@ shortcut the BD/curator conversation and justify parameter asks.
 1. Per-report for issuers (one-shot value) → 2. subscription/API for curators
 (screening many tokens) → 3. embedded capacity data for venues/liquidators.
 Price anchoring: the service it replaces (Allez whitelabel assessment) starts at
-contact-sales scale; the data it needs (Analyst API) costs $129/mo — implying a
- viable margin at $50–200/mo tooling price points. No revenue is claimed today.
+contact-sales scale; its data input (Analyst API) costs $129/mo — implying viable
+margin at $50–200/mo tooling price points. No revenue is claimed today.

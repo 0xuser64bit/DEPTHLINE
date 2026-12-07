@@ -26,13 +26,12 @@ from the same reference source, never assumed $1 (measured ≈ $0.99945).
 | WIF | −0.13% | 0.41% | 1.23% | 2.78% | Mid: cost scales with size |
 | swarms | −0.27% | 1.56% | 4.37% | 9.67% | Long-tail: $50K sale loses ~10% — likely above a typical liquidation bonus ⇒ capacity-bound |
 
-Negative shortfalls at small sizes = aggregator routed through pools pricing slightly
-better than the reference price. Reports must present shortfall as signed, and
-reference-time matters (see CALCULATIONS.md).
+Negative shortfalls at small sizes mean the aggregator beat the reference price.
+Reports present shortfall as signed — and reference time matters (CALCULATIONS.md).
 
-Route counts: 3–6 legs on the aggregated engine; route count *and* composition change
-with size (Raydium CLMM ↔ Whirlpool ↔ BisonFi ↔ Deriverse…). Route heterogeneity is
-itself evidence of fragmentation — surfaced in reports.
+Route counts: 3–6 legs on the aggregated engine, with count *and* composition
+changing by size (Raydium CLMM ↔ Whirlpool ↔ BisonFi ↔ Deriverse…). That heterogeneity
+is fragmentation evidence — surfaced in reports.
 
 ## 3. What was verified live, per leg
 
@@ -66,8 +65,7 @@ itself evidence of fragmentation — surfaced in reports.
 
 ## 5. Conclusion
 
-Every step of the acceptance-criteria workflow (§12 of the brief) is implementable
-today on free access, with the CoinGecko Analyst hackathon key enriching holders +
-token OHLCV. No step requires a fabricated dataset. The one true blocker (holder
-concentration without Analyst/Helius) has a documented free fallback and honest
-degradation. **Stage 1 sign-off granted.**
+Every acceptance-workflow step (§12 of the brief) runs today on free access, with the
+CoinGecko Analyst hackathon key enriching holders + token OHLCV. No step needs a
+fabricated dataset. The one real blocker — holder concentration without Analyst/Helius
+— has a documented free fallback and honest degradation. **Stage 1 sign-off granted.**

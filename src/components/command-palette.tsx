@@ -152,15 +152,15 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
                 go(items[active].mint);
               }
             }}
-            placeholder="Paste a mint, or search a recent asset…"
+            placeholder="Paste a mint to run a preflight…"
             className="num h-12 flex-1 bg-transparent text-[14px] text-ink placeholder:text-ink-faint"
-            aria-label="Search mints and commands"
+            aria-label="Search mints and recent preflights"
           />
           <kbd className="label border border-rule-strong px-1.5 py-0.5 text-[9px] text-ink-faint">esc</kbd>
         </div>
         <ul className="max-h-80 overflow-y-auto py-1">
           {items.length === 0 ? (
-            <li className="px-4 py-6 text-center text-[12px] text-ink-mute">No matches.</li>
+            <li className="px-4 py-6 text-center text-[12px] text-ink-mute">No matches — paste a full mint address to run it.</li>
           ) : (
             items.map((it, i) => (
               <li key={it.key}>
@@ -183,7 +183,7 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
           )}
         </ul>
         <div className="flex items-center justify-between border-t border-rule px-4 py-2">
-          <span className="label">↑↓ navigate · ↵ run</span>
+          <span className="label">↑↓ navigate · ↵ run preflight</span>
           <span className="label">⌘K to toggle</span>
         </div>
       </div>

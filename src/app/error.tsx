@@ -24,7 +24,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       <main className="flex flex-1 flex-col items-start justify-center py-24">
         <div className="w-full max-w-md">
           <ErrorNote
-            title="Something failed while rendering this view"
+            title="This view failed to load"
             detail={error.digest ? `reference: ${error.digest}` : error.message}
           />
         </div>

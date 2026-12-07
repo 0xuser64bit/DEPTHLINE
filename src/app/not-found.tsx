@@ -9,10 +9,9 @@ export default function NotFound() {
       </header>
       <main className="flex flex-1 flex-col items-start justify-center py-24">
         <span className="label text-signal">404</span>
-        <h1 className="mt-3 text-[28px] font-medium tracking-tight text-ink">No such sounding.</h1>
+        <h1 className="mt-3 text-[28px] font-medium tracking-tight text-ink">Nothing at this depth.</h1>
         <p className="mt-3 max-w-md text-[13px] leading-relaxed text-ink-dim">
-          The page you asked for does not exist. If you were looking for an asset, paste its mint on the front page
-          and run a preflight.
+          That page doesn’t exist. Paste a mint on the home page to run a collateral preflight.
         </p>
         <Link
           href="/"

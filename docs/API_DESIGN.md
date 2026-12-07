@@ -47,8 +47,8 @@ Order of preference: CoinGecko top_holders (Analyst) → onchain
 
 ## POST /api/quote
 
-One quote — a standalone/programmatic endpoint for a single-point quote at an
-arbitrary size (the UI itself drives `/api/ladder` for the full ladder).
+One quote — a standalone, programmatic single-point quote at any size. (The UI drives
+`/api/ladder` for the full ladder.)
 
 ```json
 { "collateralMint": "…", "debtMint": "…", "sizeUsd": 25000,
@@ -84,13 +84,11 @@ findings and the verdict are computed by `/api/report`, not here.
 
 ## POST /api/report  ·  GET /api/report?id={id}
 
-`POST` builds and persists a report server-side (mint / debt decimals and
-reference prices are re-verified server-side; token/market/concentration are
-re-assembled from the same cached reads and are reported absent—not replaced with
-client copies—if a server re-fetch throws unexpectedly). `GET` fetches a completed
-in-memory report
-(TTL 1h, `REPORT_TTL_MS`) for share links. 404 after expiry — the UI then offers
-re-run via the URL-encoded scenario.
+`POST` builds and persists a report server-side: mint/debt decimals and reference
+prices are re-verified; token/market/concentration are re-assembled from the same
+cached reads — and reported absent (never replaced with client copies) if a re-fetch
+throws. `GET` fetches the in-memory report (TTL 1h, `REPORT_TTL_MS`) for share links;
+404 after expiry, when the UI offers a re-run from the URL-encoded scenario.
 
 ## Rate limiting (this server's own, inbound)
 

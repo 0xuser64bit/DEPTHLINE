@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ mint: str
   const { mint } = await params;
   const short = isValidSolanaAddress(mint) ? `${mint.slice(0, 4)}…${mint.slice(-4)}` : "asset";
   const title = `Preflight · ${short} — DEPTHLINE`;
-  const description = `Executable liquidation capacity for ${short}: a live-quoted depth profile, bounded by the sizes actually tested.`;
+  const description = `Live liquidation capacity for ${short} — executable quotes at your size, bounded by what's actually tested.`;
   return {
     title,
     description,

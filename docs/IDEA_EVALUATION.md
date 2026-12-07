@@ -54,7 +54,7 @@ Date: 2026-12-05 · Decision: **BUILD DEPTHLINE** with the scope defined in PRD.
 
 ## 5. Product framing (final)
 
-**DEPTHLINE is a collateral preflight engine**: it turns a token + exposure + impact
-constraint into an evidence-backed answer on liquidation feasibility, with provenance
-for every number, and a shareable report as the artifact. Target: Solana lending
-curators and issuers; track: Trading & Financial Markets.
+**DEPTHLINE is a collateral preflight engine.** Token + exposure + impact constraint
+in; evidence-backed liquidation-feasibility answer out — provenance on every number,
+shareable report as the artifact. Target: Solana lending curators and issuers.
+Track: Trading & Financial Markets.

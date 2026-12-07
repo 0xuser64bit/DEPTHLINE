@@ -1,6 +1,6 @@
 # ARCHITECTURE — DEPTHLINE
 
-## 1. Stack (chosen for zero-cost deploy + correctness-first scope)
+## 1. Stack — zero-cost deploy, correctness first
 
 | Layer | Choice | Rationale |
 |---|---|---|
@@ -14,7 +14,7 @@
 | Deploy | Cloudflare Workers via `@opennextjs/cloudflare` | Free tier (100k req/day), keys as Worker secrets |
 | State | React state + URL params | No DB; stateless analysis; shareable via URL |
 
-Dependencies are minimized deliberately: `next`, `react`, `react-dom`, `tailwindcss`,
+Deliberately minimal dependencies: `next`, `react`, `react-dom`, `tailwindcss`,
 `zod`, `@scure/base`, `vitest` (+ `@opennextjs/cloudflare`, `wrangler` for deploy).
 
 ## 2. Topology
@@ -46,10 +46,10 @@ src/lib/rate.ts  (per-provider token-bucket limiter and inbound ladder slots)
 ## 3. Provider adapter contract
 
 Adapters expose typed domain operations and normalize upstream shapes into internal
-types (DATA_MODEL.md) before calculations see them. Provenance—source, endpoint,
-retrieval time, and plan tier where applicable—is embedded in the returned domain
-objects or is reproducible from them. Zod parses provider responses; a failed parse
-is a provider failure rather than silent coercion.
+types (DATA_MODEL.md) before any calculation sees them. Provenance — source, endpoint,
+retrieval time, plan tier — is embedded in (or reproducible from) the returned objects.
+Zod parses every provider response; a failed parse is a provider failure, never a
+silent coercion.
 
 Engines: Jupiter exposes one `quote(params)` operation. `engine: "onchain-dex"`
 dispatches to `/swap/v2/build` (Metis DEX routing), while
@@ -93,15 +93,15 @@ entry remains valid. Exports provide self-contained JSON, a printable assessment
 and the raw ladder as CSV. The preferred share link places the complete report in a
 compressed URL fragment that is never sent to the server; the ID route is a fallback.
 
-## 7. Why not a database
+## 7. Why no database
 
-No user accounts in v1; reports are ephemeral; the brief prefers stateless. In-memory
-report store with TTL covers share-links during a session. Post-hackathon: D1/KV or
-Supabase when accounts exist.
+No accounts in v1; reports are ephemeral; stateless by design. The in-memory,
+TTL'd store covers share links within a session. Post-hackathon: D1/KV or Supabase
+when accounts exist.
 
 ## 8. Error philosophy
 
-Every failure surfaces as a typed, human-readable state (see CALCULATIONS.md §8).
-No fake success: if the ladder partially completes, the report says
-which sizes are observed vs failed; if a provider is down, sections degrade with
-explicit "unavailable" reasons — the report is still valuable and still honest.
+Every failure surfaces as a typed, human-readable state (CALCULATIONS.md §8). No fake
+success: a partial ladder says which sizes landed and which failed; a down provider
+degrades its section with an explicit "unavailable" reason. The report stays useful —
+and stays honest.

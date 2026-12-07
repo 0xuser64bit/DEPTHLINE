@@ -2,8 +2,8 @@
 
 ## Execution record — commits 2 → 13 (each verified before the next)
 
-Historical build record for v1; the shipped implementation is described by
-ARCHITECTURE.md, API_DESIGN.md, and CALCULATIONS.md.
+Build record for v1. The shipped implementation is described by ARCHITECTURE.md,
+API_DESIGN.md, and CALCULATIONS.md.
 
 | # | Commit | Contents | Gate |
 |---|---|---|---|
@@ -22,9 +22,9 @@ ARCHITECTURE.md, API_DESIGN.md, and CALCULATIONS.md.
 
 ## Definition of done per stage
 
-- Type-check + build clean; new code has tests where logic is non-trivial.
-- Every feature honestly handles its failure modes (CALCULATIONS §8).
-- Documentation updated in the same commit as behavior it describes.
+- Type-check + build clean; tests for any non-trivial logic.
+- Every feature handles its failure modes honestly (CALCULATIONS §8).
+- Docs updated in the same commit as the behavior they describe.
 
 ## Explicit de-scoping decisions recorded
 

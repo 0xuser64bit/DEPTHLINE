@@ -18,11 +18,11 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return errorResponse("invalid_body", "request body must be JSON", 400);
+    return errorResponse("invalid_body", "Request body must be valid JSON.", 400);
   }
   const parsed = QuoteRequestSchema.safeParse(body);
   if (!parsed.success) {
-    return errorResponse("invalid_input", "invalid quote request", 400, parsed.error.issues);
+    return errorResponse("invalid_input", "Invalid quote request.", 400, parsed.error.issues);
   }
   const q = parsed.data;
 
@@ -35,12 +35,12 @@ export async function POST(req: NextRequest) {
       verifyMint(q.debtMint),
       referencePrices([q.collateralMint, q.debtMint]),
     ]);
-    if (!mint) return errorResponse("not_found", "collateral mint not found onchain", 404);
-    if (!debt) return errorResponse("not_found", "debt mint not found onchain", 404);
+    if (!mint) return errorResponse("not_found", "Collateral mint doesn’t exist onchain.", 404);
+    if (!debt) return errorResponse("not_found", "Debt mint doesn’t exist onchain.", 404);
     const cPrice = priceMap[q.collateralMint];
     const dPrice = priceMap[q.debtMint];
     if (!cPrice || !dPrice) {
-      return errorResponse("no_reference_price", "reference price unavailable for one or both assets", 502);
+      return errorResponse("no_reference_price", "No reference price for one or both assets.", 502);
     }
 
     const collateral: ReferencePrice = { mint: q.collateralMint, usdPrice: cPrice.usdPrice, decimals: mint.decimals, source: "jupiter-price-v3", plan: jupiterPlanLabel(), retrievedAt: cPrice.retrievedAt ?? Date.now() };
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
           status: "failed",
           inputRaw: "0",
           quoteAt: Date.now(),
-          error: "size rounds below one raw token unit at the reference price",
+          error: "Size rounds below one raw token unit at the reference price",
         },
         referencePrices: [collateral, debtRef],
       });
@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
             status: "no_route",
             inputRaw: inputRaw.toString(),
             quoteAt: Date.now(),
-            error: "no executable route",
+            error: "No executable route",
           },
           referencePrices: [collateral, debtRef],
         });
@@ -111,6 +111,6 @@ export async function POST(req: NextRequest) {
       });
     }
   } catch (err) {
-    return errorResponse("upstream_unavailable", "quote pipeline failed", 502, String(err instanceof Error ? err.message : err));
+    return errorResponse("upstream_unavailable", "Quote pipeline failed.", 502, String(err instanceof Error ? err.message : err));
   }
 }

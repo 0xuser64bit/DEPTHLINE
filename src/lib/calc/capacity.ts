@@ -40,17 +40,17 @@ export function buildCapacity(
     const largestPasses = ordered.some((r) => r.sizeUsd === largestSize && passes(r));
     const allPass = ordered.every(passes);
     if (largestPasses && allPass) {
-      boundNote = `all tested sizes up to ${fmt(largestSize)} passed the ${impactConstraintPct}% constraint — capacity is at least this large; the true maximum was not tested and is unknown`;
+      boundNote = `every tested size up to ${fmt(largestSize)} passed within ${impactConstraintPct}% — capacity is at least ${fmt(largestSize)}; the true maximum is untested and unknown`;
     } else if (largestPasses) {
-      boundNote = `the largest tested size ${fmt(largestSize)} passed the ${impactConstraintPct}% constraint, but some smaller sizes did not — routing is non-monotonic at these sizes; capacity is at least ${fmt(largestSize)} and the true maximum was not tested and is unknown`;
+      boundNote = `largest tested size ${fmt(largestSize)} passed within ${impactConstraintPct}%, but smaller sizes didn’t — routing is non-monotonic here. Capacity is at least ${fmt(largestSize)}; the true maximum is untested and unknown`;
     }
   }
   if (maxObservedPassingUsd !== null && cliffIndex !== null && !boundNote) {
     const cliffSize = ordered[cliffIndex].sizeUsd;
     boundNote =
       cliffSize > maxObservedPassingUsd
-        ? `largest passing size ${fmt(maxObservedPassingUsd)}; sizes beyond ${fmt(maxObservedPassingUsd)} first violated the ${impactConstraintPct}% constraint at ${fmt(cliffSize)}`
-        : `smaller size ${fmt(cliffSize)} violated the ${impactConstraintPct}% constraint while ${fmt(maxObservedPassingUsd)} passed — routing is non-monotonic at these sizes`;
+        ? `largest passing size ${fmt(maxObservedPassingUsd)}; first breach at ${fmt(cliffSize)} under the ${impactConstraintPct}% constraint`
+        : `breach at ${fmt(cliffSize)} while ${fmt(maxObservedPassingUsd)} passed — routing is non-monotonic at these sizes`;
   }
 
   return {

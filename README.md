@@ -1,21 +1,20 @@
 # DEPTHLINE
 
 **Collateral preflight for Solana lending markets.**
-Before a token becomes collateral — can it actually be liquidated, at the size your exposure implies?
+Can this token actually be liquidated — at the size your exposure implies, at a cost you can accept?
 
-DEPTHLINE is an evidence-backed collateral admission instrument. It verifies a mint onchain,
-maps its liquidity, sizes a liquidation scenario to your exposure, and prices each rung of the
-sale with **live executable quotations** — reporting the largest sale that fits the execution-cost
-constraint you accept, the cliff where the market breaks down, and everything that could not be
-measured.
+Paste a mint. DEPTHLINE verifies it onchain, maps its liquidity, and quotes a liquidation ladder
+with **live executable prices**. You get the largest sale that fits your execution-cost limit, the
+cliff where the market breaks, what stays uncovered — and everything that couldn't be measured,
+labelled as such.
 
 Not a token scanner. Not a risk score. A decision instrument.
 
 ---
 
-## Why this exists
+## Why it exists
 
-Solana lending venues already hard-code the question:
+Solana lending venues already hard-code this question:
 
 - **Kamino's pre-launch checklist**: *"Price impact has been measured at the expected liquidation
   size"*, *"Token authorities have been checked"* — docs.kamino.com/curators/markets
@@ -24,55 +23,52 @@ Solana lending venues already hard-code the question:
 - **Allez Labs** (Kamino's risk partner) requires ≥$500K liquidity at <2% impact before listing
 - **Save permissionless pools**: the pool creator must personally ensure a liquidator exists
 
-Until now, the analysis behind these requirements was available only as paid consulting
-(Gauntlet $2M/yr, Chaos $3M/yr, LlamaRisk $1M+/yr) or through Kamino's own KRAF dashboard —
-which covers **already-listed assets only**, in fixed size buckets.
+Until now, that analysis meant paid consulting (Gauntlet $2M/yr, Chaos $3M/yr, LlamaRisk $1M+/yr)
+or Kamino's KRAF dashboard — which covers **already-listed assets only**, in fixed size buckets.
 
-DEPTHLINE makes the measurement self-serve, pre-listing, cross-venue, and free to run.
+DEPTHLINE makes the measurement self-serve, pre-listing, cross-venue — and free to run.
 
 ---
 
 ## What it measures
 
-| Module | Content | Sources |
+| Module | What you get | Sources |
 |---|---|---|
-| **Asset verification** | mint existence, program (SPL/Token-2022), decimals, supply, mint & freeze authorities | Solana JSON-RPC (Helius / public) |
-| **Market structure** | deduped pools per DEX, reserve liquidity, volumes, Parkinson realized volatility | CoinGecko Onchain (or keyless GeckoTerminal mirror) |
-| **Holder concentration** | top accounts w/ share of verified supply, entity labels, account-level limitations | CoinGecko Analyst or onchain RPC |
-| **Executable capacity** | live quotes at each ladder size — total execution cost vs sourced reference prices, route composition, worst-case output, failed/routeless runs shown | Jupiter Swap API v2 |
-| **Assessment** | deterministic findings + verdict, uncovered exposure, data completeness ledger | derived, provenance-tagged |
+| **Asset verification** | Mint existence, program (SPL/Token-2022), decimals, supply, mint & freeze authorities | Solana JSON-RPC (Helius / public) |
+| **Market structure** | Deduped pools per DEX, reserve liquidity, volumes, Parkinson realized volatility | CoinGecko Onchain (or keyless GeckoTerminal mirror) |
+| **Holder concentration** | Top accounts vs verified supply, entity labels, account-level limits stated plainly | CoinGecko Analyst or onchain RPC |
+| **Executable capacity** | Live quotes at each ladder size — total execution cost vs sourced reference prices, route composition, worst-case output, failed/routeless runs shown | Jupiter Swap API v2 |
+| **Assessment** | Deterministic findings + verdict, uncovered exposure, data-completeness ledger | Derived, provenance-tagged |
 
-### The two quote lanes (labeled separately, never blended)
+### Two quote lanes — labelled separately, never blended
 
 - **Onchain DEX lane** — Jupiter `/swap/v2/build` (Metis routing): multi-AMM pool routes only.
-  This is "what DEX liquidity can actually execute."
+  This is what DEX liquidity can actually execute.
 - **Aggregated lane** — Jupiter `/swap/v2/order`: best price across engines, **may include RFQ
   market makers** (e.g. `router: "jupiterz"`). RFQ is market-maker inventory, not pool liquidity —
-  the `router` field is surfaced so you always know which you are looking at.
+  the `router` field is surfaced so you always know which you're looking at.
 
-### Honest bounds
+### Boundaries, stated plainly
 
 - Quotes are **point-in-time snapshots**; every row carries its timestamp.
-- Capacity claims are **bounded by tested sizes**: if the largest tested size passes, the report
-  says "capacity is at least this large; the true maximum was not tested and is unknown."
+- Capacity is **bounded by tested sizes**: if the largest tested size passes, the report says
+  "capacity is at least this large; the true maximum was not tested and is unknown."
 - Stablecoins are **never assumed to be $1** — USDC is priced from the same source as everything
-  else and its peg deviation is displayed.
-- Reserve liquidity (pool TVL) and executable liquidity (quotes) are different numbers and are
-  always presented as such.
+  else, and its peg deviation is displayed.
+- Reserve liquidity (pool TVL) and executable liquidity (quotes) are different numbers, always
+  presented as such.
 - Holder concentration is account-level: multiple accounts can be one entity. It is a floor, not
   an accusation.
 
 ---
 
-## Interface
+## The interface
 
-The UI is a **precision survey instrument**, not a dashboard. Its organising
-metaphor is the product's own name: the *depth profile* — a liquidity shelf that
-holds within your cost constraint and a cliff where liquidation stops being
-economic. Ruled hairlines frame every reading; one signal colour carries the
-measurement lane; every number rides with a provenance mark; monospace is the
-instrument's hand. It is dark-native, square, and quiet, because it is read in
-dark rooms by people with capital at risk.
+A **precision survey instrument**, not a dashboard. The organising metaphor is the product's own
+name: the *depth profile* — a liquidity shelf that holds within your cost limit, and a cliff where
+liquidation stops being economic. Ruled hairlines frame every reading; one signal colour carries the
+measurement lane; every number rides with a provenance mark; monospace is the instrument's hand.
+Dark-native, square, and quiet — read in dark rooms by people with capital at risk.
 
 | Surface | Route |
 |---|---|
@@ -81,9 +77,9 @@ dark rooms by people with capital at risk.
 | Method — every formula, unit, and failure rule | `/method` |
 | Command palette — ⌘K / Ctrl-K, paste-to-run | landing + workbench |
 
-Report share links are **self-contained**: the whole report is compressed into
-the URL fragment and never sent to the server, so a link outlives the in-memory
-store. Print the assessment for a governance memo; export the raw ladder as CSV.
+Report share links are **self-contained**: the whole report is compressed into the URL fragment and
+never sent to the server, so a link outlives the in-memory store. Print the assessment for a
+governance memo; export the raw ladder as CSV.
 
 ## Quick start
 
@@ -94,18 +90,18 @@ pnpm test         # calculation + adapter suites
 pnpm check        # lint + tests + build
 ```
 
-The app runs with **zero API keys** (keyless fallbacks, slower rate limits, fewer features).
-For the full experience create free keys:
+Runs with **zero API keys** — keyless fallbacks, slower rate limits, fewer features. For the full
+instrument, add free keys:
 
 ```bash
 cp .env.example .env.local
 ```
 
-| Key | Where | Effect |
+| Key | Where | What it unlocks |
 |---|---|---|
-| `COINGECKO_API_KEY` | [coingecko.com/en/api](https://www.coingecko.com/en/api) — hackathon Analyst access via the official form | holders w/ entity labels, deeper OHLCV history, higher quotas |
+| `COINGECKO_API_KEY` | [coingecko.com/en/api](https://www.coingecko.com/en/api) — hackathon Analyst access via the official form | Holders with entity labels, deeper OHLCV history, higher quotas |
 | `JUPITER_API_KEY` | [developers.jup.ag](https://developers.jup.ag) (free) | 2× quote rate (1 rps vs 0.5) — the ladder runs ~2× faster |
-| `HELIUS_API_KEY` | [dashboard.helius.dev](https://dashboard.helius.dev) (free, 1M credits) | reliable holder snapshots + mint verification |
+| `HELIUS_API_KEY` | [dashboard.helius.dev](https://dashboard.helius.dev) (free, 1M credits) | Reliable holder snapshots + mint verification |
 
 ## End-to-end acceptance
 
@@ -126,19 +122,19 @@ pnpm preview:cf                    # local workerd preview
 
 | Doc | Contents |
 |---|---|
-| [docs/PRD.md](docs/PRD.md) | product definition, workflow, non-goals |
-| [docs/PRODUCT_RESEARCH.md](docs/PRODUCT_RESEARCH.md) | why the problem is real (operator docs, quoted) |
-| [docs/COMPETITIVE_ANALYSIS.md](docs/COMPETITIVE_ANALYSIS.md) | who pays today, what exists, the gap |
-| [docs/CUSTOMER_PROFILES.md](docs/CUSTOMER_PROFILES.md) | curators, issuers, buyer map |
-| [docs/IDEA_EVALUATION.md](docs/IDEA_EVALUATION.md) | alternatives scored, build verdict, risks |
-| [docs/API_CAPABILITY_MATRIX.md](docs/API_CAPABILITY_MATRIX.md) | verified endpoints, plans, freshness |
-| [docs/DATA_FEASIBILITY.md](docs/DATA_FEASIBILITY.md) | the Stage-1 PoC + raw results |
-| [docs/CALCULATIONS.md](docs/CALCULATIONS.md) | every formula, unit, and failure rule |
-| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | typed shapes + invariants |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | stack, adapters, streaming, caching |
-| [docs/API_DESIGN.md](docs/API_DESIGN.md) | route surface + rate-limit policy |
-| [docs/SECURITY.md](docs/SECURITY.md) | keys, read-only posture, claim hygiene |
-| [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) | execution order + de-scoping decisions |
+| [docs/PRD.md](docs/PRD.md) | Product definition, workflow, non-goals |
+| [docs/PRODUCT_RESEARCH.md](docs/PRODUCT_RESEARCH.md) | The problem, in the operators' own words |
+| [docs/COMPETITIVE_ANALYSIS.md](docs/COMPETITIVE_ANALYSIS.md) | Who pays today, what exists, the gap |
+| [docs/CUSTOMER_PROFILES.md](docs/CUSTOMER_PROFILES.md) | Curators, issuers, buyer map |
+| [docs/IDEA_EVALUATION.md](docs/IDEA_EVALUATION.md) | Alternatives scored, build verdict, risks |
+| [docs/API_CAPABILITY_MATRIX.md](docs/API_CAPABILITY_MATRIX.md) | Verified endpoints, plans, freshness |
+| [docs/DATA_FEASIBILITY.md](docs/DATA_FEASIBILITY.md) | Stage-1 PoC + raw results |
+| [docs/CALCULATIONS.md](docs/CALCULATIONS.md) | Every formula, unit, and failure rule |
+| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Typed shapes + invariants |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack, adapters, streaming, caching |
+| [docs/API_DESIGN.md](docs/API_DESIGN.md) | Route surface + rate-limit policy |
+| [docs/SECURITY.md](docs/SECURITY.md) | Keys, read-only posture, claim hygiene |
+| [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) | Execution order + de-scoping decisions |
 
 ## Attribution & terms
 
@@ -146,7 +142,7 @@ Market data: [CoinGecko](https://www.coingecko.com) (Onchain/GeckoTerminal cover
 Quotes & reference prices: [Jupiter](https://jup.ag). Onchain facts: Solana RPC (Helius/public).
 Attribution is rendered per datum in the UI and reports, as the CoinGecko free-tier terms require.
 
-This is analysis infrastructure, not financial advice. Read-only: no wallets, no transactions,
+Analysis infrastructure, not financial advice. Read-only: no wallets, no transactions,
 no onchain writes of any kind.
 
 ## Known limitations (v1)

@@ -82,8 +82,8 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
     findings.push({
       id: "capacity.no-route",
       severity: "flag",
-      title: "No executable route observed",
-      body: "Jupiter returned no viable onchain route from the collateral to the debt asset at any tested size. If this token were accepted as collateral today, liquidation would have no observed execution path.",
+      title: "No executable route",
+      body: "Jupiter returned no viable route to the debt asset at any tested size. Listed today, this token would have no observed path to liquidation.",
       evidence: [
         { label: "tested sizes", provenance: { kind: "user" }, value: capacity.rows.map((r) => formatUsd(r.sizeUsd)).join(", ") },
         { label: "routes requested", provenance: { kind: "jupiter", endpoint: "/swap/v2/build", plan: jupPlan(i), retrievedAt: Date.now() } },
@@ -97,16 +97,16 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       severity: maxPass !== null && maxPass >= scenario.exposureUsd ? "info" : maxPass ? "caution" : "flag",
       title:
         maxPass === null
-          ? "No tested size met the constraint"
+          ? "No tested size cleared your constraint"
           : maxPass >= scenario.exposureUsd
-            ? `Observed capacity covers the ${formatUsd(scenario.exposureUsd)} exposure`
-            : `Observed capacity ${formatUsd(maxPass)} of ${formatUsd(scenario.exposureUsd)} required`,
+            ? `Capacity covers your ${formatUsd(scenario.exposureUsd)} exposure`
+            : `${formatUsd(maxPass)} saleable of ${formatUsd(scenario.exposureUsd)} required`,
       body:
         maxPass === null
-          ? `Every quoted size exceeded the ${scenario.impactConstraintPct}% execution-cost constraint.`
-          : `Largest tested sale within the ${scenario.impactConstraintPct}% constraint: ${formatUsd(maxPass)}.${
+          ? `Every quote breached the ${scenario.impactConstraintPct}% execution-cost constraint.`
+          : `Largest tested sale inside the ${scenario.impactConstraintPct}% constraint: ${formatUsd(maxPass)}.${
               capacity.boundNote ? ` ${capacity.boundNote}.` : ""
-            } Quotes are point-in-time observations, not guarantees.`,
+            } Point-in-time quotes — not a guarantee.`,
       evidence: [
         { label: "exposure (required sale)", provenance: { kind: "user" }, value: formatUsd(scenario.exposureUsd) },
         { label: "constraint", provenance: { kind: "user" }, value: `≤ ${scenario.impactConstraintPct}% total execution cost` },
@@ -115,7 +115,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
           provenance: i.prices[0]
             ? { kind: "jupiter", endpoint: "/price/v3", plan: jupPlan(i), retrievedAt: i.prices[0].retrievedAt }
             : { kind: "unavailable", reason: "no reference price" },
-          value: shortfallAt(scenario.exposureUsd) ? `shortfall ${formatPct(shortfallAt(scenario.exposureUsd)!.shortfallPct)}` : undefined,
+          value: shortfallAt(scenario.exposureUsd) ? `cost ${formatPct(shortfallAt(scenario.exposureUsd)!.shortfallPct)}` : undefined,
         },
       ],
     });
@@ -123,8 +123,8 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       findings.push({
         id: "capacity.cliff-failed",
         severity: "caution",
-        title: `Quote failed at ${formatUsd(cliff.sizeUsd)}`,
-        body: `The first size beyond the observed passing range could not be quoted (${cliff.error ?? "upstream failure"}). Capacity beyond ${formatUsd(maxPass ?? 0)} is unknown.`,
+        title: `No quote at ${formatUsd(cliff.sizeUsd)}`,
+        body: `The first size beyond the passing range couldn’t be quoted (${cliff.error ?? "upstream failure"}). Capacity above ${formatUsd(maxPass ?? 0)} is unknown.`,
         evidence: [{ label: "quote attempt", provenance: { kind: "jupiter", endpoint: "/swap/v2/build", plan: jupPlan(i), retrievedAt: cliff.quoteAt } }],
       });
     }
@@ -135,8 +135,8 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       findings.push({
         id: "capacity.routes",
         severity: "info",
-        title: `Execution spread across ${routeLabels.size} venues`,
-        body: `Observed routes used: ${[...routeLabels].join(", ")}.${rfqPresent ? " The aggregated lane may include RFQ market-maker liquidity (router: not metis) — that is inventory, not pool liquidity, and is labeled as such." : ""}`,
+        title: `Routes span ${routeLabels.size} venues`,
+        body: `Routes used: ${[...routeLabels].join(", ")}.${rfqPresent ? " The aggregated lane may include RFQ market-maker inventory (router ≠ metis) — labelled separately, never counted as pool liquidity." : ""}`,
         evidence: [{ label: "quote legs", provenance: { kind: "derived", spec: "CALCULATIONS.md §3" } }],
       });
     }
@@ -145,8 +145,8 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
     findings.push({
       id: "capacity.failed-rows",
       severity: "caution",
-      title: `${failedRows.length} of ${capacity.rows.length} quote attempts failed upstream`,
-      body: "Failed sizes are excluded from the capacity estimate and shown in the ladder. This may indicate rate limiting or upstream instability.",
+      title: `${failedRows.length} of ${capacity.rows.length} quotes failed upstream`,
+      body: "Excluded from capacity and shown in the ladder. Usually rate limits or upstream instability — re-run to retry.",
       evidence: [{ label: "errors", provenance: { kind: "unavailable", reason: "upstream failure" }, value: failedRows.map((r) => `${formatUsd(r.sizeUsd)}: ${r.error ?? "?"}`).join("; ") }],
     });
   }
@@ -156,8 +156,8 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
     findings.push({
       id: "authority.freeze",
       severity: "caution",
-      title: "Freeze authority exists",
-      body: `The mint has a freeze authority (${mint.freezeAuthority}). A freeze could make tokens untransferable — a direct liquidation blocker. This is an onchain fact, not a judgment; review who controls it before admitting as collateral.`,
+      title: "Freeze authority present",
+      body: `${mint.freezeAuthority} can freeze transfers — a direct liquidation blocker. Onchain fact, not a judgment: identify the controller before admitting this as collateral.`,
       evidence: [{ label: "freeze authority", provenance: mint.provenance, value: mint.freezeAuthority }],
     });
   } else {
@@ -165,7 +165,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       id: "authority.freeze-none",
       severity: "info",
       title: "No freeze authority",
-      body: "The mint account has no freeze authority set — tokens cannot be frozen by an authority.",
+      body: "No authority can freeze this token. Verified onchain.",
       evidence: [{ label: "mint verification", provenance: mint.provenance }],
     });
   }
@@ -173,8 +173,8 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
     findings.push({
       id: "authority.mint",
       severity: "caution",
-      title: "Mint authority exists",
-      body: `Supply can be expanded by ${mint.mintAuthority}. Future issuance would dilute collateral value and is a standard check in venue admission checklists.`,
+      title: "Mint authority present",
+      body: `${mint.mintAuthority} can expand supply and dilute collateral value. Standard admission check — confirm who holds it.`,
       evidence: [{ label: "mint authority", provenance: mint.provenance, value: mint.mintAuthority }],
     });
   }
@@ -182,8 +182,8 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
     findings.push({
       id: "authority.honeypot",
       severity: "flag",
-      title: "Flagged as honeypot by CoinGecko",
-      body: "CoinGecko's token info marks this asset as a honeypot (sells may be impossible). Verify independently before any collateral use.",
+      title: "CoinGecko flags this token as a honeypot",
+      body: "Sells may be blocked. Verify independently before any collateral use.",
       evidence: [{ label: "is_honeypot", provenance: i.token.provenance, value: "true" }],
     });
   }
@@ -195,7 +195,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       id: "concentration.top5",
       severity: top5 > 50 ? "caution" : "info",
       title: `Top 5 accounts hold ${formatPct(top5, 1)}`,
-      body: `Account-level concentration (top-20 token accounts vs verified supply). Multiple accounts may belong to one entity, and vaults/exchanges are not distinguished — treat as a floor on true concentration, not an accusation.`,
+      body: `Top token accounts vs verified supply. One entity can control many accounts, and vault/exchange custody isn’t separated — read this as a floor on concentration, not an accusation.`,
       evidence: [
         { label: "basis", provenance: concentration.provenance, value: concentration.basis },
         ...(concentration.accounts[0]
@@ -208,7 +208,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       id: "concentration.missing",
       severity: "caution",
       title: "Holder concentration unavailable",
-      body: "No holder snapshot could be retrieved (CoinGecko Analyst key required, or Helius free key for onchain accounts). Concentration risk cannot be assessed in this report.",
+      body: "No holder snapshot was retrievable — needs a CoinGecko Analyst key or a Helius key. Concentration can’t be assessed in this report.",
       evidence: [{ label: "source status", provenance: { kind: "unavailable", reason: "no holder source available" } }],
     });
   }
@@ -220,7 +220,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
         id: "market.reserve-vs-executable",
         severity: "info",
         title: `Reserve liquidity ${formatUsd(market.totalReserveUsd)} across ${market.pools.length} pools`,
-        body: "Reserves are pool-side TVL, not executable quotations — the ladder above is the executable measurement. Reserve depth typically overstates what can actually be sold at size.",
+        body: "Pool reserves are TVL, not a sale price. The ladder above is the executable measure — reserves routinely overstate what’s sellable at size.",
         evidence: [
           { label: "pool discovery", provenance: market.pools[0]?.provenance ?? { kind: "unavailable", reason: "no pools" } },
         ],
@@ -229,8 +229,8 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
         findings.push({
           id: "market.reserve-under-exposure",
           severity: "flag",
-          title: "Pool reserves are smaller than the exposure",
-          body: `Total deduped pool reserves (${formatUsd(market.totalReserveUsd)}) are below the required liquidation size (${formatUsd(scenario.exposureUsd)}). Executable capacity will be lower still.`,
+          title: "Reserves below your exposure",
+          body: `Deduped pool reserves (${formatUsd(market.totalReserveUsd)}) sit below the required sale (${formatUsd(scenario.exposureUsd)}). Executable capacity will be lower.`,
           evidence: [
             { label: "reserves", provenance: { kind: "derived", spec: "CALCULATIONS.md §5 pool-set dedupe" }, value: formatUsd(market.totalReserveUsd) },
             { label: "exposure", provenance: { kind: "user" }, value: formatUsd(scenario.exposureUsd) },
@@ -244,15 +244,15 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
         id: "market.volatility",
         severity: v > 2 ? "caution" : "info",
         title: `Realized volatility ≈ ${formatPct(v * 100, 0)} (annualized)`,
-        body: `Parkinson estimator over ${market.volatility.windowDays}d of daily OHLCV (${market.volatility.candleCount} candles) from the token's most liquid pool.`,
+        body: `Parkinson estimate from ${market.volatility.windowDays}d of daily OHLCV (${market.volatility.candleCount} candles, most-liquid pool).`,
         evidence: [{ label: "ohlcv", provenance: market.volatility.provenance }],
       });
     } else {
       findings.push({
         id: "market.volatility-missing",
         severity: "caution",
-        title: "Insufficient price history for volatility",
-        body: "Fewer than 5 usable daily candles were available. Historical behavior cannot be characterized.",
+        title: "Not enough history for volatility",
+        body: "Fewer than 5 usable daily candles. Behavior can’t be characterized.",
         evidence: [{ label: "ohlcv", provenance: market.volatility.provenance }],
       });
     }
@@ -260,8 +260,8 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
     findings.push({
       id: "market.missing",
       severity: "caution",
-      title: "Pool discovery unavailable",
-      body: "No pool data could be retrieved, so reserve liquidity and pool composition are unknown. Capacity was measured from live quotes only.",
+      title: "No pool data retrieved",
+      body: "Reserves and pool composition are unknown. Capacity here is measured from live quotes only.",
       evidence: [{ label: "source status", provenance: { kind: "unavailable", reason: "coingecko/gt unavailable" } }],
     });
   }
@@ -274,7 +274,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       id: "peg.debt",
       severity: dev > 0.5 ? "caution" : "info",
       title: `Debt asset reference price ${debtPrice.usdPrice.toFixed(4)} (peg deviation ${dev.toFixed(2)}%)`,
-      body: "Stablecoins are not assumed to be worth $1. Quoted output values use the sourced reference price at quote time; a peg deviation shifts the effective shortfall.",
+      body: "Stablecoins are priced, never assumed at $1. Output is valued at the sourced price at quote time — peg drift moves the effective cost.",
       evidence: [
         {
           label: "price source",

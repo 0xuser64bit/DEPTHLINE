@@ -47,7 +47,7 @@ export function enrichQuote(
   const c = prices.collateral;
   const d = prices.debt;
   if (!c || !d || e.outRaw === undefined) {
-    return { ...base, status: "failed", error: e.error ?? "missing reference price" };
+    return { ...base, status: "failed", error: e.error ?? "Missing reference price" };
   }
   const mismatch =
     (c.decimals !== undefined && c.decimals !== decimals.collateral) ||
@@ -56,7 +56,7 @@ export function enrichQuote(
     return {
       ...base,
       status: "failed",
-      error: "decimal mismatch between verified mint and provider price — row excluded",
+      error: "decimal mismatch vs verified mint — row excluded",
     };
   }
 

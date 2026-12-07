@@ -8,8 +8,8 @@
 | `JUPITER_API_KEY` | server | Same |
 | `HELIUS_API_KEY` | server | Same |
 
-- Keys read exclusively in server code (`src/lib/env.ts` — server-only module, marked
-  so bundlers exclude it from client graphs).
+- Keys are read only in server code (`src/lib/env.ts` — server-only, excluded from
+  client graphs by the bundler).
 - `.env.example` documents every var with placeholder values. Real keys never committed
   (`.gitignore` blocks `.env*` except example). Deployment: Cloudflare Worker secrets.
 - Keyless fallbacks exist for every provider so the app runs with zero secrets (weaker
@@ -40,8 +40,8 @@
 - Provenance on every displayed number (taxonomy in CALCULATIONS §10).
 - Provider responses Zod-parsed; schema mismatch ⇒ provider failure, not coercion.
 - Supply used in concentration ratios is the onchain-verified supply.
-- No synthetic/demo data can enter live views: test doubles are declared inline
-  in `*.test.ts` files only, and the UI has no mock mode.
+- No synthetic/demo data in live views: test doubles live in `*.test.ts` files only,
+  and the UI has no mock mode.
 - Templated deterministic findings only — no LLM text, no unverifiable claims.
 
 ## 5. Content security
@@ -57,10 +57,10 @@
 
 ## 6. Financial-claim hygiene
 
-Reports include a fixed non-endorsement block: not an oracle, not an LTV
+Reports carry a fixed non-endorsement block: not an oracle, not an LTV
 recommendation, quotes are snapshots, capacity is observed-only, concentration is
-account-level. The product never states a token is "safe"/"risky" — it reports
-observed evidence under the user's chosen assumptions.
+account-level. The product never calls a token "safe"/"risky" — it reports observed
+evidence under your chosen assumptions.
 
 ## 7. Threat notes
 

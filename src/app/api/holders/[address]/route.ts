@@ -10,12 +10,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
 
   const { address } = await ctx.params;
   const parsed = SolanaAddress.safeParse(address);
-  if (!parsed.success) return errorResponse("invalid_address", "not a valid Solana address", 400);
+  if (!parsed.success) return errorResponse("invalid_address", "Not a valid Solana address.", 400);
 
   try {
     const { concentration, note } = await fetchConcentration(address);
     return okResponse({ concentration, note });
   } catch (err) {
-    return okResponse({ concentration: null, note: err instanceof Error ? err.message : "unavailable" });
+    return okResponse({ concentration: null, note: err instanceof Error ? err.message : "Holder data unavailable." });
   }
 }

@@ -13,9 +13,8 @@ linked; unverified items flagged.
 | Allez Labs | Kamino's risk partner; KRAF dashboard; whitelabel "list your asset" service. | Not public (unverified) | No | KRAF = Jupiter quote ladders, Kamino-listed assets only, fixed buckets |
 | Credora | Risk ratings (A+→D); market ratings via 100,000 simulated liquidation paths vs real liquidity. | Not public (unverified) | Browse only | Simulation, not live quotes; EVM-first |
 
-**Takeaway:** the measurement our product performs exists only (a) as a paid service,
-(b) inside Kamino's own tooling, or (c) as simulation. None is self-serve,
-pre-listing, or cross-venue.
+**Takeaway:** this measurement exists only as (a) a paid service, (b) Kamino's own
+tooling, or (c) simulation. None is self-serve, pre-listing, or cross-venue.
 
 ## 2. Solana lending venues and their collateral-admission models
 
@@ -28,10 +27,10 @@ pre-listing, or cross-venue.
 | Save (ex-Solend) | Permissionless pools | Pool creator (pays fee, earns 20%) | Creator must provision oracle AND run a liquidator; long-tail pools were withdrawn-only in 2023 |
 | Loopscale | Order-book fixed-rate lending; whitelisted liquidators | Vault curators; issuer-driven onboarding | Quasi-reverse-Dutch liquidation; 200 collateral assets/vault |
 
-**The ICP with the sharpest pain is the Save permissionless pool creator** (contractually
-responsible for a liquidator, no in-house risk team) and the **asset issuer preparing
-for listing** (OnRe, Oro, Etherfuse, Backed/xStocks, Remora — each of whom onboarded
-via manual BD conversations). Both are documented in the venue docs.
+**Sharpest pain: the Save permissionless pool creator** — contractually responsible
+for a liquidator, with no in-house risk team — **and the asset issuer preparing for
+listing** (OnRe, Oro, Etherfuse, Backed/xStocks, Remora — each onboarded through manual
+BD conversations). Both are documented in the venue docs.
 
 ## 3. Liquidation-capacity tooling — is an analog anywhere?
 
@@ -56,7 +55,7 @@ via manual BD conversations). Both are documented in the venue docs.
 
 ## 5. Differentiation summary
 
-1. Decision-oriented output (capacity vs. configured exposure) vs. market-data display.
+1. Decision-oriented output (capacity vs. configured exposure) — not market-data display.
 2. Live executable quotes with explicit routing-source labeling (onchain vs RFQ).
 3. Pre-listing and unlisted-token coverage (KRAF cannot do this).
 4. Cross-venue neutrality.

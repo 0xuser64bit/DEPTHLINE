@@ -21,17 +21,17 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return errorResponse("invalid_body", "request body must be JSON", 400);
+    return errorResponse("invalid_body", "Request body must be valid JSON.", 400);
   }
   const parsed = ScenarioSchema.safeParse(body);
   if (!parsed.success) {
-    return errorResponse("invalid_scenario", "invalid scenario", 400, parsed.error.issues);
+    return errorResponse("invalid_scenario", "Invalid scenario.", 400, parsed.error.issues);
   }
   const scenario = parsed.data;
 
   const slot = acquireLadderSlot(clientIp(req));
   if (!slot) {
-    return errorResponse("too_many_runs", "concurrent run limit reached for your address", 429);
+    return errorResponse("too_many_runs", "Too many concurrent runs for your address — retry shortly.", 429);
   }
 
   // Wrap setup so every early return releases the slot (previously 404s
@@ -45,15 +45,15 @@ export async function POST(req: NextRequest) {
     ]);
   } catch (err) {
     slot.release();
-    return errorResponse("upstream_unavailable", "ladder setup failed", 502, String(err instanceof Error ? err.message : err));
+    return errorResponse("upstream_unavailable", "Ladder setup failed.", 502, String(err instanceof Error ? err.message : err));
   }
   if (!collateralMintInfo) {
     slot.release();
-    return errorResponse("not_found", "collateral mint not found onchain", 404);
+    return errorResponse("not_found", "Collateral mint doesn’t exist onchain.", 404);
   }
   if (!debtMintInfo) {
     slot.release();
-    return errorResponse("not_found", "debt mint not found onchain", 404);
+    return errorResponse("not_found", "Debt mint doesn’t exist onchain.", 404);
   }
 
   const encoder = new TextEncoder();
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
         send({
           type: "error",
           code,
-          message: err instanceof Error ? err.message : "ladder run failed",
+          message: err instanceof Error ? err.message : "Ladder run failed",
         });
       } finally {
         closed = true;

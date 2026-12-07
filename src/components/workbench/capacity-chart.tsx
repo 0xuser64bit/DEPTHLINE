@@ -81,7 +81,7 @@ export function CapacityChart({
         viewBox={`0 0 ${W} ${H}`}
         className="w-full"
         role="img"
-        aria-label="Total execution cost against sale size. The executable shelf holds below the constraint line; the cliff marks where the sale breaks down."
+        aria-label="Execution cost vs sale size. The shelf holds below your cost limit; the cliff is where the sale breaks."
       >
         {/* plotting well */}
         <rect x={PAD.l} y={PAD.t} width={W - PAD.l - PAD.r} height={H - PAD.t - PAD.b} fill={C.well} stroke={C.rule} />
@@ -205,9 +205,9 @@ export function CapacityChart({
           </span>
         ) : null}
         <span className="flex items-center gap-1.5">
-          <span className="size-2 bg-fail" /> breaks the constraint
+          <span className="size-2 bg-fail" /> breaches your limit
         </span>
-        <span className="text-ink-faint">shaded shelf = observed passing range</span>
+        <span className="text-ink-faint">shaded = passing range observed</span>
       </figcaption>
     </figure>
   );

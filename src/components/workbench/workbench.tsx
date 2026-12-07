@@ -88,7 +88,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
   const addressValid = useMemo(() => isValidSolanaAddress(mintInput), [mintInput]);
   const [phase, setPhase] = useState<Phase>(addressValid ? "loading" : "invalid");
   const [phaseError, setPhaseError] = useState<{ title: string; detail?: string } | null>(
-    addressValid ? null : { title: "Not a valid Solana address", detail: "Paste a base58 mint address (32–44 characters)." },
+    addressValid ? null : { title: "Invalid Solana address", detail: "Paste a base58 mint address (32–44 characters)." },
   );
   const [identity, setIdentity] = useState<IdentityPayload | null>(null);
   const [market, setMarket] = useState<MarketPayload | null>(null);
@@ -124,10 +124,10 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         setHolders(body.data.concentration as Concentration | null);
         setHoldersNote(body.data.note as string | null);
       } else {
-        setHoldersNote("holder lookup failed");
+        setHoldersNote("Holder data unavailable.");
       }
     } catch {
-      if (!ctrl.signal.aborted) setHoldersNote("holder lookup timed out or failed");
+      if (!ctrl.signal.aborted) setHoldersNote("Holder lookup timed out.");
     } finally {
       if (!ctrl.signal.aborted) setHoldersLoading(false);
     }
@@ -146,7 +146,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         const body = await res.json();
         if (!alive || ctrl.signal.aborted) return;
         if (!body.ok) {
-          setMarketError(body.error?.message ?? "market data unavailable");
+          setMarketError(body.error?.message ?? "Market data unavailable.");
           return;
         }
         const data = body.data as MarketPayload;
@@ -159,7 +159,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
           void loadHolders();
         }
       } catch {
-        if (alive && !ctrl.signal.aborted) setMarketError("market data request failed or timed out");
+        if (alive && !ctrl.signal.aborted) setMarketError("Market data request timed out.");
       } finally {
         if (alive && !ctrl.signal.aborted) setMarketLoading(false);
       }
@@ -197,7 +197,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
           setTimeout(() => document.getElementById("report")?.scrollIntoView({ behavior: "smooth" }), 60);
           return;
         }
-        setReportNotice("this shared link could not be read — showing the live asset instead");
+        setReportNotice("That shared link couldn’t be read — showing the live asset. Re-run to create a fresh report.");
       }
 
       const sharedId = new URLSearchParams(window.location.search).get("report");
@@ -222,9 +222,9 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
             setTimeout(() => document.getElementById("report")?.scrollIntoView({ behavior: "smooth" }), 60);
             return;
           }
-          setReportNotice("this shared report link has expired — showing the live asset instead; re-run to mint a fresh link");
+          setReportNotice("That shared report has expired — showing the live asset. Re-run for a fresh link.");
         } catch {
-          if (alive) setReportNotice("could not load the shared report — showing the live asset instead");
+          if (alive) setReportNotice("Couldn’t load the shared report — showing the live asset.");
         }
       }
 
@@ -238,10 +238,10 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
           setPhaseError({
             title:
               body.error?.code === "not_found"
-                ? "No mint exists at this address"
+                ? "No mint at this address"
                 : body.error?.code === "invalid_address"
-                  ? "Not a valid Solana address"
-                  : "Verification failed",
+                  ? "Invalid Solana address"
+                  : "Couldn’t verify this mint",
             detail: body.error?.message,
           });
           return;
@@ -252,8 +252,8 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         if (!alive) return;
         setPhase("error");
         setPhaseError({
-          title: "Could not reach the analysis service",
-          detail: err instanceof Error && err.name === "AbortError" ? "verification timed out — try again" : String(err),
+          title: "Couldn’t reach the analysis service",
+          detail: err instanceof Error && err.name === "AbortError" ? "Verification timed out — try again." : String(err),
         });
       }
     })();
@@ -308,7 +308,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
     setReportId(null);
     setRunScenario(runSc);
     setRunNotice(null);
-    setRunProgress("starting…");
+    setRunProgress("Starting…");
     const initialTargets = runSc.ladderUsd.length * runSc.engines.length;
 
     try {
@@ -353,7 +353,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
             setRows([...collected]);
             const n = collected.length;
             setRunProgress(
-              n <= initialTargets ? `${n} of ${initialTargets} quotes landed` : `${n} quotes landed (incl. cliff refinement)`,
+              n <= initialTargets ? `${n} of ${initialTargets} quotes in` : `${n} quotes in — refining the cliff`,
             );
           } else if (event.type === "price") {
             streamPrices = [event.collateral, event.debt];
@@ -371,10 +371,10 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         return;
       }
       if (streamError) {
-        setRunNotice(`the quote stream ended with an error after ${collected.length} quotes — the report below reflects partial data`);
+        setRunNotice(`Quote stream stopped after ${collected.length} quotes — the report below reflects partial data.`);
       }
 
-      setRunProgress("assembling report…");
+      setRunProgress("Assembling assessment…");
       const rawQuotes: RawQuote[] = collected.map((r) => ({
         sizeUsd: r.sizeUsd,
         engine: r.engine,
@@ -406,7 +406,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       const reportBody = await reportRes.json();
       if (!reportBody.ok) {
         setPhase("error");
-        setPhaseError({ title: "Report assembly failed", detail: reportBody.error?.message });
+        setPhaseError({ title: "Couldn’t assemble the report", detail: reportBody.error?.message });
         return;
       }
       setReport(reportBody.data.report as AnalysisReport);
@@ -415,7 +415,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
     } catch (err) {
       if ((err as Error).name === "AbortError") {
         setPhase("ready");
-        setRunNotice("run aborted — the rows below are a partial ladder; no report was assembled for them");
+        setRunNotice("Run stopped — rows shown are partial. No report was assembled.");
         return;
       }
       setPhase("error");
@@ -429,7 +429,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-32">
         <Spinner className="size-5" />
-        <p className="text-[13px] text-ink-dim">verifying mint onchain…</p>
+        <p className="text-[13px] text-ink-dim">Verifying mint onchain…</p>
       </div>
     );
   }
@@ -484,7 +484,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         <SectionHeader
           index="02"
           title="Liquidation scenario"
-          subtitle="Configure the exposure this asset would back, the asset it must unwind into, and the execution cost you would tolerate at liquidation."
+          subtitle="Set the exposure to cover, the asset to sell into, and the execution cost you’ll accept at liquidation."
         />
         <div className="mt-4">
           <ScenarioForm
@@ -497,7 +497,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button size="lg" onClick={runLadder} disabled={running}>
             {running ? <Spinner className="border-canvas/30 border-t-canvas" /> : null}
-            {running ? "Quoting ladder…" : rows.length > 0 && phase === "ready" ? "Re-run ladder" : "Quote liquidation ladder"}
+            {running ? "Quoting ladder…" : rows.length > 0 && phase === "ready" ? "Re-quote ladder" : "Quote liquidation ladder"}
           </Button>
           {running && runProgress ? (
             <span className="num text-[12px] text-ink-dim" role="status">
@@ -506,7 +506,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
           ) : null}
           {running ? (
             <button type="button" onClick={() => abortRef.current?.abort()} className="label text-ink-mute hover:text-fail">
-              abort
+              stop
             </button>
           ) : null}
         </div>
@@ -520,10 +520,10 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       {scenarioStale ? (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 border border-signal-dim bg-signal/5 px-4 py-2.5">
           <span className="text-[11.5px] text-ink-dim">
-            Scenario changed since this run — the readings below still reflect the previous settings.
+            Scenario changed — readings below still use the previous settings.
           </span>
           <Button size="sm" onClick={runLadder} disabled={running}>
-            Re-run with new settings
+            Re-quote with new settings
           </Button>
         </div>
       ) : null}
@@ -540,7 +540,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         <ProvenanceBadge provenance={{ kind: "derived", spec: "—" }} />
         <ProvenanceBadge provenance={{ kind: "user" }} />
         <ProvenanceBadge provenance={{ kind: "unavailable", reason: "x" }} />
-        <Badge>hover a badge for detail</Badge>
+        <Badge>hover any badge for its source</Badge>
       </div>
     </main>
   );

@@ -43,7 +43,7 @@ export async function runLadder(
   const cPrice = priceMap[collateralMint];
   const dPrice = priceMap[debtMint];
   if (!cPrice || !dPrice) {
-    throw Object.assign(new Error("reference prices unavailable for one or both assets"), { code: "no_reference_price" });
+    throw Object.assign(new Error("No reference price for one or both assets"), { code: "no_reference_price" });
   }
   const collateral: ReferencePrice = {
     mint: collateralMint,
@@ -78,7 +78,7 @@ export async function runLadder(
     // can never be quoted — record it failed instead of sending amount=0.
     if (inputRaw === 0n) {
       return enrichQuote(
-        { sizeUsd, engine, inputRaw: "0", outRaw: undefined, legs: [], quoteAt: Date.now(), status: "failed", error: "size rounds below one raw token unit at the reference price" },
+        { sizeUsd, engine, inputRaw: "0", outRaw: undefined, legs: [], quoteAt: Date.now(), status: "failed", error: "Size rounds below one raw token unit at the reference price" },
         prices,
         decimals,
       );
@@ -110,12 +110,12 @@ export async function runLadder(
     } catch (err) {
       if (err instanceof NoRouteError) {
         return enrichQuote(
-          { sizeUsd, engine, inputRaw: inputRaw.toString(), outRaw: undefined, legs: [], quoteAt: Date.now(), status: "no_route", error: "no executable route" },
+          { sizeUsd, engine, inputRaw: inputRaw.toString(), outRaw: undefined, legs: [], quoteAt: Date.now(), status: "no_route", error: "No executable route" },
           prices,
           decimals,
         );
       }
-      const message = err instanceof ProviderError ? err.message : err instanceof Error ? err.message : "quote failed";
+      const message = err instanceof ProviderError ? err.message : err instanceof Error ? err.message : "Quote failed";
       return enrichQuote(
         { sizeUsd, engine, inputRaw: inputRaw.toString(), outRaw: undefined, legs: [], quoteAt: Date.now(), status: "failed", error: message },
         prices,

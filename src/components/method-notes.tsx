@@ -2,22 +2,22 @@
 export const PROVENANCE_METHODS: { label: string; body: string }[] = [
   {
     label: "onchain",
-    body: "read directly from Solana (mint account fields, token accounts) via RPC — verifiable on any explorer.",
+    body: "Solana RPC facts — mint fields and token accounts. Verifiable on any explorer.",
   },
   {
     label: "coingecko",
-    body: "market data reported by CoinGecko's onchain (GeckoTerminal) coverage — pools, OHLCV, holder labels.",
+    body: "Market data from CoinGecko Onchain (GeckoTerminal) — pools, OHLCV, holder labels.",
   },
   {
     label: "jupiter",
-    body: "live quotations and reference prices from Jupiter. The onchain lane routes across AMM pools only; the aggregated lane may include RFQ market makers and is labeled separately.",
+    body: "Live quotes and reference prices. Onchain lane: AMM pools only. Aggregated lane: may include RFQ market makers — always labelled separately.",
   },
   {
     label: "derived",
-    body: "computed here from the above under documented formulas — the full spec is CALCULATIONS.md in the repository.",
+    body: "Calculated here from documented formulas. Full spec on the Method page.",
   },
   {
     label: "your input",
-    body: "assumptions you configured — exposure, constraint, ladder. These travel with the report.",
+    body: "Your exposure, cost limit, and ladder. They travel with the report.",
   },
 ];

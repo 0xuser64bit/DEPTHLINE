@@ -27,11 +27,11 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return errorResponse("invalid_body", "request body must be JSON", 400);
+    return errorResponse("invalid_body", "Request body must be valid JSON.", 400);
   }
   const parsed = ReportRequest.safeParse(body);
   if (!parsed.success) {
-    return errorResponse("invalid_report_input", "invalid report request", 400, parsed.error.issues);
+    return errorResponse("invalid_report_input", "Invalid report request.", 400, parsed.error.issues);
   }
   const input = parsed.data;
   const { scenario } = input;
@@ -42,12 +42,12 @@ export async function POST(req: NextRequest) {
       verifyMint(scenario.debtMint),
       referencePrices([scenario.collateralMint, scenario.debtMint]).catch(() => null),
     ]);
-    if (!mint) return errorResponse("not_found", "collateral mint not found onchain", 404);
-    if (!debtMint) return errorResponse("not_found", "debt mint not found onchain", 404);
+    if (!mint) return errorResponse("not_found", "Collateral mint doesn’t exist onchain.", 404);
+    if (!debtMint) return errorResponse("not_found", "Debt mint doesn’t exist onchain.", 404);
     const cPrice = priceMap?.[scenario.collateralMint];
     const dPrice = priceMap?.[scenario.debtMint];
     if (!cPrice || !dPrice) {
-      return errorResponse("no_reference_price", "reference price unavailable for one or both assets", 502);
+      return errorResponse("no_reference_price", "No reference price for one or both assets.", 502);
     }
     const serverPrices: ReferencePrice[] = [
       {
@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
     const id = saveReport(report);
     return okResponse({ id, report });
   } catch (err) {
-    return errorResponse("report_failed", "report assembly failed", 502, String(err instanceof Error ? err.message : err));
+    return errorResponse("report_failed", "Couldn’t assemble the report.", 502, String(err instanceof Error ? err.message : err));
   }
 }
 
@@ -103,11 +103,11 @@ export async function GET(req: NextRequest) {
   if (blocked) return blocked;
   const id = req.nextUrl.searchParams.get("id");
   if (!id || !/^[a-z0-9]{10,14}$/.test(id)) {
-    return errorResponse("invalid_id", "invalid report id", 400);
+    return errorResponse("invalid_id", "Invalid report ID.", 400);
   }
   const report = loadReport(id);
   if (!report) {
-    return errorResponse("expired", "report expired or not found — re-run the analysis", 404);
+    return errorResponse("expired", "This report has expired or wasn’t found — re-run the analysis.", 404);
   }
   return okResponse({ id, report });
 }

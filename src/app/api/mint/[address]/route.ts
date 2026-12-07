@@ -13,13 +13,13 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
   const { address } = await ctx.params;
   const parsed = SolanaAddress.safeParse(address);
   if (!parsed.success) {
-    return errorResponse("invalid_address", "not a valid Solana address (base58, 32 bytes)", 400);
+    return errorResponse("invalid_address", "Not a valid Solana address (base58, 32 bytes).", 400);
   }
 
   try {
     const mint = await verifyMint(address);
     if (!mint) {
-      return errorResponse("not_found", "no mint account exists at this address", 404);
+      return errorResponse("not_found", "No mint account exists at this address.", 404);
     }
     const [token, prices] = await Promise.all([
       fetchTokenIdentity(address),
@@ -41,6 +41,6 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
         : null,
     });
   } catch (err) {
-    return errorResponse("upstream_unavailable", "onchain verification failed — try again", 502, String(err instanceof Error ? err.message : err));
+    return errorResponse("upstream_unavailable", "Onchain verification failed — try again.", 502, String(err instanceof Error ? err.message : err));
   }
 }

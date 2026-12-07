@@ -36,14 +36,14 @@ export function ProvenanceBadge({
   const label = PROV_LABEL[provenance.kind];
   const title =
     provenance.kind === "unavailable"
-      ? `absent — ${provenance.reason}`
+      ? `Absent — ${provenance.reason}`
       : provenance.kind === "derived"
-        ? `computed here — ${provenance.spec}`
+        ? `Calculated here — ${provenance.spec}`
         : provenance.kind === "onchain"
           ? `read onchain via ${provenance.source} at ${new Date(provenance.retrievedAt).toLocaleTimeString()}`
           : provenance.kind === "coingecko" || provenance.kind === "jupiter"
             ? `${provenance.kind} ${provenance.endpoint} (${provenance.plan}) at ${new Date(provenance.retrievedAt).toLocaleTimeString()}`
-            : "user-configured assumption";
+            : "Your configured assumption";
   return (
     <span
       title={title}

@@ -21,7 +21,7 @@ export function guard(req: NextRequest): NextResponse | null {
   const { ok, retryAfterS } = checkInbound(ip);
   if (!ok) {
     return NextResponse.json(
-      { ok: false, error: { code: "rate_limited", message: "too many requests — retry shortly" } },
+      { ok: false, error: { code: "rate_limited", message: "Too many requests — retry shortly." } },
       { status: 429, headers: { "retry-after": String(Math.max(1, retryAfterS)) } },
     );
   }

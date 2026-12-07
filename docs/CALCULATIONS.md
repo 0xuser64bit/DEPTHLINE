@@ -1,7 +1,7 @@
 # CALCULATIONS — definitions, units, and failure handling
 
-All calculation logic lives in `src/lib/calc/` and is deterministic and testable
-without network access. This document is the spec those functions implement.
+All calculation logic lives in `src/lib/calc/` — deterministic, and testable without
+network access. This document is the spec those functions implement.
 
 ## 0. Conventions
 
@@ -20,9 +20,9 @@ without network access. This document is the spec those functions implement.
 humanAmount(raw: bigint, decimals) = raw / 10^decimals      // only for display
 rawAmount(human: number, decimals) = round(human × 10^decimals)  // via string, not float math
 ```
-`rawAmount` is computed by decimal string manipulation (`1.5` → `"15"` + 10^d shift),
-NOT `Number` arithmetic, to avoid float error in sizing. Sizes that exceed bigint-safe
-ranges are rejected at input validation.
+`rawAmount` uses decimal-string manipulation (`1.5` → `"15"` + 10^d shift), NOT
+`Number` arithmetic — no float error in sizing. Out-of-range sizes are rejected at
+input validation.
 
 ## 2. Reference pricing
 
@@ -48,14 +48,14 @@ shortfallUsd         = referenceOutputValue − quotedOutputValue
 shortfallPct         = shortfallUsd / referenceOutputValue × 100       // signed; can be negative
 ```
 
-- `shortfallPct` measures total execution cost vs reference price (spread + depth
-  impact + fee), bounded by both sides' reference prices at quote time.
-- Jupiter's `priceImpactPct` is a **separate, provider-defined metric** — displayed in
-  its own column, never summed with shortfall, and may be negative (esp. RFQ).
-  We do not use it in pass/fail logic; the user-selected shortfall constraint is ours.
-- `otherAmountThreshold` (minimum out under quote slippage) is displayed as
-  "worst-case output" — a distinct concept from shortfall. It uses the user's
-  configured slippage, not the constraint.
+- `shortfallPct` is total execution cost vs reference price (spread + depth impact +
+  fee), bounded by both sides' reference prices at quote time.
+- Jupiter's `priceImpactPct` is a **separate, provider-defined metric** — own column,
+  never summed with shortfall, may be negative (esp. RFQ). Pass/fail uses your
+  configured constraint, not Jupiter's metric.
+- `otherAmountThreshold` (minimum out under quote slippage) shows as
+  "worst-case output" — distinct from shortfall, and driven by your slippage setting,
+  not the constraint.
 - **A quote is a snapshot**, valid against the route's pools at `quoteAt`. Reports
   label all capacity findings as *observed at quote time*.
 
@@ -69,10 +69,9 @@ configured order). For each size:
   because routes change with size and a larger size can occasionally route better;
   the cliff is where the *first* violation occurs, not necessarily monotonic.
   Execution aborts only after 3 consecutive non-route failures.
-- **Adaptive refinement:** between the last passing size and first failing quoted
-  size, up to 3 geometric bisection sizes (each quoted, on the cliff row's lane)
-  refine the boundary. Refined rows are ordinary `QuoteRow`s — there is no marker
-  field distinguishing them.
+- **Adaptive refinement:** between the last pass and first failing quoted size, up to
+  3 geometric bisection sizes (each quoted on the cliff row's lane) refine the boundary.
+  Refined rows are ordinary `QuoteRow`s — no marker field distinguishes them.
 - `maxObservedPassingSize` = largest size whose quote passed.
 - If the largest configured ladder size passes ⇒ capacity is reported as
   `"≥ {largest} (bound of tested range; true maximum unknown)"`. **No extrapolation.**
@@ -106,8 +105,8 @@ From `getTokenLargestAccounts` (or CoinGecko top_holders when available):
   concentration alone is never described as malicious; unknown-owner accounts are
   reported as unknown ownership.
 - Concentration is evidence, not a verdict. Freeze/mint authority presence is a fact
-  check, reported verbatim (present + address | none). We do NOT claim control risk;
-  we state "authority exists" and link the docs explaining why curators check it.
+  check, reported verbatim (present + address | none). No control-risk claim — the
+  report states "authority exists" and links why curators check it.
 
 ## 7. Stablecoin / peg handling
 
@@ -130,8 +129,8 @@ From `getTokenLargestAccounts` (or CoinGecko top_holders when available):
 | Stale quotes | All ladder rows carry quote timestamps; report header shows total age |
 
 Adapter retry policy: 2 retries, exponential backoff (1s, 2s) + jitter; honor
-`Retry-After`/`x-ratelimit-reset`; never retry 4xx (except 429). Coingecko 429 ⇒
-backoff ≥ 60s is not viable interactively ⇒ fail fast with clear message.
+`Retry-After`/`x-ratelimit-reset`; never retry 4xx (except 429). A CoinGecko 429 needs
+≥60s backoff — not viable interactively, so fail fast with a clear message.
 
 ## 9. Assessment verdicts (structured, not scored)
 

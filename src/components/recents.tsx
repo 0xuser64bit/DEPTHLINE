@@ -22,7 +22,7 @@ export function RecentPreflights() {
 
   return (
     <div className="mt-6 border-t border-rule pt-4">
-      <span className="label">Recent</span>
+      <span className="label">Recent preflights</span>
       <div className="mt-2 flex flex-wrap gap-2">
         {entries.map((e) => (
           <Link

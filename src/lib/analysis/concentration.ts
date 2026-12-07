@@ -54,7 +54,7 @@ export async function fetchConcentration(
   if (rpc && rpc.accounts.length > 0) {
     const note =
       coingeckoTier() !== "keyless"
-        ? "CoinGecko holders unavailable — showing onchain token accounts (top-20)"
+        ? "CoinGecko holder labels unavailable — showing onchain token accounts (top 20)"
         : null;
     return {
       concentration: concentrationFromAccounts(rpc.accounts, "token-accounts", rpcProvenance(rpc.retrievedAt)),
@@ -63,6 +63,6 @@ export async function fetchConcentration(
   }
   return {
     concentration: null,
-    note: "no holder source available (CoinGecko top_holders needs Analyst key; onchain snapshot unavailable)",
+    note: "No holder source available — CoinGecko holders need an Analyst key, and the onchain snapshot was unavailable.",
   };
 }

@@ -6,7 +6,7 @@ import { METHOD_SECTIONS, NON_GOALS } from "@/lib/method-content";
 export const metadata: Metadata = {
   title: "Method — DEPTHLINE",
   description:
-    "Every formula, unit, and failure rule behind DEPTHLINE. The instrument is deterministic and auditable — read the definitions it measures with.",
+    "Every formula, unit, and failure rule behind DEPTHLINE — deterministic, auditable, and defined before it measures.",
 };
 
 export default function MethodPage() {
@@ -23,12 +23,11 @@ export default function MethodPage() {
         <section className="border-b border-rule py-12">
           <p className="label text-signal">Method reference</p>
           <h1 className="mt-3 max-w-3xl text-[30px] leading-tight font-medium tracking-tight text-ink sm:text-[36px]">
-            Every number, and the definition it was measured with.
+            Every number. Its definition. Its source.
           </h1>
           <p className="mt-4 max-w-2xl text-[13.5px] leading-relaxed text-ink-dim">
-            DEPTHLINE is deterministic: given the same inputs it computes the same output, and every step is defined
-            here. If a datum could not be measured, the method says so rather than filling the gap. This page is the
-            instrument&apos;s specification, rendered alongside the product it defines.
+            Same inputs, same output — every step defined here. If something can’t be measured, this page says so
+            instead of filling the gap. This is the full specification, in the product it defines.
           </p>
         </section>
 
@@ -90,7 +89,7 @@ export default function MethodPage() {
         </div>
 
         <section className="mt-6 border-t border-rule-strong pt-8">
-          <h2 className="text-[15px] font-medium text-ink">Explicit non-goals</h2>
+          <h2 className="text-[15px] font-medium text-ink">Out of scope — by design</h2>
           <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {NON_GOALS.map((g, i) => (
               <li key={i} className="flex gap-2.5 border-l border-fail-dim pl-3 text-[12px] leading-relaxed text-ink-mute">
@@ -103,9 +102,9 @@ export default function MethodPage() {
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-rule py-5">
         <span className="text-[11px] text-ink-mute">
-          Data: CoinGecko (onchain) · Jupiter · Solana JSON-RPC — attributed per datum.
+          CoinGecko · Jupiter · Solana RPC — attributed on every datum.
         </span>
-        <span className="num text-[10.5px] text-ink-faint">read-only · no wallet, no transactions</span>
+        <span className="num text-[10.5px] text-ink-faint">read-only · no wallet · no transactions</span>
       </footer>
     </div>
   );

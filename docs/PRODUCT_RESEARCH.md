@@ -4,12 +4,11 @@ Date: 2026-12-05 · Status: validated (see IDEA_EVALUATION.md for the verdict)
 
 ## 1. The problem, stated from first principles
 
-A Solana lending market that accepts a token as collateral is implicitly underwriting a
-liquidation: the moment the position goes underwater, the market (or its liquidator
-network) must sell that token into DEX liquidity for a price low enough that the
-liquidation bonus still leaves profit. If sell-side capacity is thinner than the
-exposure, liquidations become unprofitable, liquidators walk away, and the market
-ends up with bad debt.
+Accepting a token as collateral is underwriting a liquidation. The moment a position
+goes underwater, the market (or its liquidator network) must sell that token into DEX
+liquidity at a price where the liquidation bonus still pays. If sell-side capacity is
+thinner than the exposure, liquidations stop paying, liquidators walk away, and the
+market is left with bad debt.
 
 **The admission decision is therefore not "is the price real?" but "can this asset
 be sold at the sizes our exposure implies?"** Oracle tooling (Pyth confidence
@@ -31,8 +30,8 @@ Direct quotations from the operators' own documentation (verified December 2026)
 | Project 0 (ex-marginfi) liquidator guide | *"Check that a profitable route exists to swap seized collateral to the debt token"*; *"Be conservative — start at 70-80% of the theoretically liquidatable amount"*; *"If no viable swap route exists… you can lose money"* — docs.0.xyz/guides/liquidating-accounts |
 | Kamino auto-deleverage rationale | Mechanism exists for *"too much of an asset backing loans as collateral than can be successfully liquidated"* — kamino.com/docs/risk/safeguards/auto-deleverage |
 
-The workflow exists, is mandatory, and today is performed manually, by consultants,
-or with tools locked to already-listed assets.
+The workflow exists, is mandatory — and today it is manual, consultant-delivered, or
+locked inside tools for already-listed assets.
 
 ## 3. How the market currently does this (and who pays)
 
@@ -50,19 +49,19 @@ or with tools locked to already-listed assets.
 
 ## 4. What is missing (the gap DEPTHLINE occupies)
 
-1. **Pre-listing coverage.** Every existing tool either covers listed assets (KRAF) or
-   sells human analysis. Nothing answers "can token X be liquidated?" for an *unlisted*
-   token, self-serve, in minutes.
+1. **Pre-listing coverage.** Existing tools cover listed assets (KRAF) or sell human
+   analysis. Nothing answers "can token X be liquidated?" for an *unlisted* token —
+   self-serve, in minutes.
 2. **Quote-based capacity, not reserve math.** Kamino's research and independent
-   validation (mark-to-exit harness findings) both observed constant-product/reserve
-   estimates diverge materially from executable quotes; RFQ-routed quotes behave
-   differently from DEX-only routes. DEPTHLINE measures executable quotes directly and
-   labels routing source (onchain DEX vs RFQ) precisely.
+   validation (mark-to-exit harness findings) both show reserve estimates diverge
+   materially from executable quotes — and RFQ routes behave differently from DEX-only
+   routes. DEPTHLINE measures executable quotes directly, with routing source
+   (onchain DEX vs RFQ) labelled precisely.
 3. **Cross-venue neutrality.** KRAF is Kamino-branded. Curators on Jupiter Lend,
    Loopscale, Project 0, Drift, Save have no equivalent.
-4. **The configured-exposure connection.** Existing dashboards show market stats.
-   DEPTHLINE connects them to a *decision*: given exposure E, impact limit L, what is
-   the observed saleable size, what is uncovered, and where does the market break down?
+4. **The configured-exposure connection.** Dashboards show market stats. DEPTHLINE
+   connects them to a *decision*: given exposure E and impact limit L — what's saleable,
+   what's uncovered, and where does the market break?
 
 ## 5. Evidence that the data exists (Stage 1 PoC)
 
@@ -70,9 +69,9 @@ or with tools locked to already-listed assets.
 free, unauthenticated access (see DATA_FEASIBILITY.md and feasibility-report.json):
 
 - Mint verification, reference pricing, token metadata, quote ladders: **all live**.
-- The ladder separates the three tiers cleanly: JUP ≈ 0.5% shortfall at $50K sale,
-  WIF ≈ 2.8%, swarms (long-tail, $450K liquidity) ≈ 9.7% — exactly the signal a
-  curator needs, at a size below Kamino's smallest listed bucket for unlisted assets.
+- The ladder separates the tiers cleanly: JUP ≈ 0.5% shortfall at a $50K sale,
+  WIF ≈ 2.8%, swarms (long-tail, $450K liquidity) ≈ 9.7% — the exact signal a curator
+  needs, below Kamino's smallest listed bucket and available for unlisted assets.
 - Holder concentration requires either the hackathon CoinGecko Analyst key (granted)
   or Helius (free). Public RPC works but rate-limits hard (429) — documented.
 

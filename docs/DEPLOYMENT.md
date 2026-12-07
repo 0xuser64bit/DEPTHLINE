@@ -1,7 +1,7 @@
 # Deployment — free tier only
 
-Target: Cloudflare Workers via `@opennextjs/cloudflare` (free plan: 100k requests/day,
-10ms CPU/req on the free tier — our routes are I/O-bound and well inside this).
+Cloudflare Workers via `@opennextjs/cloudflare` — free plan (100k requests/day,
+10ms CPU/req). Routes are I/O-bound and sit well inside that.
 
 ## One-time setup
 
@@ -45,6 +45,6 @@ Verified behaviors on workerd (local preview):
 
 ## Post-hackathon cost reality
 
-CoinGecko Analyst ($129/mo) is the only paid input needed for holders + deep history. Without
-it, the tool still runs fully (quotes, pools, verification) with holders marked unavailable —
-the honest degradation the product is designed around.
+CoinGecko Analyst ($129/mo) is the only paid input — for holders + deep history.
+Without it the tool still runs in full (quotes, pools, verification), with holders
+marked unavailable. That degradation is designed, not accidental.

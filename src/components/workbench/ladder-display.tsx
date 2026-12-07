@@ -31,17 +31,17 @@ export function LadderDisplay({
       <SectionHeader
         index="03"
         title="Executable liquidation capacity"
-        subtitle="Each rung is a live quote at that sale size. Total execution cost = reference value − quoted output value, against sourced prices at quote time."
+        subtitle="Live quotes at each sale size. Execution cost = reference value − quoted output, priced at quote time."
         right={report ? <VerdictPill verdict={report.verdict} /> : running ? <Badge tone="signal">quoting…</Badge> : null}
       />
 
       {empty ? (
         <div className="mt-4 flex flex-col items-center justify-center gap-3 border border-dashed border-rule-strong px-6 py-16 text-center">
           <DepthPlaceholder />
-          <p className="text-[13px] text-ink-dim">No soundings yet.</p>
+          <p className="text-[13px] text-ink-dim">No quotes yet.</p>
           <p className="max-w-md text-[11.5px] leading-relaxed text-ink-mute">
-            Configure the scenario above and run the ladder. Sizes are quoted sequentially — the free Jupiter tier is
-            rate-limited, so a full run takes tens of seconds. Rows appear as they land.
+            Set your scenario above and run the ladder. Quotes stream in as they land — on the free Jupiter tier
+            a full run takes tens of seconds.
           </p>
         </div>
       ) : (
@@ -124,8 +124,8 @@ function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario 
               ["ref value", undefined],
               ["quoted out", undefined],
               ["exec. cost", undefined],
-              ["api impact", "Jupiter's own metric — provider-defined, displayed separately, never summed with execution cost"],
-              ["worst case", "minimum output under the configured slippage tolerance"],
+              ["api impact", "Jupiter’s own metric — shown separately, never added to execution cost"],
+              ["worst case", "Minimum output allowed by your slippage setting"],
               ["route", undefined],
               ["vs constraint", undefined],
             ].map(([h, title]) => (
@@ -141,7 +141,7 @@ function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario 
             const lane = r.engine === "onchain-dex" ? "dex" : r.router && r.router !== "metis" ? `rfq·${r.router}` : "agg";
             return (
               <tr key={`${r.engine}-${r.sizeUsd}-${i}`} className={`border-b border-rule/70 ${pass ? "" : r.status === "quoted" ? "bg-fail/5" : ""}`}>
-                <td className="px-3 py-2 text-ink" title={`quoted ${new Date(r.quoteAt).toLocaleTimeString()} · ${freshnessLabel(r.quoteAt, now)}`}>
+                <td className="px-3 py-2 text-ink" title={`Quoted ${new Date(r.quoteAt).toLocaleTimeString()} · ${freshnessLabel(r.quoteAt, now)}`}>
                   {formatUsd(r.sizeUsd, 0)}
                   {now - r.quoteAt > QUOTE_STALE_MS ? <span className="ml-1 text-[9px] text-ink-faint">stale</span> : null}
                 </td>
@@ -156,7 +156,7 @@ function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario 
                     <span className="ml-1 text-[9.5px] text-ink-mute">({formatUsd(r.shortfallUsd)})</span>
                   ) : null}
                 </td>
-                <td className="px-3 py-2 text-ink-mute" title="provider metric — separate concept from computed execution cost">
+                <td className="px-3 py-2 text-ink-mute" title="Provider metric — separate from computed execution cost">
                   {r.apiPriceImpactPct != null ? formatPct(r.apiPriceImpactPct * 100) : "—"}
                 </td>
                 <td className="px-3 py-2 text-ink-mute">{r.worstCaseUsd !== undefined ? formatUsd(r.worstCaseUsd) : "—"}</td>

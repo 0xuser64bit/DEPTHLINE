@@ -33,7 +33,7 @@ function IdentitySectionImpl({
       <SectionHeader
         index="01"
         title="Asset verification & market structure"
-        subtitle="Onchain facts first — checkable on any explorer. Market data is provider-reported and labelled per datum."
+        subtitle="Onchain facts first — verifiable on any explorer. Market data labelled by source."
         right={
           token ? (
             <div className="flex items-center gap-1.5">
@@ -47,7 +47,7 @@ function IdentitySectionImpl({
               ) : null}
             </div>
           ) : (
-            <Badge tone="fail">no metadata source</Badge>
+            <Badge tone="fail">no token metadata</Badge>
           )
         }
       />
@@ -96,14 +96,14 @@ function IdentitySectionImpl({
               label="mint authority"
               value={mint.mintAuthority ? "present" : "none"}
               tone={mint.mintAuthority ? "signal" : "pass"}
-              title={mint.mintAuthority ?? "no mint authority"}
+              title={mint.mintAuthority ?? "No mint authority"}
               provenance={mint.provenance}
             />
             <SheetCell
               label="freeze authority"
               value={mint.freezeAuthority ? "present" : "none"}
               tone={mint.freezeAuthority ? "fail" : "pass"}
-              title={mint.freezeAuthority ?? "no freeze authority"}
+              title={mint.freezeAuthority ?? "No freeze authority"}
               provenance={mint.provenance}
             />
             <SheetCell
@@ -112,7 +112,7 @@ function IdentitySectionImpl({
               provenance={
                 referencePrice
                   ? { kind: "jupiter", endpoint: "/price/v3", plan: referencePrice.plan ?? "keyless", retrievedAt: referencePrice.retrievedAt }
-                  : { kind: "unavailable", reason: "price v3 returned nothing" }
+                  : { kind: "unavailable", reason: "No Jupiter price returned" }
               }
             />
           </div>
@@ -126,7 +126,7 @@ function IdentitySectionImpl({
           </div>
           {!market && marketError ? (
             <div className="space-y-2 p-4">
-              <ErrorNote title="Market structure unavailable" detail={marketError} />
+              <ErrorNote title="Market data unavailable" detail={marketError} />
               <button type="button" onClick={onRetryMarket} className="label text-signal hover:underline">
                 retry market data →
               </button>
@@ -143,14 +143,14 @@ function IdentitySectionImpl({
                 <Stat
                   label="deduped pools"
                   value={market.dataGaps.includes("pool-list-truncated-to-first-page") ? `${market.pools.length}+` : String(market.pools.length)}
-                  title="pool addresses deduped across endpoints; + means the first page was full and more may exist"
+                  title="Unique pools across endpoints. “+” means the first page was full — more may exist."
                   provenance={market.pools[0]?.provenance}
                 />
                 <Stat
                   label="reserve liquidity"
                   value={formatUsd(market.totalReserveUsd, 0)}
                   unit="USD"
-                  title="Σ reserve_in_usd over deduped pools — pool-side TVL, NOT executable size"
+                  title="Total pool reserves (TVL) — not executable size. Capacity comes from live quotes."
                   provenance={market.pools[0]?.provenance ?? { kind: "unavailable", reason: "no pools" }}
                 />
                 <Stat
@@ -162,7 +162,7 @@ function IdentitySectionImpl({
                 <Stat
                   label="realized vol"
                   value={market.volatility.annualizedParkinson !== null ? formatPct(market.volatility.annualizedParkinson * 100, 0) : "insufficient"}
-                  title="Parkinson estimator from daily pool OHLCV"
+                  title="Parkinson volatility from daily OHLCV"
                   provenance={market.volatility.provenance}
                 />
               </div>
@@ -228,7 +228,7 @@ function PoolBars({ market }: { market: MarketQuality }) {
               rel="noreferrer"
               className="shrink-0 text-ink-faint hover:text-signal"
               aria-label={`open ${p.dex} pool on GeckoTerminal`}
-              title="open on GeckoTerminal"
+              title="Open on GeckoTerminal"
             >
               ↗
             </a>
@@ -236,7 +236,7 @@ function PoolBars({ market }: { market: MarketQuality }) {
         ))}
       </div>
       {market.pools.length > 6 ? (
-        <p className="mt-1.5 text-[10.5px] text-ink-mute">+{market.pools.length - 6} smaller pools</p>
+        <p className="mt-1.5 text-[10.5px] text-ink-mute">+{market.pools.length - 6} more pools</p>
       ) : null}
     </div>
   );
@@ -273,7 +273,7 @@ function HolderSectionImpl({ concentration, note, loading }: { concentration: Co
       return (
         <div className="border border-rule p-4">
           <div className="flex items-center gap-2 text-[12px] text-ink-dim">
-            <Spinner className="size-3" /> fetching holder snapshot…
+            <Spinner className="size-3" /> Fetching holder snapshot…
           </div>
           <div className="mt-3 space-y-1.5">
             {[0, 1, 2].map((i) => (
@@ -290,7 +290,7 @@ function HolderSectionImpl({ concentration, note, loading }: { concentration: Co
           <ProvenanceBadge provenance={{ kind: "unavailable", reason: note ?? "no source" }} />
         </div>
         <p className="mt-2 text-[11.5px] leading-relaxed text-ink-mute">
-          {note ?? "no holder data source responded."}
+          {note ?? "Holder snapshot unavailable."}
         </p>
       </div>
     );
@@ -323,8 +323,8 @@ function HolderSectionImpl({ concentration, note, loading }: { concentration: Co
         ))}
       </div>
       <p className="border-t border-rule px-4 py-2.5 text-[10.5px] leading-relaxed text-ink-mute">
-        Account-level distribution — multiple accounts can belong to one entity; vaults and exchange custody are not
-        separable here. A floor on concentration, never an accusation.
+        Account-level only: one entity can hold many accounts, and vault/custody balances aren’t separated.
+        Treat this as a floor on concentration — not an accusation.
       </p>
     </div>
   );

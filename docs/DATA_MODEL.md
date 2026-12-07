@@ -1,7 +1,7 @@
 # DATA_MODEL — internal types
 
-All types in `src/lib/types.ts`. Provider responses are normalized into these shapes
-before calculations; Zod schemas in `src/lib/schemas.ts`.
+All types in `src/lib/types.ts`. Provider responses normalize into these shapes before
+any calculation; Zod schemas in `src/lib/schemas.ts`.
 
 ```ts
 // ---- provenance ----------------------------------------------------------
@@ -161,8 +161,8 @@ interface AnalysisReport {
 
 ## Invariants (enforced by Zod + unit tests)
 
-1. Every numeric shown in the UI traces to `Provenance` — the UI renders provenance
-   badges from this data, never from hardcoded claims.
+1. Every number in the UI traces to `Provenance` — badges render from this data,
+   never from hardcoded claims.
 2. Raw amounts are strings; conversion to human units happens at the edge only.
 3. `sharePct` always uses the **verified** supply from mint verification, not a
    provider's total supply.

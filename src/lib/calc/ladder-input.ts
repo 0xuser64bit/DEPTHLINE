@@ -15,7 +15,7 @@ const MAX_SIZE_USD = 1_000_000_000;
 export function parseLadderInput(text: string): LadderParseResult {
   const tokens = text.split(/[\s,]+/).filter(Boolean);
   if (tokens.length === 0) {
-    return { sizes: null, error: "enter at least one ladder size" };
+    return { sizes: null, error: "Enter at least one size (USD)." };
   }
   const sizes: number[] = [];
   for (const raw of tokens) {
@@ -23,16 +23,16 @@ export function parseLadderInput(text: string): LadderParseResult {
     const isK = /k$/i.test(cleaned);
     const numPart = isK ? cleaned.slice(0, -1) : cleaned;
     if (!/^\d*\.?\d+$/.test(numPart)) {
-      return { sizes: null, error: `\u201C${raw}\u201D is not a valid USD size` };
+      return { sizes: null, error: `\u201C${raw}\u201D isn’t a valid USD size.` };
     }
     const value = Number(numPart) * (isK ? 1000 : 1);
     if (!Number.isFinite(value) || value <= 0 || value > MAX_SIZE_USD) {
-      return { sizes: null, error: `\u201C${raw}\u201D must be between 0 and ${MAX_SIZE_USD.toLocaleString()} USD` };
+      return { sizes: null, error: `\u201C${raw}\u201D must be above $0 and up to $${MAX_SIZE_USD.toLocaleString()}.` };
     }
     if (!sizes.includes(value)) sizes.push(value);
   }
   if (sizes.length > MAX_SIZES) {
-    return { sizes: null, error: `at most ${MAX_SIZES} sizes — remove ${sizes.length - MAX_SIZES}` };
+    return { sizes: null, error: `Up to ${MAX_SIZES} sizes — remove ${sizes.length - MAX_SIZES} extra.` };
   }
   return { sizes, error: null };
 }

@@ -26,8 +26,8 @@ Plan gates verified from docs: **Analyst+** = Analyst/Lite/Pro/Enterprise.
 | `/coins/markets?category=solana-ecosystem` ✅ (public v3 works keyless, rate-limited) | Listed coin market data | Free keyless | Public | 45s | Fallback discovery for listed tokens |
 | Keyless GeckoTerminal mirror (`api.geckoterminal.com/api/v2`) | Same onchain data, no key, ~30 RPM | Free | Public | Same | Fallback when CG key absent |
 
-**Key verification note:** without any key, `/onchain/*` on api.coingecko.com returns
-401 — the hackathon Analyst key (or free keyless GeckoTerminal mirror) is required.
+**Key check:** keyless `/onchain/*` on api.coingecko.com returns 401 — you need the
+hackathon Analyst key, or the free keyless GeckoTerminal mirror.
 
 ## 2. Jupiter
 
@@ -61,6 +61,6 @@ map to one beneficial owner (or a vault) — reports must state this limitation.
 
 One DEPTHLINE run ≈ token(1) + info(1) + pools(1) + pool-ohlcv(1) + top_holders(1) +
 quote ladder (≈6–12 Jupiter calls, separate quota) ⇒ ~5 CoinGecko calls ⇒ 500k credits
-≈ tens of thousands of runs/mo. Demo plan (10k) would starve the free deployment after
-launch; the hackathon key carries the event; post-hackathon the tool needs a Basic
-(100k, $35/mo) or paid-only holders ⇒ public-RPC fallback keeps MVP free.
+≈ tens of thousands of runs/mo. The Demo plan (10k) would starve a free deployment
+post-launch; the hackathon key carries the event. Afterwards: Basic (100k, $35/mo) —
+or paid holders with the public-RPC fallback keeping the MVP free.

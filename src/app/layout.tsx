@@ -22,9 +22,9 @@ const mono = IBM_Plex_Mono({
   display: "swap",
 });
 
-const TITLE = "DEPTHLINE — collateral preflight for Solana lending markets";
+const TITLE = "DEPTHLINE — collateral preflight for Solana lending";
 const DESCRIPTION =
-  "Before a token becomes collateral: executable liquidation capacity, live-quoted, evidence-backed. A collateral admission instrument for Solana lending market curators.";
+  "Paste a mint. Get live-quoted liquidation capacity at your exposure and cost limit — the largest sale that clears, where it breaks, and what stays uncovered.";
 
 export const viewport: Viewport = {
   themeColor: "#080a0c",

@@ -116,15 +116,15 @@ export function buildReport(input: ReportRequestInput): AnalysisReport {
   const present: string[] = [];
   const missing: { key: string; reason: string }[] = [];
   if (token) present.push("token-identity");
-  else missing.push({ key: "token-identity", reason: "no token metadata source responded" });
+  else missing.push({ key: "token-identity", reason: "No metadata source responded" });
   if (marketQuality && marketQuality.pools.length > 0) present.push("pool-discovery");
-  else missing.push({ key: "pool-discovery", reason: "pool data unavailable" });
+  else missing.push({ key: "pool-discovery", reason: "No pool data available" });
   if (marketQuality?.volatility.annualizedParkinson != null) present.push("volatility");
-  else missing.push({ key: "volatility", reason: "insufficient or unavailable OHLCV history" });
+  else missing.push({ key: "volatility", reason: "Insufficient OHLCV history" });
   if (concentration && concentration.accounts.length > 0) present.push("holder-concentration");
-  else missing.push({ key: "holder-concentration", reason: "requires CoinGecko Analyst key or Helius free key" });
+  else missing.push({ key: "holder-concentration", reason: "Needs a CoinGecko Analyst or Helius key" });
   if (capacity.rows.some((r) => r.status === "quoted")) present.push("executable-quotes");
-  else missing.push({ key: "executable-quotes", reason: "no quote succeeded at any tested size" });
+  else missing.push({ key: "executable-quotes", reason: "No quote succeeded at any tested size" });
 
   return {
     version: "1",

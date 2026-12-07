@@ -20,7 +20,7 @@ export default function Landing() {
             method
           </Link>
           <span className="num hidden items-center gap-1 border border-rule-strong px-2 py-1 text-[10px] text-ink-mute sm:inline-flex">
-            <kbd className="text-ink-faint">⌘K</kbd> to search
+            <kbd className="text-ink-faint">⌘K</kbd> quick preflight
           </span>
         </nav>
       </header>
@@ -32,19 +32,18 @@ export default function Landing() {
           <div className="flex flex-col justify-center">
             <p className="label mb-4 text-signal">Collateral preflight · Solana lending</p>
             <h1 className="max-w-2xl text-[34px] leading-[1.08] font-medium tracking-tight text-ink sm:text-[42px]">
-              Before a token becomes collateral, measure whether it can be sold.
+              Before a token becomes collateral, prove it can be sold.
             </h1>
             <p className="mt-5 max-w-xl text-[14px] leading-relaxed text-ink-dim">
-              Oracles price what a token is <em className="text-ink not-italic">worth</em>. They say nothing about
-              whether a defaulted position can be <em className="text-ink not-italic">sold</em>. DEPTHLINE sounds
-              the market — live quotations at the exact size your exposure implies — and reports the largest sale
-              that fits your execution-cost constraint, the cliff where it breaks, and everything it could not measure.
+              An oracle tells you what a token is <em className="text-ink not-italic">worth</em>. DEPTHLINE tells you
+              what you can actually <em className="text-ink not-italic">exit</em> — live quotes at your exposure size,
+              the largest sale inside your cost limit, the cliff beyond it, and everything left uncovered.
             </p>
             <div className="mt-7 max-w-xl">
               <MintSearch />
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-2">
-              <span className="label mr-1">try</span>
+              <span className="label mr-1">start with</span>
               {SAMPLES.map((s) => (
                 <Link
                   key={s.mint}
@@ -67,9 +66,9 @@ export default function Landing() {
             </div>
             <ShelfGlyph />
             <div className="mt-4 space-y-2.5 border-t border-rule pt-4">
-              <LegendRow color="bg-signal" title="Executable shelf" body="sizes that clear within your constraint" />
-              <LegendRow color="bg-fail" title="The cliff" body="where a liquidation stops being economic" />
-              <LegendRow color="bg-route" title="Uncovered exposure" body="the remainder with no acceptable exit" />
+              <LegendRow color="bg-signal" title="Executable shelf" body="sales that clear within your cost limit" />
+              <LegendRow color="bg-fail" title="The cliff" body="where liquidation stops paying" />
+              <LegendRow color="bg-route" title="Uncovered exposure" body="the remainder with no viable exit" />
             </div>
           </Frame>
         </section>
@@ -79,18 +78,18 @@ export default function Landing() {
         <section className="grid gap-px border border-rule bg-rule sm:grid-cols-3">
           <Thesis
             n="01"
-            title="Quotes, not reserves"
-            body="Pool TVL overstates what can be sold. Every rung is a live executable quotation — the onchain DEX lane and the aggregated/RFQ lane reported separately, never blended."
+            title="Executable quotes, not pool TVL"
+            body="Reserves flatter liquidity. Every rung is a live, executable quote — onchain DEX and aggregated/RFQ lanes kept separate, never blended."
           />
           <Thesis
             n="02"
-            title="Sized to the decision"
-            body="You state the exposure, the debt asset, and the cost you would tolerate at liquidation. DEPTHLINE reports the largest sale that fits — and exactly what remains uncovered."
+            title="Sized to your decision"
+            body="Set exposure, debt asset, and the execution cost you’ll accept. Get the largest sale that fits — and the exact remainder that doesn’t."
           />
           <Thesis
             n="03"
-            title="Evidence, with provenance"
-            body="Chain facts, provider data, derived math, and your own assumptions are labelled separately on every number. Absent data is reported as absent — never estimated."
+            title="Evidence you can audit"
+            body="Onchain facts, provider data, derived math, and your assumptions — labelled on every number. Missing data shows as missing. Never estimated."
           />
         </section>
 
@@ -100,11 +99,11 @@ export default function Landing() {
             <div>
               <p className="label text-signal">The preflight</p>
               <h2 className="mt-3 text-[24px] font-medium tracking-tight text-ink">
-                A sound line, run end to end.
+                Six stages. One decision.
               </h2>
               <p className="mt-3 max-w-md text-[13px] leading-relaxed text-ink-dim">
-                Six ordered stages. Each one adds evidence; none of them invent it. When a stage cannot be measured,
-                it says so and the report carries the gap forward.
+                Each stage adds evidence. Nothing invents it. If something can’t be measured, the report says so —
+                and carries the gap forward.
               </p>
               <div className="mt-6 space-y-3 border-t border-rule pt-5">
                 {PROVENANCE_METHODS.map((m) => (
@@ -135,9 +134,8 @@ export default function Landing() {
           </div>
 
           <p className="mt-8 max-w-3xl border-l-2 border-signal-dim pl-4 text-[12px] leading-relaxed text-ink-mute">
-            DEPTHLINE is an analysis instrument — not an oracle, not a risk model, not a recommendation. Quotations
-            are point-in-time observations. Capacity claims are bounded by the sizes actually tested. No composite
-            score is produced: read the evidence.{" "}
+            DEPTHLINE measures exit capacity — it is not an oracle, a risk score, or a recommendation. Quotes are
+            point-in-time; capacity is bounded by the sizes tested. No composite score: read the evidence.{" "}
             <Link href="/method" className="text-signal underline decoration-signal/40 underline-offset-2 hover:decoration-signal">
               Read the full method →
             </Link>
@@ -147,21 +145,21 @@ export default function Landing() {
 
       <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-rule py-5">
         <span className="text-[11px] text-ink-mute">
-          Data: CoinGecko (onchain) · Jupiter Swap/Price/Token APIs · Solana JSON-RPC — attributed per datum.
+          CoinGecko · Jupiter · Solana RPC — attributed on every datum.
         </span>
-        <span className="num text-[10.5px] text-ink-faint">v1 · read-only · no wallet, no transactions</span>
+        <span className="num text-[10.5px] text-ink-faint">v1 · read-only · no wallet · no transactions</span>
       </footer>
     </div>
   );
 }
 
 const STAGES = [
-  { title: "Verify the mint onchain", body: "decimals, supply, mint & freeze authorities — SPL vs Token-2022." },
-  { title: "Map market structure", body: "pools per venue, reserves, volume, realized volatility." },
-  { title: "Size the scenario", body: "exposure, debt asset, and the execution-cost constraint you accept." },
-  { title: "Quote the ladder", body: "a live quotation at each rung, streamed as it lands." },
-  { title: "Bound the capacity", body: "largest passing size, the cliff, and the uncovered remainder." },
-  { title: "Assemble the assessment", body: "deterministic findings — carried with everything that could not be measured." },
+  { title: "Verify the mint onchain", body: "Decimals, supply, mint & freeze authorities — SPL vs Token-2022." },
+  { title: "Map the market", body: "Pools, reserves, volume, realized volatility — by venue." },
+  { title: "Set your scenario", body: "Exposure, debt asset, and the cost you’ll accept at liquidation." },
+  { title: "Quote the ladder", body: "A live executable quote at every size, streamed as it lands." },
+  { title: "Bound the capacity", body: "Largest sale that clears, the cliff, and what’s left uncovered." },
+  { title: "Assemble the assessment", body: "Deterministic findings — with every gap carried forward, labelled." },
 ];
 
 function Thesis({ n, title, body }: { n: string; title: string; body: string }) {
