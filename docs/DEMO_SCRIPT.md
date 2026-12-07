@@ -1,6 +1,8 @@
 # Demo script (4 minutes)
 
 ## Setup before recording
+- Narration figures below are from the rehearsal run — markets move, so point at
+  the live on-screen values while recording rather than reading these numbers.
 - `pnpm dev` (or deployed Workers URL)
 - Have three tabs ready: JUP (liquid), WIF (mid), swarms (long-tail)
 - Optional: run `COINGECKO_API_KEY` with the hackathon Analyst key so holders render
@@ -31,7 +33,7 @@ Click **Quote liquidation ladder**.
 
 **1:15 — The signature moment.**
 "Each rung is a live quote — not a reserve estimate. Watch the rows land: at $100 the cost is
-0.6%; by $25,000 it's over 5% — past my constraint. The engine then bisects the boundary
+near zero; by the upper rungs it's over 5% — past my constraint. The engine then bisects the boundary
 adaptively: $12,600... $15,800... $19,900 — the largest sale that still fits."
 
 Point at the chart: "The curve against the constraint line is the whole story. The shaded region

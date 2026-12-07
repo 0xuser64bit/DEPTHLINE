@@ -26,9 +26,10 @@ ranges are rejected at input validation.
 
 ## 2. Reference pricing
 
-- `refPrice(mint)` = sourced price from Jupiter Price v3 (primary) or CoinGecko
-  onchain token price (secondary; must be flagged as such). Stored with
-  `source`, `retrievedAt`, `blockId` where available.
+- `refPrice(mint)` = the sourced Jupiter Price v3 price used by every route in
+  v1. (CoinGecko's snapshot price is fetched for identity enrichment only and is
+  never used as a reference price.) Stored with `source`, `retrievedAt`, `blockId`
+  where available.
 - **Stablecoins are not assumed to be $1.** USDC is priced from the same source as
   every other asset; its deviation from $1 is displayed in the report.
 - `referenceUsdValue(rawAmount, decimals, refPrice)` = human(raw) × refPrice.
@@ -64,13 +65,14 @@ Ladder execution: sizes ascending; each gets up to N quote attempts (engines in
 configured order). For each size:
 
 - `pass(i)` = quote exists AND shortfallPct ≤ constraint.
-- If a size passes, the next size is tried. If a size fails, sizes ≥ it are still
-  quoted **only if** configured `continueBeyondCliff` (default: yes, capped) — because
-  routes change with size and a larger size can occasionally route better; the cliff
-  is where the *first* violation occurs, not necessarily monotonic.
-- **Adaptive refinement (v1.1):** between the last passing size and first failing
-  size, up to 3 bisection sizes (each quoted) refine the boundary; refinement sizes
-  are marked `refined: true`.
+- If a size fails, larger sizes are still quoted (per enabled engine, ascending) —
+  because routes change with size and a larger size can occasionally route better;
+  the cliff is where the *first* violation occurs, not necessarily monotonic.
+  Execution aborts only after 3 consecutive non-route failures.
+- **Adaptive refinement:** between the last passing size and first failing quoted
+  size, up to 3 geometric bisection sizes (each quoted, on the cliff row's lane)
+  refine the boundary. Refined rows are ordinary `QuoteRow`s — there is no marker
+  field distinguishing them.
 - `maxObservedPassingSize` = largest size whose quote passed.
 - If the largest configured ladder size passes ⇒ capacity is reported as
   `"≥ {largest} (bound of tested range; true maximum unknown)"`. **No extrapolation.**
@@ -88,11 +90,12 @@ configured order). For each size:
 - Historical volatility (Parkinson, from pool/token OHLCV, daily):
   `σ_p = sqrt( (1/(4 ln 2)) · mean( ln(H/L)^2 ) )` annualized by √365.
   Requires ≥5 usable candles; else `insufficient_history`.
-- Liquidity stability (Analyst key): ratio of 7d liquidity removed vs added from
-  `liquidity_events` (window per availability); missing ⇒ labeled missing.
+- Liquidity stability (7d removed-vs-added from `liquidity_events`) is **not
+  implemented in v1** — the type carries an optional field for a future Analyst-key
+  metric, and nothing estimates it from other data in the meantime.
 - Freshness: each data item carries `retrievedAt`; the report computes age and the
-  UI shows it. Items older than 120s are marked stale for quotes, 15min for market
-  data, 60min for holder snapshots.
+  UI shows it. Quote rows are flagged stale past 120s; market and holder data
+  carry retrieval timestamps/age labels but no stale flag in v1.
 
 ## 6. Concentration (account-level, limitations stated)
 

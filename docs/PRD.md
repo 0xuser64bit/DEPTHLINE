@@ -43,9 +43,9 @@ Not a token scanner. Every screen connects market data to that decision.
 | Debt asset | Output of liquidation sale | USDC |
 | Exposure | Collateral value backing debt that may need liquidation | [$50,000] |
 | Impact constraint | Max acceptable total execution cost (shortfall %) at liquidation size | [5%] |
-| Ladder | Quote sizes in USD | [1K, 5K, 10K, 25K, 50K, 100K] (auto-truncated near liquidity) |
+| Ladder | Quote sizes in USD | [100, 500, 1K, 5K, 10K, 25K, 50K, 100K] (auto-fitted/truncated relative to observed reserve liquidity) |
 | Slippage tolerance | Jupiter quote slippage parameter | [50 bps] |
-| Route mode | Onchain DEX (build) / Aggregated incl. RFQ (order) / Both | [Both] |
+| Route mode | Onchain DEX (build) / Aggregated incl. RFQ (order) / Both | [Onchain DEX] |
 
 The **required liquidation size** is the exposure (what must be sold if the position
 defaults) — the engine tests whether the market can execute *that* size within the
@@ -56,7 +56,7 @@ constraint, reporting the largest passing size and the uncovered remainder.
 1. **Market identity** — verified mint, symbol/name, decimals, program, authorities,
    data completeness (which evidence is present/absent).
 2. **Market quality** — reference price (+source+time), pool count/reserves, volumes,
-   historical volatility, LP stability where data exists, freshness indicators.
+   historical volatility, freshness indicators. (LP-stability metrics are not in v1.)
 3. **Concentration** — top-account shares, concentration metric (account-level),
    authority flags, labeled limitations (accounts ≠ beneficial owners).
 4. **Executable liquidation capacity** (signature section) — quote ladder table+chart:

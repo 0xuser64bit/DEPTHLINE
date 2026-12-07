@@ -39,7 +39,7 @@ keyless; `JUPITER_API_KEY` via `x-api-key` header. Token/Price/Swap share one bu
 |---|---|---|---|
 | `GET /swap/v2/build` ✅ live-tested | Quote (inAmount, outAmount, otherAmountThreshold, priceImpactPct, routePlan legs w/ AMM labels+percent) **+ raw swap instructions (ignored)** | **Metis onchain routing only** — no RFQ. Requires `taker` (any valid pubkey; no tx signed/sent). This is DEPTHLINE's primary capacity engine: "what DEX liquidity can actually execute." | DEX-only liquidation quotes |
 | `GET /swap/v2/order` ✅ live-tested | Quote + tx; **router field** ("jupiterz" etc. = RFQ; "metis" = onchain) | Meta-aggregator: Metis + JupiterZ RFQ + Dflow + OKX. **Not pool liquidity** — MM inventory. Shown as separate lane | Aggregated/RFQ lane, explicitly labeled |
-| `directRouteOnly=true` ✅ live-tested | Single-AMM route | On /order; used to demonstrate pure-pool quoting | Route composition analysis |
+| `directRouteOnly=true` ✅ live-tested | Single-AMM route | On /order; supported by the adapter's `directRouteOnly` option but not passed by any product caller in v1 | Route composition analysis (adapter capability) |
 | `GET /price/v3?ids=` ✅ | usdPrice, liquidity, blockId, decimals | Sourced reference prices (USDC ≠ $1 assumed — measured) | Reference pricing for shortfall math |
 | `GET /tokens/v2/search?query=` ✅ | Metadata: decimals, supply, liquidity, organicScore(+Label), topHolders, tokenProgram, icon | Free | Token discovery + fallback metadata |
 | `GET /tokens/v2/` variants (recent/toporganic…) | Discovery feeds | Optional | Asset pickers |

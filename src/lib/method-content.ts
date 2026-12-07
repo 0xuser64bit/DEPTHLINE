@@ -33,7 +33,7 @@ export const METHOD_SECTIONS: MethodEntry[] = [
     id: "pricing",
     n: "02",
     title: "Reference pricing",
-    body: "Every value is anchored to a sourced reference price at quote time — Jupiter Price v3 first, CoinGecko onchain second. Stablecoins are never assumed to be worth $1: their peg deviation is computed and shown. Quoted output is valued at the debt asset's own sourced price, not its face amount.",
+    body: "Every value is anchored to a sourced Jupiter Price v3 reference price at quote time. Stablecoins are never assumed to be worth $1: their peg deviation is computed and shown. Quoted output is valued at the debt asset's own sourced price, not its face amount.",
     formulas: [
       { expr: "referenceValue(raw, price, d) = human(raw, d) × price", note: "" },
       { expr: "pegDeviation = |price − 1| × 100", note: "stables only" },
@@ -80,7 +80,7 @@ export const METHOD_SECTIONS: MethodEntry[] = [
     ],
     rules: [
       "Pools are deduped by address before any total is taken.",
-      "Freshness is carried per datum: quotes flag stale past 120s, market data past 15min, holders past 60min.",
+      "Freshness is carried per datum: quotes flag stale past 120s; market and holder data show their retrieval age.",
     ],
   },
   {

@@ -1,11 +1,14 @@
 # BUILD_PLAN — execution order with verification gates
 
-## Stage 2 → 8 commits (each verified before the next)
+## Execution record — commits 2 → 13 (each verified before the next)
+
+Historical build record for v1; the shipped implementation is described by
+ARCHITECTURE.md, API_DESIGN.md, and CALCULATIONS.md.
 
 | # | Commit | Contents | Gate |
 |---|---|---|---|
 | 2 | spec | PRD, ARCHITECTURE, DATA_MODEL, CALCULATIONS, API_DESIGN, SECURITY, BUILD_PLAN | docs complete, cross-consistent |
-| 3 | scaffold | Next.js 15 + TS strict + Tailwind v4 + design tokens + base UI kit (Button/Input/Badge/Stat/Provenance) + env module + Zod schemas + cache + rate limiter + logger | `pnpm build` passes; app boots; strict TS clean |
+| 3 | scaffold | Next.js (App Router) + TS strict + Tailwind v4 + design tokens + base UI kit (Button/Input/Badge/Stat/Provenance) + env module + Zod schemas + cache + rate limiter + logger | `pnpm build` passes; app boots; strict TS clean |
 | 4 | provider: solana | JSON-RPC adapter (Helius/public fallback), mint verify, holders; Zod schemas | adapter unit tests with fixtures; live smoke vs public RPC |
 | 5 | provider: coingecko | onchain token/pools/ohlcv/holders adapter + keyless mirror fallback | unit tests + live smoke (keyless mirror) |
 | 6 | provider: jupiter | price v3, token search, `/swap/v2/build` + `/swap/v2/order` quotes; rate-header pacing | unit tests + live smoke on 3 tier assets |
@@ -14,7 +17,7 @@
 | 9 | ui shell | landing, asset search/selection, design system finalized | responsive; premium visual bar |
 | 10 | ui workflow | overview → market intelligence → scenario builder → live ladder stream → assessment | full workflow on JUP/WIF/swarms with real data |
 | 11 | report | evidence report view, export (JSON/copy/share), print | export self-contained |
-| 12 | tests+hardening | failure-state UI (CG down, no route, no holders, invalid mint, 429), fixtures, e2e script | all Stage 7 cases pass |
+| 12 | tests+hardening | failure-state UI (CG down, no route, no holders, invalid mint, 429), fixtures, e2e script | all CALCULATIONS §8 cases pass |
 | 13 | deploy+docs | wrangler config, README, .env.example, demo script, attribution | deployed on Cloudflare free; zero secrets in repo |
 
 ## Definition of done per stage

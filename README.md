@@ -79,11 +79,11 @@ dark rooms by people with capital at risk.
 | Landing — the thesis, drawn | `/` |
 | Workbench — dossier → scenario → readings → assessment | `/analyze/{mint}` |
 | Method — every formula, unit, and failure rule | `/method` |
-| Command palette — ⌘K / Ctrl-K, paste-to-run | anywhere |
+| Command palette — ⌘K / Ctrl-K, paste-to-run | landing + workbench |
 
 Report share links are **self-contained**: the whole report is compressed into
 the URL fragment and never sent to the server, so a link outlives the in-memory
-store. Print the assessment for a governance memo; export the raw ladder as CSV. |
+store. Print the assessment for a governance memo; export the raw ladder as CSV.
 
 ## Quick start
 
