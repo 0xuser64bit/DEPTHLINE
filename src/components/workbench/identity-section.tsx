@@ -132,7 +132,7 @@ function IdentitySectionImpl({
               </button>
             </div>
           ) : !market ? (
-            <div className="space-y-2 p-4" aria-label="loading market structure">
+            <div className="space-y-2 p-4" role="status" aria-label="Loading market structure">
               {[...Array(4)].map((_, i) => (
                 <div key={i} className="h-8 animate-pulse bg-rule/50" />
               ))}
@@ -271,7 +271,7 @@ function HolderSectionImpl({ concentration, note, loading }: { concentration: Co
   if (!concentration) {
     if (loading) {
       return (
-        <div className="border border-rule p-4" aria-label="loading holder concentration">
+        <div className="border border-rule p-4">
           <div className="flex items-center gap-2 text-[12px] text-ink-dim">
             <Spinner className="size-3" /> fetching holder snapshot…
           </div>
