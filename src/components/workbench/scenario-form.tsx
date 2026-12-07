@@ -152,7 +152,7 @@ function ScenarioFormImpl({
 
       {/* decision fields — the scenario you are testing */}
       <div className="grid divide-rule sm:grid-cols-2 sm:divide-x lg:grid-cols-4">
-        <Cell label="Exposure" hint="USD" note="collateral value that may need to be sold at once">
+        <Cell label="Exposure" htmlFor="scenario-exposure" hint="USD" note="collateral value that may need to be sold at once">
           <DraftNumberInput
             id="scenario-exposure"
             name="exposureUsd"
@@ -163,7 +163,7 @@ function ScenarioFormImpl({
             onCommit={(n) => patch({ exposureUsd: n })}
           />
         </Cell>
-        <Cell label="Cost constraint" hint="%" note="max total execution cost tolerated at liquidation">
+        <Cell label="Cost constraint" htmlFor="scenario-impact" hint="%" note="max total execution cost tolerated at liquidation">
           <DraftNumberInput
             id="scenario-impact"
             name="impactConstraintPct"
@@ -175,7 +175,7 @@ function ScenarioFormImpl({
             onCommit={(n) => patch({ impactConstraintPct: n })}
           />
         </Cell>
-        <Cell label="Quote slippage" hint="bps" note="worst-case bound on each quotation">
+        <Cell label="Quote slippage" htmlFor="scenario-slippage" hint="bps" note="worst-case bound on each quotation">
           <DraftNumberInput
             id="scenario-slippage"
             name="slippageBps"
@@ -187,7 +187,7 @@ function ScenarioFormImpl({
             onCommit={(n) => patch({ slippageBps: n })}
           />
         </Cell>
-        <Cell label="Debt asset" hint="output of the sale" note="priced from the same source — never assumed $1">
+        <Cell label="Debt asset" htmlFor="scenario-debt" hint="output of the sale" note="priced from the same source — never assumed $1">
           <DebtSelect value={scenario.debtMint} disabled={disabled} onChange={(v) => patch({ debtMint: v })} />
         </Cell>
       </div>
@@ -269,18 +269,22 @@ export const ScenarioForm = memo(ScenarioFormImpl);
 
 function Cell({
   label,
+  htmlFor,
   hint,
   note,
   children,
 }: {
   label: string;
+  htmlFor: string;
   hint?: string;
   note: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="p-4">
-      <Label hint={hint}>{label}</Label>
+      <Label htmlFor={htmlFor} hint={hint}>
+        {label}
+      </Label>
       {children}
       <p className="mt-1.5 text-[10.5px] leading-snug text-ink-mute">{note}</p>
     </div>
