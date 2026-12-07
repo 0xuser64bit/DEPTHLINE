@@ -167,7 +167,7 @@ function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario 
                       {dedupe(r.legs.map((l) => l.label)).length > 3 ? "…" : ""}
                     </span>
                   ) : (
-                    <span className="text-fail/80" title={r.error}>
+                    <span className="text-fail" title={r.error}>
                       {r.status === "failed" ? "failed" : "no route"}
                     </span>
                   )}

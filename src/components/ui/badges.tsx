@@ -23,7 +23,7 @@ const PROV_TONE: Record<Provenance["kind"], string> = {
   jupiter: "border-signal-dim text-signal/90",
   derived: "border-rule-strong text-ink-mute",
   user: "border-rule-strong text-ink-mute",
-  unavailable: "border-fail-dim text-fail/80",
+  unavailable: "border-fail-dim text-fail",
 };
 
 export function ProvenanceBadge({

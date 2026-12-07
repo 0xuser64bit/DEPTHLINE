@@ -29,7 +29,7 @@
   --color-ink: #eaeef1;
   --color-ink-dim: #a7b1bb;
   --color-ink-mute: #7d8894; /* AA on panel */
-  --color-ink-faint: #59636d; /* decoration only, never body copy */
+  --color-ink-faint: #7d8894; /* AA on panel — hints and small labels must stay legible */
 
   /* ---- signal: the measurement lane ------------------------------------ */
   --color-signal: #eaa23c;
