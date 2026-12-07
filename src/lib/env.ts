@@ -16,7 +16,6 @@ export const env = {
   solanaRpcUrl: process.env.SOLANA_RPC_URL ?? "",
 
   jupiterBaseUrl: process.env.JUPITER_BASE_URL ?? "https://api.jup.ag",
-  coingeckoBaseUrl: process.env.COINGECKO_BASE_URL ?? "https://api.coingecko.com/api/v3",
   geckoTerminalBaseUrl: process.env.GECKOTERMINAL_BASE_URL ?? "https://api.geckoterminal.com/api/v2",
   // publicnode permits datacenter egress; the official public RPC blocks cloud
   // providers (403) — order matters for Workers deployments

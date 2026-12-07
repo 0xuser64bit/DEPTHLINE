@@ -10,9 +10,7 @@ build/
 .wrangler/
 
 # env — real keys never committed; example file stays
-.env
-.env.local
-.env.*.local
+.env*
 !.env.example
 
 # misc
