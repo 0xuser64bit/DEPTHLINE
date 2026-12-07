@@ -25,3 +25,6 @@ yarn-debug.log*
 coverage/
 *.tsbuildinfo
 .playwright-cli/
+
+# audit artifacts (local evidence)
+artifacts/

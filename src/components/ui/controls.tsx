@@ -6,16 +6,18 @@ import { cn } from "@/lib/cn";
  */
 const variants = {
   primary:
-    "bg-signal text-canvas font-medium hover:bg-signal-bright disabled:opacity-35 disabled:hover:bg-signal",
+    "bg-signal text-canvas hover:bg-signal-bright disabled:opacity-35 disabled:hover:bg-signal",
   outline:
     "border border-rule-strong text-ink hover:border-signal hover:text-signal-bright disabled:opacity-35",
   ghost: "text-ink-dim hover:text-ink hover:bg-panel-3 disabled:opacity-35",
 } as const;
 
+// Height/padding only — the type size and weight come from the `.label`
+// register the button is built on, so a `text-*` utility here would fight it.
 const sizes = {
-  sm: "h-6 px-2 text-[11px] gap-1.5",
-  md: "h-8 px-3 text-[12.5px] gap-2",
-  lg: "h-10 px-4 text-[13px] gap-2",
+  sm: "h-6 px-2 gap-1.5",
+  md: "h-8 px-3 gap-2",
+  lg: "h-10 px-4 gap-2",
 } as const;
 
 export function Button({
@@ -32,7 +34,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "label inline-flex cursor-pointer items-center justify-center text-[10.5px] select-none",
+        "label inline-flex cursor-pointer items-center justify-center select-none",
         variants[variant],
         sizes[size],
         className,
