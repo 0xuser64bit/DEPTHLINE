@@ -51,7 +51,6 @@
 
   /* square geometry — an instrument has edges, not pillows */
   --radius-xs: 1px;
-  --radius-sm: 2px;
 }
 
 /*
@@ -122,13 +121,6 @@
 
   /* ---- structure: frames, not cards ------------------------------------ */
 
-  /* A frame is a rule-box — square, hairline, no shadow. */
-  .frame {
-    position: relative;
-    background: var(--color-panel);
-    border: 1px solid var(--color-rule);
-  }
-
   /* Registration ticks — two corners marked like a survey drawing frame. */
   .ticked::before,
   .ticked::after {
@@ -149,20 +141,6 @@
     bottom: -1px;
     border-right: 1px solid var(--color-rule-bright);
     border-bottom: 1px solid var(--color-rule-bright);
-  }
-
-  /* Field rows on the instrumentation readouts are ruled, not boxed. */
-  .rule-x {
-    border-bottom: 1px solid var(--color-rule);
-  }
-  .rule-t {
-    border-top: 1px solid var(--color-rule);
-  }
-
-  /* Vertical rule rhythm — used once, as a quiet measurement bed, never as a hero. */
-  .tick-bed {
-    background-image: linear-gradient(to right, var(--color-rule) 1px, transparent 1px);
-    background-size: 48px 100%;
   }
 
   /* ---- thin scrollbars ------------------------------------------------- */
