@@ -234,7 +234,7 @@ function PoolBars({ market }: { market: MarketQuality }) {
               href={`https://www.geckoterminal.com/solana/pools/${p.address}`}
               target="_blank"
               rel="noreferrer"
-              className="shrink-0 text-ink-faint hover:text-signal"
+              className="flex size-6 shrink-0 items-center justify-center text-ink-faint hover:text-signal"
               aria-label={`open ${p.dex} pool on GeckoTerminal`}
               title="Open on GeckoTerminal"
             >
