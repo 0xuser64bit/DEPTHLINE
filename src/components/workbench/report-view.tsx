@@ -231,7 +231,7 @@ function verdictText(r: AnalysisReport): string {
     case "capacity_insufficient":
       return `No tested size met your constraint. At these settings, this exposure can’t be liquidated at acceptable cost today.`;
     case "capacity_unknown":
-      return `Every tested size passed. Capacity is at least the largest tested size — the true maximum wasn’t probed.`;
+      return `Every tested size passed, so capacity is at least ${formatUsd(r.capacity.maxObservedPassingUsd ?? 0, 0)}. Your ${formatUsd(r.scenario.exposureUsd, 0)} exposure wasn’t fully probed, so coverage is unproven.`;
     case "no_executable_route":
       return `Jupiter found no executable route to the debt asset at any tested size. No liquidation path is currently observed.`;
     case "insufficient_data":
