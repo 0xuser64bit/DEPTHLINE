@@ -5,7 +5,7 @@ import type { MarketQuality, MintVerification, ReferencePrice, TokenIdentity, Co
 import { SectionHeader, Stat, Spinner, ErrorNote } from "@/components/ui/display";
 import { ProvenanceBadge, Badge } from "@/components/ui/badges";
 import { freshnessLabel } from "@/lib/calc/market";
-import { formatPct, formatUsd, humanAmount } from "@/lib/calc/amount";
+import { formatNumber, formatPct, formatUsd, humanAmount } from "@/lib/calc/amount";
 
 /**
  * Station 01 — the asset dossier. Onchain facts lead (they are checkable on any
@@ -149,14 +149,12 @@ function IdentitySectionImpl({
                 <Stat
                   label="reserve liquidity"
                   value={formatUsd(market.totalReserveUsd, 0)}
-                  unit="USD"
                   title="Total pool reserves (TVL) — not executable size. Capacity comes from live quotes."
                   provenance={market.pools[0]?.provenance ?? { kind: "unavailable", reason: "no pools" }}
                 />
                 <Stat
                   label="volume 24h"
                   value={formatUsd(market.volumeUsd24h, 0)}
-                  unit="USD"
                   provenance={market.pools[0]?.provenance}
                 />
                 <Stat
@@ -244,7 +242,7 @@ function PoolBars({ market }: { market: MarketQuality }) {
 
 function formatSupply(supplyRaw: string, decimals: number): string {
   try {
-    return formatUsd(humanAmount(BigInt(supplyRaw), decimals), 0);
+    return formatNumber(humanAmount(BigInt(supplyRaw), decimals), 0);
   } catch {
     return supplyRaw;
   }

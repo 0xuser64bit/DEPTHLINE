@@ -55,11 +55,18 @@ export function usdValue(raw: bigint, refPrice: number, decimals: number): numbe
   return humanAmount(raw, decimals) * refPrice;
 }
 
-export function formatUsd(n: number | null | undefined, maxFrac = 2): string {
+/** Locale number with magnitude-scaled precision. Unit-agnostic. */
+export function formatNumber(n: number | null | undefined, maxFrac = 2): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "—";
   const abs = Math.abs(n);
   const frac = abs >= 1000 ? maxFrac : abs >= 1 ? Math.min(4, maxFrac + 2) : Math.min(8, maxFrac + 6);
   return n.toLocaleString("en-US", { maximumFractionDigits: frac, minimumFractionDigits: 0 });
+}
+
+/** USD amount with its symbol. Prose and unlabeled cells must carry it. */
+export function formatUsd(n: number | null | undefined, maxFrac = 2): string {
+  const body = formatNumber(n, maxFrac);
+  return body === "—" ? body : `$${body}`;
 }
 
 export function formatPct(n: number | null | undefined, digits = 2): string {

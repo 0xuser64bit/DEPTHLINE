@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPct, formatUsd, humanAmount, rawAmount } from "./amount";
+import { formatNumber, formatPct, formatUsd, humanAmount, rawAmount } from "./amount";
 import { rawForUsd, usdValueOf } from "./price";
 
 describe("rawAmount (USD → raw bigint via decimal strings)", () => {
@@ -70,9 +70,11 @@ describe("price sizing regressions", () => {
 });
 
 describe("formatters", () => {
-  it("formatUsd", () => {
-    expect(formatUsd(50000)).toBe("50,000");
+  it("formatUsd carries the symbol; formatNumber does not", () => {
+    expect(formatUsd(50000)).toBe("$50,000");
     expect(formatUsd(null)).toBe("—");
+    expect(formatNumber(50000)).toBe("50,000");
+    expect(formatNumber(null)).toBe("—");
   });
   it("formatPct keeps sign", () => {
     expect(formatPct(-0.387)).toBe("-0.39%");
