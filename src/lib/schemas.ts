@@ -341,7 +341,9 @@ export const CgTopHolders = z.object({
 export const JupPriceV3 = z.record(
   z.string(),
   z.object({
-    usdPrice: z.number(),
+    // A mint the provider can’t price may come back null/absent; one unpriced
+    // asset must not fail the whole batch.
+    usdPrice: z.number().nullable().optional(),
     blockId: z.number().optional(),
     decimals: z.number().optional(),
     liquidity: z.number().nullable().optional(),

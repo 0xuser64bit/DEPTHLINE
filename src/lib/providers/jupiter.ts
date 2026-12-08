@@ -42,7 +42,8 @@ export interface PriceResult {
 
 export async function referencePrices(mints: string[]): Promise<Record<string, PriceResult>> {
   if (mints.length === 0) return {};
-  const ids = mints.join(",");
+  // The id list is a set: order and repetition must not split the cache.
+  const ids = [...new Set(mints)].sort().join(",");
   const { value: d, retrievedAt } = await cachedWithMeta(`jup:price:${ids}`, 10_000, async () => {
     const url = `${BASE}/price/v3?ids=${ids}`;
     const { data } = await gate.run(() =>
@@ -52,6 +53,7 @@ export async function referencePrices(mints: string[]): Promise<Record<string, P
   });
   const out: Record<string, PriceResult> = {};
   for (const [mint, v] of Object.entries(d)) {
+    if (typeof v.usdPrice !== "number" || !Number.isFinite(v.usdPrice) || v.usdPrice <= 0) continue;
     out[mint] = { usdPrice: v.usdPrice, blockId: v.blockId, retrievedAt };
   }
   return out;

@@ -100,6 +100,26 @@ describe("jupiter adapter (fixtures)", () => {
     expect(p["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"]).toMatchObject({ usdPrice: 0.999477 });
     expect(p["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"].retrievedAt).toBeTypeOf("number");
   });
+
+  it("drops an unpriced mint instead of failing the whole batch", async () => {
+    const A = "A".repeat(32);
+    const B = "B".repeat(32);
+    stubFetch(() => json({ [A]: { usdPrice: 0.5 }, [B]: { usdPrice: null } }));
+    const { referencePrices } = await import("./jupiter");
+    const p = await referencePrices([A, B]);
+    expect(p[A].usdPrice).toBe(0.5);
+    expect(p[B]).toBeUndefined();
+  });
+
+  it("caches reference prices independent of mint order", async () => {
+    const A = "C".repeat(32);
+    const B = "D".repeat(32);
+    const mock = stubFetch(() => json({ [A]: { usdPrice: 1 }, [B]: { usdPrice: 2 } }));
+    const { referencePrices } = await import("./jupiter");
+    await referencePrices([A, B]);
+    await referencePrices([B, A]);
+    expect(mock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("coingecko adapter (fixtures, keyless)", () => {
