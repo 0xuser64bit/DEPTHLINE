@@ -151,7 +151,7 @@ function ScenarioFormImpl({
       </div>
 
       {/* decision fields — the scenario you are testing */}
-      <div className="grid divide-rule sm:grid-cols-2 sm:divide-x lg:grid-cols-4">
+      <div className="grid gap-px bg-rule sm:grid-cols-2 lg:grid-cols-4">
         <Cell label="Exposure" htmlFor="scenario-exposure" hint="USD" note="Value that may need to be sold in one liquidation">
           <DraftNumberInput
             id="scenario-exposure"
@@ -193,8 +193,8 @@ function ScenarioFormImpl({
       </div>
 
       {/* ladder + lanes */}
-      <div className="grid divide-rule border-t border-rule lg:grid-cols-[1.4fr_1fr] lg:divide-x">
-        <div className="p-4">
+      <div className="grid gap-px border-t border-rule bg-rule lg:grid-cols-[1.4fr_1fr]">
+        <div className="bg-canvas p-4">
           <Label htmlFor="scenario-ladder" hint="comma-separated USD sizes · max 12">
             Quote ladder
           </Label>
@@ -244,7 +244,7 @@ function ScenarioFormImpl({
           )}
         </div>
 
-        <div className="p-4">
+        <div className="bg-canvas p-4">
           <Label>Quote lanes</Label>
           <Segmented<Engine>
             ariaLabel="quote lanes"
@@ -281,7 +281,7 @@ function Cell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="p-4">
+    <div className="bg-canvas p-4">
       <Label htmlFor={htmlFor} hint={hint}>
         {label}
       </Label>

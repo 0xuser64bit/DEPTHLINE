@@ -67,7 +67,7 @@ export function LadderDisplay({
 
           {/* capacity summary */}
           {capacity ? (
-            <div className="grid grid-cols-2 divide-x divide-rule border border-rule sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-px border border-rule bg-rule sm:grid-cols-4">
               <SummaryCell
                 label="observed capacity"
                 value={capacity.maxObservedPassingUsd !== null ? formatUsd(capacity.maxObservedPassingUsd, 0) : "none"}
@@ -105,7 +105,7 @@ export function LadderDisplay({
 function SummaryCell({ label, value, tone }: { label: string; value: string; tone?: "pass" | "fail" | "signal" }) {
   const cls = tone === "pass" ? "text-pass" : tone === "fail" ? "text-fail" : tone === "signal" ? "text-signal-bright" : "text-ink";
   return (
-    <div className="p-3.5">
+    <div className="bg-canvas p-3.5">
       <span className="label">{label}</span>
       <div className={`num mt-1.5 text-[16px] font-medium ${cls}`}>{value}</div>
     </div>
@@ -129,10 +129,11 @@ function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario 
     >
       {/* Fixed layout: streaming rows must never resize columns under the reader. */}
       <table className="ladder-table num w-full min-w-[960px] table-fixed text-left text-[11.5px]">
+        <caption className="sr-only">Executable quote ladder, one row per sale size and lane</caption>
         <thead>
           <tr className="border-b border-rule-strong">
             {COLUMNS.map((c) => (
-              <th key={c.h} title={c.title} className={`label px-3 py-2 font-medium ${c.w}`}>
+              <th key={c.h} scope="col" title={c.title} className={`label px-3 py-2 font-medium ${c.w}`}>
                 {c.h}
               </th>
             ))}

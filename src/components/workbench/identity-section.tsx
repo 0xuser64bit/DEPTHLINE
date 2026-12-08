@@ -74,7 +74,9 @@ function IdentitySectionImpl({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3">
+          {/* Hairlines come from the 1px grid gap, so they stay correct at
+              both 2 and 3 columns (a 3n+1 border rule breaks at 2 columns). */}
+          <div className="grid grid-cols-2 gap-px bg-rule sm:grid-cols-3">
             <SheetCell label="program" value={mint.program} provenance={mint.provenance} />
             <SheetCell label="decimals" value={String(mint.decimals)} provenance={mint.provenance} />
             <SheetCell label="supply" value={formatSupply(mint.supplyRaw, mint.decimals)} provenance={mint.provenance} />
@@ -201,7 +203,7 @@ function SheetCell({
   const toneClass =
     tone === "pass" ? "text-pass" : tone === "fail" ? "text-fail" : tone === "signal" ? "text-signal-bright" : "text-ink";
   return (
-    <div className="border-t border-l border-rule p-3 [&:nth-child(3n+1)]:border-l-0 sm:[&:nth-child(3n+1)]:border-l-0">
+    <div className="bg-canvas p-3">
       <div className="flex items-center justify-between gap-1.5">
         <span className="label min-w-0 truncate">{label}</span>
         {provenance ? <ProvenanceBadge provenance={provenance} /> : null}
