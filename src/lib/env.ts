@@ -13,7 +13,15 @@ const bool = (v: string | undefined) => v === "1" || v === "true";
  */
 function resolveSiteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (explicit) return explicit.replace(/\/+$/, "");
+  if (explicit) {
+    // Accept "example.com" as well as a full URL; metadataBase needs an origin.
+    const withScheme = /^https?:\/\//i.test(explicit) ? explicit : `https://${explicit}`;
+    try {
+      return new URL(withScheme).origin;
+    } catch {
+      /* malformed override — fall through to the platform default */
+    }
+  }
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
   if (vercel) return `https://${vercel}`;
   return "http://localhost:3000";
