@@ -97,9 +97,17 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
   const [market, setMarket] = useState<MarketPayload | null>(null);
   const [marketError, setMarketError] = useState<string | null>(null);
   const [marketLoading, setMarketLoading] = useState(true);
-  const [holders, setHolders] = useState<Concentration | null>(null);
-  const [holdersLoading, setHoldersLoading] = useState(false);
-  const [holdersNote, setHoldersNote] = useState<string | null>(null);
+  // Holder data + its caveat update together: the CoinGecko read can arrive
+  // from the market payload while the onchain fallback is still in flight.
+  const [holderState, setHolderState] = useState<{ data: Concentration | null; note: string | null }>({
+    data: null,
+    note: null,
+  });
+  // Starts true: the holder request begins with the page (see the effect
+  // below); the flag only clears when that request settles.
+  const [holdersLoading, setHoldersLoading] = useState(addressValid);
+  const holders = holderState.data;
+  const holdersNote = holderState.note;
   const [reportNotice, setReportNotice] = useState<string | null>(null);
 
   const [scenarioOverride, setScenarioOverride] = useState<Scenario | null>(null);
@@ -113,30 +121,19 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
   const [runScenario, setRunScenario] = useState<Scenario | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const marketAbortRef = useRef<AbortController | null>(null);
-  const holdersAbortRef = useRef<AbortController | null>(null);
 
-  // ---- supplementary holders (CG in market payload, else /api/holders) -----
-  const loadHolders = useCallback(async () => {
-    holdersAbortRef.current?.abort();
-    const ctrl = new AbortController();
-    holdersAbortRef.current = ctrl;
-    setHoldersLoading(true);
-    try {
-      const res = await fetchWithTimeout(`/api/holders/${mintInput}`, 30_000, ctrl.signal);
-      const body = await res.json();
-      if (ctrl.signal.aborted) return;
-      if (body.ok) {
-        setHolders(body.data.concentration as Concentration | null);
-        setHoldersNote(body.data.note as string | null);
-      } else {
-        setHoldersNote("Holder data unavailable.");
-      }
-    } catch {
-      if (!ctrl.signal.aborted) setHoldersNote("Holder lookup timed out.");
-    } finally {
-      if (!ctrl.signal.aborted) setHoldersLoading(false);
-    }
-  }, [mintInput]);
+  /**
+   * CoinGecko entity labels are the better basis (they name entities);
+   * onchain token accounts are a floor. A slower fallback must never
+   * overwrite a CoinGecko result that landed first.
+   */
+  const applyHolders = useCallback((next: Concentration | null, note: string | null) => {
+    setHolderState((prev) => {
+      if (!next) return prev.data ? prev : { data: null, note: note ?? prev.note };
+      if (prev.data?.basis === "coingecko-holders" && next.basis !== "coingecko-holders") return prev;
+      return { data: next, note };
+    });
+  }, []);
 
   // ---- market structure ----------------------------------------------------
   const [marketAttempt, setMarketAttempt] = useState(0);
@@ -157,12 +154,8 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         const data = body.data as MarketPayload;
         setMarket(data);
         setMarketError(null);
-        if (data.concentration) {
-          setHolders(data.concentration);
-          setHoldersNote(data.concentrationNote);
-        } else {
-          void loadHolders();
-        }
+        if (data.concentration) applyHolders(data.concentration, data.concentrationNote);
+        else if (data.concentrationNote) applyHolders(null, data.concentrationNote);
       } catch {
         if (alive && !ctrl.signal.aborted) setMarketError("Market data request timed out.");
       } finally {
@@ -173,7 +166,40 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       alive = false;
       ctrl.abort();
     };
-  }, [mintInput, marketAttempt, loadHolders, addressValid]);
+  }, [mintInput, marketAttempt, applyHolders, addressValid]);
+
+  // Holder fallback starts only once identity is resolved and no shared
+  // report is loaded. Starting it at mount measurably delayed the dossier:
+  // three RPC reads (mint + largest accounts + supply) share the public-RPC
+  // gate, so the supplementary holder work pushed mint verification from
+  // ~4.4s to ~7.8s. The dossier wins; holders load right after.
+  useEffect(() => {
+    if (!addressValid || !identity || report) return;
+    let alive = true;
+    const ctrl = new AbortController();
+    (async () => {
+      try {
+        const res = await fetchWithTimeout(`/api/holders/${mintInput}`, 30_000, ctrl.signal);
+        const body = await res.json();
+        if (!alive || ctrl.signal.aborted) return;
+        if (body.ok) {
+          applyHolders(body.data.concentration as Concentration | null, body.data.note as string | null);
+        } else {
+          applyHolders(null, "Holder data unavailable.");
+        }
+      } catch (err) {
+        if (alive && !ctrl.signal.aborted) {
+          applyHolders(null, err instanceof Error && err.name === "AbortError" ? "Holder lookup timed out." : "Holder lookup failed.");
+        }
+      } finally {
+        if (alive && !ctrl.signal.aborted) setHoldersLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+      ctrl.abort();
+    };
+  }, [mintInput, addressValid, identity, report, applyHolders]);
 
   // ---- init: shared report (?report=id) or live identity -------------------
   useEffect(() => {
@@ -269,7 +295,6 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
     return () => {
       alive = false;
       abortRef.current?.abort();
-      holdersAbortRef.current?.abort();
     };
   }, [mintInput, addressValid, mintAttempt]);
 
@@ -280,6 +305,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
     setMarketError(null);
     setMarketAttempt((n) => n + 1);
     setMintAttempt((n) => n + 1);
+    setHoldersLoading(true);
   }, []);
 
   const defaultScenario = useMemo<Scenario | null>(() => {
