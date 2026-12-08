@@ -94,4 +94,26 @@ describe("runLadder guards", () => {
     expect(mocks.quote).toHaveBeenCalledTimes(2);
     expect(capacity.rows.map((r) => r.status)).toEqual(["quoted", "failed"]);
   });
+
+  it("quotes sizes ascending, interleaving every enabled lane per size", async () => {
+    mocks.quote.mockImplementation(async () => quoteResult("990000000"));
+    await collect(scenario({ ladderUsd: [1000, 5000], engines: ["onchain-dex", "aggregated-rfq"] }));
+    const firstFour = mocks.quote.mock.calls.slice(0, 4).map(([a]) => `${a.engine}@${a.amountRaw}`);
+    expect(firstFour).toEqual([
+      "onchain-dex@500000000",
+      "aggregated-rfq@500000000",
+      "onchain-dex@2500000000",
+      "aggregated-rfq@2500000000",
+    ]);
+  });
+
+  it("records a failed row instead of killing the run when USD→raw overflows", async () => {
+    // $1M at $1e-10/token needs 1e16 tokens — beyond integer-safe conversion.
+    mocks.referencePrices.mockResolvedValue({ [COLL]: { usdPrice: 1e-10 }, [DEBT]: { usdPrice: 1 } });
+    const { capacity } = await collect(scenario({ ladderUsd: [1_000_000] }));
+    expect(mocks.quote).not.toHaveBeenCalled();
+    expect(capacity.rows).toHaveLength(1);
+    expect(capacity.rows[0].status).toBe("failed");
+    expect(capacity.rows[0].error).toContain("unsupported number");
+  });
 });

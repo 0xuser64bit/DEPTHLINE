@@ -73,7 +73,27 @@ export async function runLadder(
   const rows: QuoteRow[] = [];
 
   const quoteOne = async (engine: Engine, sizeUsd: number): Promise<QuoteRow> => {
-    const inputRaw = rawForUsd(sizeUsd, collateral.usdPrice, ctx.collateralDecimals);
+    let inputRaw: bigint;
+    try {
+      inputRaw = rawForUsd(sizeUsd, collateral.usdPrice, ctx.collateralDecimals);
+    } catch (err) {
+      // A size that can't be expressed in raw units (below one unit at this
+      // price, or beyond integer-safe range) must fail this rung, not the run.
+      return enrichQuote(
+        {
+          sizeUsd,
+          engine,
+          inputRaw: "0",
+          outRaw: undefined,
+          legs: [],
+          quoteAt: Date.now(),
+          status: "failed",
+          error: err instanceof Error ? err.message : "Size can’t be expressed in raw units",
+        },
+        prices,
+        decimals,
+      );
+    }
     // A size below one raw unit at this price (e.g. $1 of a $200k token)
     // can never be quoted — record it failed instead of sending amount=0.
     if (inputRaw === 0n) {
@@ -125,8 +145,12 @@ export async function runLadder(
   };
 
   let consecutiveHardFails = 0;
-  outer: for (const engine of engines) {
-    for (const sizeUsd of sizes) {
+  // Sizes ascending, each size attempted on every enabled lane in configured
+  // order (CALCULATIONS §4). Interleaving lanes per size keeps the streamed
+  // table comparable row-by-row and lets a healthy lane reset the failure
+  // counter while a dead lane is being probed.
+  outer: for (const sizeUsd of sizes) {
+    for (const engine of engines) {
       if (signal?.aborted) break outer;
       const row = await quoteOne(engine, sizeUsd);
       rows.push(row);
@@ -134,7 +158,7 @@ export async function runLadder(
       const hardFail = row.status === "failed" && !/route/i.test(row.error ?? "");
       consecutiveHardFails = hardFail ? consecutiveHardFails + 1 : 0;
       if (consecutiveHardFails >= 3) {
-        log.warn("ladder aborted after consecutive failures", { engine });
+        log.warn("ladder aborted after consecutive failures", { engine, sizeUsd });
         break outer;
       }
     }

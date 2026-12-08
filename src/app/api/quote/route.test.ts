@@ -80,4 +80,26 @@ describe("POST /api/quote", () => {
     expect(json.data.row.inputRaw).toBe("0");
     expect(json.data.row.error).toContain("rounds below one raw token unit");
   });
+
+  it("records a failed row instead of a 502 when USD→raw overflows", async () => {
+    mocks.referencePrices.mockResolvedValue({ [COLL]: { usdPrice: 1e-10 }, [DEBT]: { usdPrice: 1 } });
+    const req = new NextRequest("http://test/api/quote", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        collateralMint: COLL,
+        debtMint: DEBT,
+        sizeUsd: 1_000_000,
+        slippageBps: 50,
+        engine: "onchain-dex",
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(mocks.quote).not.toHaveBeenCalled();
+    expect(json.data.row.status).toBe("failed");
+    expect(json.data.row.error).toContain("unsupported number");
+  });
 });

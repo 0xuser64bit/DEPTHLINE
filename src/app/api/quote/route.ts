@@ -45,7 +45,22 @@ export async function POST(req: NextRequest) {
 
     const collateral: ReferencePrice = { mint: q.collateralMint, usdPrice: cPrice.usdPrice, decimals: mint.decimals, source: "jupiter-price-v3", plan: jupiterPlanLabel(), retrievedAt: cPrice.retrievedAt ?? Date.now() };
     const debtRef: ReferencePrice = { mint: q.debtMint, usdPrice: dPrice.usdPrice, decimals: debt.decimals, source: "jupiter-price-v3", plan: jupiterPlanLabel(), retrievedAt: dPrice.retrievedAt ?? Date.now() };
-    const inputRaw = rawForUsd(q.sizeUsd, collateral.usdPrice, mint.decimals);
+    let inputRaw: bigint;
+    try {
+      inputRaw = rawForUsd(q.sizeUsd, collateral.usdPrice, mint.decimals);
+    } catch (err) {
+      return okResponse({
+        row: {
+          sizeUsd: q.sizeUsd,
+          engine: q.engine,
+          status: "failed",
+          inputRaw: "0",
+          quoteAt: Date.now(),
+          error: err instanceof Error ? err.message : "Size can’t be expressed in raw units",
+        },
+        referencePrices: [collateral, debtRef],
+      });
+    }
     if (inputRaw === 0n) {
       return okResponse({
         row: {
