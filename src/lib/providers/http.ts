@@ -20,6 +20,23 @@ export class ProviderError extends Error {
 
 const TIMEOUT_MS = 20_000;
 
+/** Backoff that wakes immediately when the caller aborts (client gone). */
+function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
+  if (!signal) return new Promise((r) => setTimeout(r, ms));
+  if (signal.aborted) return Promise.reject(new ProviderError("aborted"));
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    function onAbort() {
+      clearTimeout(timer);
+      reject(new ProviderError("aborted"));
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 export async function fetchJson<T extends z.ZodTypeAny>(
   url: string,
   schema: T,
@@ -62,7 +79,7 @@ export async function fetchJson<T extends z.ZodTypeAny>(
         if (attempt < retries) {
           const delay = backoffDelay(attempt, retryAfterHeader(res.headers));
           log.warn("http retry", { label: opts.label, status: res.status, delay });
-          await new Promise((r) => setTimeout(r, delay));
+          await abortableSleep(delay, opts.init?.signal);
           continue;
         }
         throw lastErr;
@@ -89,7 +106,7 @@ export async function fetchJson<T extends z.ZodTypeAny>(
       if (attempt < retries) {
         const delay = backoffDelay(attempt);
         log.warn("http retry (network)", { label: opts.label, delay });
-        await new Promise((r) => setTimeout(r, delay));
+        await abortableSleep(delay, opts.init?.signal);
         continue;
       }
       throw new ProviderError(`${opts.label} → network failure`, undefined, String(err));

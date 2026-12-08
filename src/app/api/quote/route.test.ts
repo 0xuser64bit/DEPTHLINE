@@ -74,6 +74,7 @@ describe("POST /api/quote", () => {
 
     const res = await POST(req);
     expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
     const json = await res.json();
     expect(mocks.quote).not.toHaveBeenCalled();
     expect(json.data.row.status).toBe("failed");
