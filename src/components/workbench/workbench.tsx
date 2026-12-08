@@ -17,6 +17,7 @@ import type {
   TokenIdentity,
 } from "@/lib/types";
 import { defaultLadder } from "@/lib/calc/capacity";
+import { ladderEvents } from "@/lib/ladder-stream";
 import { decodeReportFragment, parseScenarioParams, scenarioToSearchParams } from "@/lib/share";
 import { SectionHeader, Spinner, ErrorNote } from "@/components/ui/display";
 import { ProvenanceBadge } from "@/components/ui/badges";
@@ -370,46 +371,28 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         return;
       }
 
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
       const collected: QuoteRow[] = [];
       let streamPrices: ReferencePrice[] = [];
       let debtDecimals: number | undefined = undefined;
       let streamError: { code: string; message: string } | null = null;
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const event = JSON.parse(line) as
-            | { type: "row"; row: QuoteRow }
-            | { type: "capacity"; capacity: CapacityResult }
-            | { type: "error"; code: string; message: string }
-            | { type: "price"; collateral: ReferencePrice; debt: ReferencePrice }
-            | { type: "meta" }
-            | { type: "mints"; debt: { decimals: number } };
-          if (event.type === "row") {
-            collected.push(event.row);
-            setRows([...collected]);
-            const n = collected.length;
-            setRunProgress(
-              n <= initialTargets ? `${n} of ${initialTargets} quotes in` : `${n} quotes in — refining the cliff`,
-            );
-          } else if (event.type === "price") {
-            streamPrices = [event.collateral, event.debt];
-            if (event.debt.decimals !== undefined) debtDecimals = event.debt.decimals;
-          } else if (event.type === "mints") {
-            debtDecimals = event.debt.decimals;
-          } else if (event.type === "capacity") {
-            setStreamCapacity(event.capacity);
-          } else if (event.type === "error") {
-            streamError = { code: event.code, message: event.message };
-          }
+      for await (const event of ladderEvents(res.body)) {
+        if (event.type === "row") {
+          collected.push(event.row);
+          setRows([...collected]);
+          const n = collected.length;
+          setRunProgress(
+            n <= initialTargets ? `${n} of ${initialTargets} quotes in` : `${n} quotes in — refining the cliff`,
+          );
+        } else if (event.type === "price") {
+          streamPrices = [event.collateral, event.debt];
+          if (event.debt.decimals !== undefined) debtDecimals = event.debt.decimals;
+        } else if (event.type === "mints") {
+          debtDecimals = event.debt.decimals;
+        } else if (event.type === "capacity") {
+          setStreamCapacity(event.capacity);
+        } else if (event.type === "error") {
+          streamError = { code: event.code, message: event.message };
         }
       }
       if (streamError && collected.length === 0) {
