@@ -36,7 +36,8 @@ export function cacheSet<V>(key: string, value: V, ttlMs: number): number {
     for (const [k, v] of store) if (v.expiresAt <= now) store.delete(k);
     // Still full: evict oldest-first (Map insertion order) instead of
     // clear-all, which nuked every warm entry and refetched the world.
-    while (store.size > MAX_ENTRIES) {
+    // Evict to one below the cap so the following insert lands exactly on it.
+    while (store.size >= MAX_ENTRIES) {
       const oldest = store.keys().next().value;
       if (oldest === undefined) break;
       store.delete(oldest);

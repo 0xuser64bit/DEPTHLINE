@@ -48,7 +48,7 @@ describe("cache", () => {
     expect(cacheGet<number>("evict-2099")).toBe(2099);
     // newest entries survive — the cache did not wholesale clear
     expect(cacheGet<number>("evict-2000")).toBe(2000);
-    expect(cacheStats().entries).toBeLessThanOrEqual(2049);
+    expect(cacheStats().entries).toBeLessThanOrEqual(2048);
   });
 
   it("cachedWithMeta preserves the original retrieval time on a hit", async () => {
