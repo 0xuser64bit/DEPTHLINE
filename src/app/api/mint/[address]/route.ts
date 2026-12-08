@@ -5,6 +5,7 @@ import { referencePrices } from "@/lib/providers/jupiter";
 import { fetchTokenIdentity } from "@/lib/analysis/identity";
 import { guard, errorResponse, okResponse } from "@/lib/api";
 import { jupiterPlanLabel } from "@/lib/env";
+import { log } from "@/lib/log";
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ address: string }> }) {
   const blocked = guard(req);
@@ -41,6 +42,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
         : null,
     });
   } catch (err) {
+    log.error("mint route failed", { address, error: err instanceof Error ? err.message : String(err) });
     return errorResponse("upstream_unavailable", "Onchain verification failed — try again.", 502, String(err instanceof Error ? err.message : err));
   }
 }

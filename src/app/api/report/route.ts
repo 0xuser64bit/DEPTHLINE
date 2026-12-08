@@ -8,6 +8,7 @@ import { fetchTokenIdentity } from "@/lib/analysis/identity";
 import { fetchMarketQuality } from "@/lib/analysis/market-data";
 import { fetchConcentration } from "@/lib/analysis/concentration";
 import { jupiterPlanLabel } from "@/lib/env";
+import { log } from "@/lib/log";
 import type { ReferencePrice } from "@/lib/types";
 
 /**
@@ -93,6 +94,7 @@ export async function POST(req: NextRequest) {
     const id = saveReport(report);
     return okResponse({ id, report });
   } catch (err) {
+    log.error("report route failed", { error: err instanceof Error ? err.message : String(err) });
     return errorResponse("report_failed", "Couldn’t assemble the report.", 502, String(err instanceof Error ? err.message : err));
   }
 }

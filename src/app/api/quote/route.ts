@@ -6,6 +6,7 @@ import { enrichQuote } from "@/lib/calc/quote";
 import { rawForUsd } from "@/lib/calc/price";
 import { guard, errorResponse, okResponse } from "@/lib/api";
 import { jupiterPlanLabel } from "@/lib/env";
+import { log } from "@/lib/log";
 import type { ReferencePrice } from "@/lib/types";
 
 
@@ -126,6 +127,7 @@ export async function POST(req: NextRequest) {
       });
     }
   } catch (err) {
+    log.error("quote route failed", { engine: q.engine, error: err instanceof Error ? err.message : String(err) });
     return errorResponse("upstream_unavailable", "Quote pipeline failed.", 502, String(err instanceof Error ? err.message : err));
   }
 }

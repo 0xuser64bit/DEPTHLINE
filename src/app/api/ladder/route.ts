@@ -81,11 +81,9 @@ export async function POST(req: NextRequest) {
         );
       } catch (err) {
         const code = (err as { code?: string }).code ?? "ladder_failed";
-        send({
-          type: "error",
-          code,
-          message: err instanceof Error ? err.message : "Ladder run failed",
-        });
+        const message = err instanceof Error ? err.message : "Ladder run failed";
+        log.error("ladder stream failed", { code, message });
+        send({ type: "error", code, message });
       } finally {
         closed = true;
         slot.release();

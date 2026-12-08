@@ -208,7 +208,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       id: "concentration.missing",
       severity: "caution",
       title: "Holder concentration unavailable",
-      body: "No holder snapshot was retrievable — needs a CoinGecko Analyst key or a Helius key. Concentration can’t be assessed in this report.",
+      body: "No holder snapshot was retrievable — CoinGecko holders need an Analyst plan, and the onchain fallback needs a responsive Solana RPC (Helius recommended). Concentration can’t be assessed in this report.",
       evidence: [{ label: "source status", provenance: { kind: "unavailable", reason: "no holder source available" } }],
     });
   }

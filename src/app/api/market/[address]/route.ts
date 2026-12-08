@@ -4,6 +4,8 @@ import { SolanaAddress } from "@/lib/schemas";
 import { guard, errorResponse, okResponse } from "@/lib/api";
 import { fetchMarketQuality } from "@/lib/analysis/market-data";
 import { coingeckoConcentration } from "@/lib/analysis/concentration";
+import { coingeckoTier } from "@/lib/providers/coingecko";
+import { log } from "@/lib/log";
 
 const Query = z.object({
   ohlcv: z.string().optional(),
@@ -31,12 +33,17 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
     return okResponse({
       market,
       concentration: cgConcentration,
-      concentrationNote:
-        wantHolders && !cgConcentration
-          ? "CoinGecko holder data needs an Analyst key — onchain fallback runs separately."
-          : null,
+      concentrationNote: wantHolders && !cgConcentration ? holderGapNote() : null,
     });
   } catch (err) {
+    log.error("market route failed", { address, error: err instanceof Error ? err.message : String(err) });
     return errorResponse("upstream_unavailable", "Market data unavailable.", 502, String(err instanceof Error ? err.message : err));
   }
+}
+
+/** Why CoinGecko holders are absent — plan or token, stated precisely. */
+function holderGapNote(): string {
+  return coingeckoTier() === "keyless"
+    ? "CoinGecko holder data needs an Analyst key; the onchain fallback runs separately."
+    : "CoinGecko returned no holder data for this token; the onchain fallback runs separately.";
 }

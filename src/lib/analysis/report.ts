@@ -120,9 +120,17 @@ export function buildReport(input: ReportRequestInput): AnalysisReport {
   if (marketQuality && marketQuality.pools.length > 0) present.push("pool-discovery");
   else missing.push({ key: "pool-discovery", reason: "No pool data available" });
   if (marketQuality?.volatility.annualizedParkinson != null) present.push("volatility");
-  else missing.push({ key: "volatility", reason: "Insufficient OHLCV history" });
+  else
+    missing.push({
+      key: "volatility",
+      reason: marketQuality && marketQuality.pools.length > 0 ? "Insufficient OHLCV history" : "No pool data to sample OHLCV",
+    });
   if (concentration && concentration.accounts.length > 0) present.push("holder-concentration");
-  else missing.push({ key: "holder-concentration", reason: "Needs a CoinGecko Analyst or Helius key" });
+  else
+    missing.push({
+      key: "holder-concentration",
+      reason: "No holder snapshot available (CoinGecko Analyst plan or a responsive Solana RPC is required)",
+    });
   if (capacity.rows.some((r) => r.status === "quoted")) present.push("executable-quotes");
   else missing.push({ key: "executable-quotes", reason: "No quote succeeded at any tested size" });
 
