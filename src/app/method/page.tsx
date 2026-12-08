@@ -19,7 +19,7 @@ export default function MethodPage() {
         </Link>
       </header>
 
-      <main id="main" className="flex-1 pb-16">
+      <main id="main" tabIndex={-1} className="flex-1 pb-16">
         <section className="border-b border-rule py-12">
           <p className="label text-signal">Method reference</p>
           <h1 className="mt-3 max-w-3xl text-[30px] leading-tight font-medium tracking-tight text-ink sm:text-[36px]">

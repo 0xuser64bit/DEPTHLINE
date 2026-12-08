@@ -458,7 +458,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
   const displayScenario = runScenario ?? scenario;
 
   return (
-    <main id="main" className="flex flex-1 flex-col gap-7">
+    <main id="main" tabIndex={-1} className="flex flex-1 flex-col gap-7">
       <h1 className="sr-only">
         Collateral preflight — {identity.token?.symbol ?? identity.token?.name ?? mintInput}
       </h1>

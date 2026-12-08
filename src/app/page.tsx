@@ -26,7 +26,7 @@ export default function Landing() {
       </header>
       <CommandPalette samples={[...SAMPLES]} />
 
-      <main id="main" className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1">
         {/* ---- thesis -------------------------------------------------------- */}
         <section className="grid gap-8 py-14 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
           <div className="flex flex-col justify-center">

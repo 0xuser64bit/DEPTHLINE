@@ -11,10 +11,10 @@ export default function Loading() {
         <span className="h-5 w-40 animate-pulse bg-rule/50" />
         <span className="h-4 w-28 animate-pulse bg-rule/50" />
       </header>
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-32">
+      <main id="main" tabIndex={-1} className="flex flex-1 flex-col items-center justify-center gap-3 py-32">
         <Spinner className="size-5" />
         <p className="text-[13px] text-ink-dim">verifying mint onchain…</p>
-      </div>
+      </main>
     </div>
   );
 }

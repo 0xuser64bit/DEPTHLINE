@@ -92,14 +92,21 @@ export function Label({
   hint?: string;
   htmlFor?: string;
 }) {
-  return (
-    <label
-      htmlFor={htmlFor}
-      className="label mb-1.5 flex items-baseline justify-between gap-2"
-    >
+  const className = "label mb-1.5 flex items-baseline justify-between gap-2";
+  const content = (
+    <>
       <span>{children}</span>
       {hint ? <span className="tracking-normal text-ink-faint normal-case">{hint}</span> : null}
+    </>
+  );
+  // A <label> without a control is a dangling association; group headings
+  // (e.g. “Quote lanes”, which names a role=group) render as plain text.
+  return htmlFor ? (
+    <label htmlFor={htmlFor} className={className}>
+      {content}
     </label>
+  ) : (
+    <span className={className}>{content}</span>
   );
 }
 

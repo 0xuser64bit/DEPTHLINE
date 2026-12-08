@@ -7,7 +7,7 @@ export default function NotFound() {
       <header className="flex items-center justify-between border-b border-rule py-4">
         <Brand />
       </header>
-      <main className="flex flex-1 flex-col items-start justify-center py-24">
+      <main id="main" tabIndex={-1} className="flex flex-1 flex-col items-start justify-center py-24">
         <span className="label text-signal">404</span>
         <h1 className="mt-3 text-[28px] font-medium tracking-tight text-ink">Nothing at this depth.</h1>
         <p className="mt-3 max-w-md text-[13px] leading-relaxed text-ink-dim">

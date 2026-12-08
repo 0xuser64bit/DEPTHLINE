@@ -21,7 +21,8 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       <header className="flex items-center justify-between border-b border-rule py-4">
         <Brand />
       </header>
-      <main className="flex flex-1 flex-col items-start justify-center py-24">
+      <main id="main" tabIndex={-1} className="flex flex-1 flex-col items-start justify-center py-24">
+        <h1 className="sr-only">This view failed to load</h1>
         <div className="w-full max-w-md">
           <ErrorNote
             title="This view failed to load"
