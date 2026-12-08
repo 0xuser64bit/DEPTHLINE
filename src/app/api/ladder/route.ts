@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { ScenarioSchema } from "@/lib/schemas";
 import { verifyMint } from "@/lib/providers/solana";
 import { guard, clientIp, errorResponse } from "@/lib/api";
+import { log } from "@/lib/log";
 import { acquireLadderSlot } from "@/lib/rate";
 import { runLadder, type StreamEvent } from "@/lib/analysis/ladder";
 
