@@ -45,7 +45,12 @@ export function ReportView({ report, reportId }: { report: AnalysisReport; repor
     }
   };
 
-  const stamp = `${report.identity.token?.symbol ?? report.scenario.collateralMint.slice(0, 6)}-${new Date(report.createdAt).toISOString().slice(0, 10)}`;
+  // Provider-supplied symbol → filename: keep it to a safe, short slug.
+  const slug = (report.identity.token?.symbol ?? report.scenario.collateralMint.slice(0, 6))
+    .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 24) || "asset";
+  const stamp = `${slug}-${new Date(report.createdAt).toISOString().slice(0, 10)}`;
 
   const saveBlob = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);

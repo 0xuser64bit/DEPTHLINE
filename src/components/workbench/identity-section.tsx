@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
 import type { MarketQuality, MintVerification, ReferencePrice, TokenIdentity, Concentration } from "@/lib/types";
 import { SectionHeader, Stat, Spinner, ErrorNote } from "@/components/ui/display";
 import { ProvenanceBadge, Badge } from "@/components/ui/badges";
@@ -56,27 +56,13 @@ function IdentitySectionImpl({
         {/* ---- identity sheet ------------------------------------------- */}
         <div className="border border-rule">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-rule p-4">
-            <div className="flex items-start gap-3">
-              {token?.icon ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={token.icon}
-                  alt=""
-                  width={36}
-                  height={36}
-                  className="size-9 border border-rule-strong"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <span className="flex size-9 items-center justify-center border border-rule-strong text-[11px] text-ink-faint">
-                  ?
-                </span>
-              )}
-              <div>
-                <div className="flex items-baseline gap-2">
-                  <h3 className="text-[19px] font-medium tracking-tight text-ink">{token?.symbol ?? "unknown"}</h3>
+            <div className="flex min-w-0 items-start gap-3">
+              <TokenIcon src={token?.icon} />
+              <div className="min-w-0">
+                <div className="flex min-w-0 items-baseline gap-2">
+                  <h3 className="truncate text-[19px] font-medium tracking-tight text-ink">{token?.symbol ?? "unknown"}</h3>
                   {token && token.name && token.name.toLowerCase() !== token.symbol.toLowerCase() ? (
-                    <span className="text-[12px] text-ink-dim">{token.name}</span>
+                    <span className="truncate text-[12px] text-ink-dim">{token.name}</span>
                   ) : null}
                 </div>
                 <p className="addr mt-1 break-all text-[11px] text-ink-mute">{mint.address}</p>
@@ -174,6 +160,30 @@ function IdentitySectionImpl({
 }
 
 export const IdentitySection = memo(IdentitySectionImpl);
+
+/** Remote icon with an honest fallback: a broken URL shows “?”, not a broken image. */
+function TokenIcon({ src }: { src?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <span className="flex size-9 shrink-0 items-center justify-center border border-rule-strong text-[11px] text-ink-faint">
+        ?
+      </span>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      width={36}
+      height={36}
+      className="size-9 shrink-0 border border-rule-strong"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+    />
+  );
+}
 
 function SheetCell({
   label,
@@ -311,7 +321,11 @@ function HolderSectionImpl({ concentration, note, loading }: { concentration: Co
             <span className="addr w-32 shrink-0 truncate text-ink-mute" title={h.address}>
               {h.address.slice(0, 4)}…{h.address.slice(-4)}
             </span>
-            {h.walletTag ? <Badge tone="route">{h.walletTag}</Badge> : null}
+            {h.walletTag ? (
+              <Badge tone="route" className="max-w-[140px] truncate" title={h.walletTag}>
+                {h.walletTag}
+              </Badge>
+            ) : null}
             <div className="h-1.5 min-w-0 flex-1 bg-rule" title={`${h.sharePct.toFixed(2)}% of supply`}>
               {/* absolute share of supply — a 2% holder must not look like 100% */}
               <div className="h-full bg-route/60" style={{ width: `${Math.max(1.5, Math.min(100, h.sharePct))}%` }} />
