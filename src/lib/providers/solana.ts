@@ -69,17 +69,25 @@ async function postRpc<T extends z.ZodTypeAny>(
   const maxRetries = opts.retries ?? 2;
   const startedAt = Date.now();
   for (let attempt = 0; ; attempt++) {
-    const raw = await fetch(
-      url,
-      {
+    let raw: Response;
+    try {
+      raw = await fetch(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
         signal: AbortSignal.timeout(20_000),
-      },
-    ).catch((err) => {
+      });
+    } catch (err) {
+      // A transient network error or timeout deserves the same bounded retry
+      // as an upstream 429; previously it failed the read immediately.
+      if (attempt < maxRetries) {
+        const delay = Math.min(30_000, 1200 * 2 ** attempt) + Math.random() * 400;
+        log.warn("rpc retry", { method, error: String(err), delay });
+        await new Promise((r) => setTimeout(r, delay));
+        continue;
+      }
       throw new ProviderError(`${label} → network failure`, undefined, String(err));
-    });
+    }
 
     const json = await raw.json().catch(() => null);
     const parsed = RpcResponse.safeParse(json);

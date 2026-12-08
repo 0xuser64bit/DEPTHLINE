@@ -78,6 +78,21 @@ describe("solana adapter (fixtures)", () => {
     expect(calls).toBe(2);
   });
 
+  it("retries a transient network error then succeeds", async () => {
+    let calls = 0;
+    stubFetch(() => {
+      calls += 1;
+      if (calls === 1) throw new TypeError("fetch failed");
+      return json(rpcOk({ value: null }));
+    });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { verifyMint } = await import("./solana");
+    const result = await verifyMint("4Nd1mBQtrMJVYVfKf2PJy9NZ8Z1AtmR7unpCq8ig6qf4");
+    vi.useRealTimers();
+    expect(result).toBeNull();
+    expect(calls).toBe(2);
+  });
+
   it("does not retry non-retriable JSON-RPC errors (invalid params)", async () => {
     let calls = 0;
     stubFetch(() => {
