@@ -226,6 +226,15 @@ describe("market metrics", () => {
     expect(v.annualizedParkinson).toBeGreaterThan(0);
     expect(parkinsonVolatility(candles.slice(0, 4), 30).annualizedParkinson).toBeNull();
   });
+
+  it("never reports infinite volatility when a candle low is zero", () => {
+    const candles = Array.from({ length: 6 }, (_, i) => ({ t: i, o: 1, h: 1.1, l: i === 0 ? 0 : 0.9, c: 1, v: 10 }));
+    const v = parkinsonVolatility(candles, 30);
+    expect(v.annualizedParkinson).not.toBeNull();
+    expect(Number.isFinite(v.annualizedParkinson!)).toBe(true);
+    const allZeroLows = Array.from({ length: 6 }, (_, i) => ({ t: i, o: 0, h: 1, l: 0, c: 0, v: 1 }));
+    expect(parkinsonVolatility(allZeroLows, 30).annualizedParkinson).toBeNull();
+  });
 });
 
 describe("assessment verdicts", () => {

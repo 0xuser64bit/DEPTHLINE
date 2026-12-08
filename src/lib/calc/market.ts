@@ -26,7 +26,9 @@ export function parkinsonVolatility(
   candles: OhlcvCandle[] | null,
   windowDays: number,
 ): VolatilityStat {
-  const usable = (candles ?? []).filter((c) => c.h > 0 && c.l >= 0 && c.h >= c.l);
+  // l must be strictly positive: ln(h/0) = ∞ would otherwise produce an
+  // infinite “volatility” that still counted as present data.
+  const usable = (candles ?? []).filter((c) => c.h > 0 && c.l > 0 && c.h >= c.l);
   if (usable.length < 5) {
     return {
       annualizedParkinson: null,
@@ -37,8 +39,9 @@ export function parkinsonVolatility(
   }
   const ln2 = Math.log(2);
   const meanLogHL = usable.reduce((acc, c) => acc + Math.log(c.h / c.l) ** 2, 0) / (4 * ln2 * usable.length);
+  const annualized = Math.sqrt(meanLogHL * 365);
   return {
-    annualizedParkinson: Math.sqrt(meanLogHL * 365),
+    annualizedParkinson: Number.isFinite(annualized) ? annualized : null,
     windowDays,
     candleCount: usable.length,
     provenance: { kind: "derived", spec: "CALCULATIONS.md §5 parkinson-volatility" },
