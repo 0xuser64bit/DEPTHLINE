@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { acquireLadderSlot, ladderInUse, checkInbound } from "./rate";
+import { describe, expect, it, vi } from "vitest";
+import { acquire, acquireLadderSlot, acquireWait, ladderInUse, checkInbound } from "./rate";
 
 describe("ladder slots", () => {
   it("enforces the per-IP concurrency limit", () => {
@@ -43,5 +43,19 @@ describe("inbound limiter", () => {
     const blocked = checkInbound(ip);
     expect(blocked.ok).toBe(false);
     expect(blocked.retryAfterS).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("outbound budget", () => {
+  it("acquireWait waits for a refill instead of failing the request", async () => {
+    vi.useFakeTimers();
+    try {
+      for (let i = 0; i < 5; i++) acquire("coingecko-mirror"); // drain burst capacity
+      const pending = acquireWait("coingecko-mirror");
+      await vi.advanceTimersByTimeAsync(3500); // ~0.35 tokens/s
+      await expect(pending).resolves.toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

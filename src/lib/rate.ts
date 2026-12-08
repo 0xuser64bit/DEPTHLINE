@@ -62,6 +62,23 @@ export function acquire(budget: ProviderBudget, cost = 1, opts?: { apiKey?: bool
   }
 }
 
+/**
+ * Acquire, waiting for the bucket to refill instead of failing the request.
+ * Callers are already paced by their provider Gate, so a local-bucket miss
+ * should slow a call down, not turn a page load into a 502.
+ */
+export async function acquireWait(budget: ProviderBudget, cost = 1, opts?: { apiKey?: boolean }): Promise<void> {
+  for (;;) {
+    try {
+      acquire(budget, cost, opts);
+      return;
+    } catch (err) {
+      if (!(err instanceof RateLimitError)) throw err;
+      await new Promise((r) => setTimeout(r, Math.min(err.retryAfterMs + 25, 10_000)));
+    }
+  }
+}
+
 // ---- inbound -------------------------------------------------------------
 
 type IpBucket = { tokens: number; last: number };

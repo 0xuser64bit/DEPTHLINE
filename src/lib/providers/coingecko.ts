@@ -17,7 +17,7 @@ import type { HolderAccount, OhlcvCandle, PoolSummary, Provenance } from "@/lib/
 
 export type { OhlcvCandle };
 import { CgOhlcv, CgTokenData, CgTokenPools, CgTopHolders } from "@/lib/schemas";
-import { acquire } from "@/lib/rate";
+import { acquireWait } from "@/lib/rate";
 import { cachedWithMeta } from "@/lib/cache";
 import { Gate } from "./gate";
 import { ProviderError, fetchJson } from "./http";
@@ -71,7 +71,7 @@ async function get<T extends z.ZodTypeAny>(
   const label = `coingecko:${endpoint}`;
 
   const hit = await cachedWithMeta<z.output<T> | null>(`cg:${t}:${endpoint}`, ttlMs, async () => {
-    acquire(budget);
+    await acquireWait(budget);
     const run = () =>
       fetchJson(url, schema, {
         label,
