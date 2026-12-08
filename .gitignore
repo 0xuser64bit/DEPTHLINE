@@ -26,3 +26,6 @@ coverage/
 
 # audit artifacts (local evidence)
 artifacts/
+
+# Next.js generates this (docs: do not track)
+next-env.d.ts
