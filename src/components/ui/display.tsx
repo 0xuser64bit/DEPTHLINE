@@ -87,7 +87,9 @@ export function Stat({
 const VERDICT: Record<string, { label: string; tone: "pass" | "signal" | "fail" | "neutral" }> = {
   capacity_sufficient: { label: "Covered", tone: "pass" },
   capacity_partial: { label: "Partial", tone: "signal" },
-  capacity_unknown: { label: "Covered — untested beyond", tone: "pass" },
+  // Reached only when the largest tested size passed but is below exposure:
+  // capacity is at least that size, coverage is unproven.
+  capacity_unknown: { label: "Untested beyond", tone: "signal" },
   capacity_insufficient: { label: "Not covered", tone: "fail" },
   no_executable_route: { label: "No route", tone: "fail" },
   insufficient_data: { label: "Insufficient data", tone: "neutral" },

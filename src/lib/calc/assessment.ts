@@ -85,7 +85,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       title: "No executable route",
       body: "Jupiter returned no viable route to the debt asset at any tested size. Listed today, this token would have no observed path to liquidation.",
       evidence: [
-        { label: "tested sizes", provenance: { kind: "user" }, value: capacity.rows.map((r) => formatUsd(r.sizeUsd)).join(", ") },
+        { label: "tested sizes", provenance: { kind: "user" }, value: capacity.rows.map((r) => formatUsd(r.sizeUsd, 0)).join(", ") },
         { label: "routes requested", provenance: { kind: "jupiter", endpoint: "/swap/v2/build", plan: jupPlan(i), retrievedAt: Date.now() } },
       ],
     });
@@ -99,16 +99,16 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
         maxPass === null
           ? "No tested size cleared your constraint"
           : maxPass >= scenario.exposureUsd
-            ? `Capacity covers your ${formatUsd(scenario.exposureUsd)} exposure`
-            : `${formatUsd(maxPass)} saleable of ${formatUsd(scenario.exposureUsd)} required`,
+            ? `Capacity covers your ${formatUsd(scenario.exposureUsd, 0)} exposure`
+            : `${formatUsd(maxPass, 0)} saleable of ${formatUsd(scenario.exposureUsd, 0)} required`,
       body:
         maxPass === null
           ? `Every quote breached the ${scenario.impactConstraintPct}% execution-cost constraint.`
-          : `Largest tested sale inside the ${scenario.impactConstraintPct}% constraint: ${formatUsd(maxPass)}.${
+          : `Largest tested sale inside the ${scenario.impactConstraintPct}% constraint: ${formatUsd(maxPass, 0)}.${
               capacity.boundNote ? ` ${capacity.boundNote}.` : ""
             } Point-in-time quotes — not a guarantee.`,
       evidence: [
-        { label: "exposure (required sale)", provenance: { kind: "user" }, value: formatUsd(scenario.exposureUsd) },
+        { label: "exposure (required sale)", provenance: { kind: "user" }, value: formatUsd(scenario.exposureUsd, 0) },
         { label: "constraint", provenance: { kind: "user" }, value: `≤ ${scenario.impactConstraintPct}% total execution cost` },
         {
           label: "reference",
@@ -123,8 +123,8 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       findings.push({
         id: "capacity.cliff-failed",
         severity: "caution",
-        title: `No quote at ${formatUsd(cliff.sizeUsd)}`,
-        body: `The first size beyond the passing range couldn’t be quoted (${cliff.error ?? "upstream failure"}). Capacity above ${formatUsd(maxPass ?? 0)} is unknown.`,
+        title: `No quote at ${formatUsd(cliff.sizeUsd, 0)}`,
+        body: `The first size beyond the passing range couldn’t be quoted (${cliff.error ?? "upstream failure"}). Capacity above ${formatUsd(maxPass ?? 0, 0)} is unknown.`,
         evidence: [{ label: "quote attempt", provenance: { kind: "jupiter", endpoint: "/swap/v2/build", plan: jupPlan(i), retrievedAt: cliff.quoteAt } }],
       });
     }
@@ -147,7 +147,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       severity: "caution",
       title: `${failedRows.length} of ${capacity.rows.length} quotes failed upstream`,
       body: "Excluded from capacity and shown in the ladder. Usually rate limits or upstream instability — re-run to retry.",
-      evidence: [{ label: "errors", provenance: { kind: "unavailable", reason: "upstream failure" }, value: failedRows.map((r) => `${formatUsd(r.sizeUsd)}: ${r.error ?? "?"}`).join("; ") }],
+      evidence: [{ label: "errors", provenance: { kind: "unavailable", reason: "upstream failure" }, value: failedRows.map((r) => `${formatUsd(r.sizeUsd, 0)}: ${r.error ?? "?"}`).join("; ") }],
     });
   }
 
@@ -219,7 +219,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       findings.push({
         id: "market.reserve-vs-executable",
         severity: "info",
-        title: `Reserve liquidity ${formatUsd(market.totalReserveUsd)} across ${market.pools.length} pools`,
+        title: `Reserve liquidity ${formatUsd(market.totalReserveUsd, 0)} across ${market.pools.length} pools`,
         body: "Pool reserves are TVL, not a sale price. The ladder above is the executable measure — reserves routinely overstate what’s sellable at size.",
         evidence: [
           { label: "pool discovery", provenance: market.pools[0]?.provenance ?? { kind: "unavailable", reason: "no pools" } },
@@ -230,10 +230,10 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
           id: "market.reserve-under-exposure",
           severity: "flag",
           title: "Reserves below your exposure",
-          body: `Deduped pool reserves (${formatUsd(market.totalReserveUsd)}) sit below the required sale (${formatUsd(scenario.exposureUsd)}). Executable capacity will be lower.`,
+          body: `Deduped pool reserves (${formatUsd(market.totalReserveUsd, 0)}) sit below the required sale (${formatUsd(scenario.exposureUsd, 0)}). Executable capacity will be lower.`,
           evidence: [
-            { label: "reserves", provenance: { kind: "derived", spec: "CALCULATIONS.md §5 pool-set dedupe" }, value: formatUsd(market.totalReserveUsd) },
-            { label: "exposure", provenance: { kind: "user" }, value: formatUsd(scenario.exposureUsd) },
+            { label: "reserves", provenance: { kind: "derived", spec: "CALCULATIONS.md §5 pool-set dedupe" }, value: formatUsd(market.totalReserveUsd, 0) },
+            { label: "exposure", provenance: { kind: "user" }, value: formatUsd(scenario.exposureUsd, 0) },
           ],
         });
       }
