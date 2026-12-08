@@ -82,6 +82,23 @@ describe("POST /api/quote", () => {
     expect(json.data.row.error).toContain("rounds below one raw token unit");
   });
 
+  it("rejects non-JSON mutations and oversized bodies at the guard", async () => {
+    const plain = new NextRequest("http://test/api/quote", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: "{}",
+    });
+    expect((await POST(plain)).status).toBe(415);
+
+    const huge = new NextRequest("http://test/api/quote", {
+      method: "POST",
+      headers: { "content-type": "application/json", "content-length": "9999999" },
+      body: "{}",
+    });
+    expect((await POST(huge)).status).toBe(413);
+    expect(mocks.quote).not.toHaveBeenCalled();
+  });
+
   it("records a failed row instead of a 502 when USD→raw overflows", async () => {
     mocks.referencePrices.mockResolvedValue({ [COLL]: { usdPrice: 1e-10 }, [DEBT]: { usdPrice: 1 } });
     const req = new NextRequest("http://test/api/quote", {

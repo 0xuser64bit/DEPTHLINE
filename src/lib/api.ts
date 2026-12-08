@@ -31,7 +31,15 @@ function safeDetails(details: unknown): unknown | undefined {
   return process.env.NODE_ENV === "production" ? undefined : details;
 }
 
-/** Shared inbound guard: per-IP rate limiting + consistent error envelope. */
+/** Largest legitimate request body is a report with ≤64 quote rows. */
+const MAX_BODY_BYTES = 256_000;
+
+/**
+ * Shared inbound guard: per-IP rate limiting, content-type and size limits
+ * for mutations, plus a consistent error envelope. Requiring JSON blocks
+ * cross-site form posts (a form cannot set application/json without a
+ * preflight this app never answers).
+ */
 export function guard(req: NextRequest): NextResponse | null {
   const ip = clientIp(req);
   const { ok, retryAfterS } = checkInbound(ip);
@@ -40,6 +48,22 @@ export function guard(req: NextRequest): NextResponse | null {
       { ok: false, error: { code: "rate_limited", message: "Too many requests — retry shortly." } },
       { status: 429, headers: { ...NO_STORE, "retry-after": String(Math.max(1, retryAfterS)) } },
     );
+  }
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    const contentType = req.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+    if (contentType !== "application/json") {
+      return NextResponse.json(
+        { ok: false, error: { code: "unsupported_media_type", message: "Send application/json." } },
+        { status: 415, headers: NO_STORE },
+      );
+    }
+    const length = Number(req.headers.get("content-length"));
+    if (Number.isFinite(length) && length > MAX_BODY_BYTES) {
+      return NextResponse.json(
+        { ok: false, error: { code: "payload_too_large", message: "Request body is too large." } },
+        { status: 413, headers: NO_STORE },
+      );
+    }
   }
   return null;
 }
