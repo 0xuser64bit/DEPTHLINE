@@ -51,10 +51,6 @@ function quantizeNumber(n: number): string {
     .replace(/\.$/, "");
 }
 
-export function usdValue(raw: bigint, refPrice: number, decimals: number): number {
-  return humanAmount(raw, decimals) * refPrice;
-}
-
 /** Locale number with magnitude-scaled precision. Unit-agnostic. */
 export function formatNumber(n: number | null | undefined, maxFrac = 2): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "—";

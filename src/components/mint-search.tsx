@@ -9,7 +9,7 @@ import { isValidSolanaAddress } from "@/lib/addr";
  * The entry action — paste a mint, run the preflight. The input is ruled and
  * mono (it takes an address); the primary action is the only solid fill here.
  */
-export function MintSearch({ compact = false }: { compact?: boolean }) {
+export function MintSearch() {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +32,7 @@ export function MintSearch({ compact = false }: { compact?: boolean }) {
       }}
       className="w-full"
     >
-      <div className={compact ? "flex gap-2" : "flex flex-col gap-2 sm:flex-row"}>
+      <div className="flex flex-col gap-2 sm:flex-row">
         <Input
           aria-label="Token mint address"
           aria-invalid={error ? true : undefined}
@@ -44,9 +44,9 @@ export function MintSearch({ compact = false }: { compact?: boolean }) {
             setError(null);
           }}
           spellCheck={false}
-          className={compact ? "" : "h-10 flex-1 text-[13px]"}
+          className="h-10 flex-1 text-[13px]"
         />
-        <Button size={compact ? "md" : "lg"} type="submit" className={compact ? "" : "sm:w-40"}>
+        <Button size="lg" type="submit" className="sm:w-40">
           Run preflight
         </Button>
       </div>

@@ -40,8 +40,6 @@ export const SCENARIO_PRESETS = [
   },
 ] as const;
 
-export type ScenarioPreset = (typeof SCENARIO_PRESETS)[number];
-
 export const SAMPLES = [
   { mint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", symbol: "JUP", note: "deep · multi-venue" },
   { mint: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", symbol: "WIF", note: "mid-tier · concentrated" },

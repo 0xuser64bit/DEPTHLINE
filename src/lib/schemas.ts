@@ -21,8 +21,6 @@ export const ScenarioSchema = z.object({
   slippageBps: z.number().int().min(1).max(1000),
   engines: z.array(EngineSchema).min(1).max(2),
 });
-export type ScenarioInput = z.infer<typeof ScenarioSchema>;
-
 export const QuoteRequestSchema = z.object({
   collateralMint: SolanaAddress,
   debtMint: SolanaAddress,
