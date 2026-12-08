@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { isValidSolanaAddress } from "@/lib/addr";
-import { readRecents } from "@/lib/recents";
+import { recentsServerSnapshot, recentsSnapshot, subscribeRecents } from "@/lib/recents";
 
 /**
  * CommandPalette — a keyboard-first jump surface (⌘K / Ctrl-K).
@@ -18,9 +18,12 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  // Reactive: a preflight visited in this tab appears on the next open
+  // without a remount (and cross-tab storage events update it live).
+  const recentEntries = useSyncExternalStore(subscribeRecents, recentsSnapshot, recentsServerSnapshot);
 
   const commands = useMemo(() => {
-    const recents = readRecents().map((r) => ({
+    const recents = recentEntries.map((r) => ({
       kind: "recent" as const,
       mint: r.mint,
       label: r.symbol ?? `${r.mint.slice(0, 4)}…${r.mint.slice(-4)}`,
@@ -34,7 +37,7 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
     }));
     const seen = new Set<string>();
     return [...recents, ...preset].filter((c) => (seen.has(c.mint) ? false : (seen.add(c.mint), true)));
-  }, [samples]);
+  }, [samples, recentEntries]);
 
   const lower = query.trim().toLowerCase();
   const filtered = useMemo(() => {
@@ -55,6 +58,9 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
     }
     return base;
   }, [filtered, runnableMint]);
+  // Clamp: a reactive recents update can shrink the list under the cursor.
+  const activeIndex = items.length ? Math.min(active, items.length - 1) : -1;
+  const activeItem = activeIndex >= 0 ? items[activeIndex] : null;
 
   const close = useCallback(() => {
     setOpen(false);
@@ -89,6 +95,10 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
   const restoreRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!open) return;
+    // The dialog owns the viewport while open; background scrolling behind
+    // a modal is a common source of disorientation on touch.
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     restoreRef.current = document.activeElement as HTMLElement | null;
     inputRef.current?.focus();
     const dialog = dialogRef.current;
@@ -112,6 +122,7 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
     dialog?.addEventListener("keydown", onKeyDown);
     return () => {
       dialog?.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
       restoreRef.current?.focus?.();
     };
   }, [open]);
@@ -148,36 +159,42 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
               } else if (e.key === "ArrowUp") {
                 e.preventDefault();
                 setActive((a) => Math.max(a - 1, 0));
-              } else if (e.key === "Enter" && items[active]) {
-                go(items[active].mint);
+              } else if (e.key === "Enter" && activeItem) {
+                go(activeItem.mint);
               }
             }}
             placeholder="Paste a mint to run a preflight…"
             className="num h-12 flex-1 bg-transparent text-[14px] text-ink placeholder:text-ink-faint"
             aria-label="Search mints and recent preflights"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="command-list"
+            aria-autocomplete="list"
+            aria-activedescendant={activeItem ? `command-option-${activeIndex}` : undefined}
           />
           <kbd className="label border border-rule-strong px-1.5 py-0.5 text-[9px] text-ink-faint">esc</kbd>
         </div>
-        <ul className="max-h-80 overflow-y-auto py-1">
+        <ul id="command-list" role="listbox" aria-label="Preflights" className="max-h-80 overflow-y-auto py-1">
           {items.length === 0 ? (
             <li className="px-4 py-6 text-center text-[12px] text-ink-mute">No matches — paste a full mint address to run it.</li>
           ) : (
             items.map((it, i) => (
-              <li key={it.key}>
-                <button
-                  type="button"
-                  onMouseEnter={() => setActive(i)}
-                  onClick={() => go(it.mint)}
-                  className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors ${
-                    i === active ? "bg-panel-3" : ""
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <span className={`size-1.5 shrink-0 ${i === active ? "bg-signal" : "bg-rule-bright"}`} />
-                    <span className="num truncate text-[12.5px] text-ink">{it.label}</span>
-                  </span>
-                  <span className="num truncate text-[10.5px] text-ink-mute">{it.hint}</span>
-                </button>
+              <li
+                key={it.key}
+                id={`command-option-${i}`}
+                role="option"
+                aria-selected={i === activeIndex}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => go(it.mint)}
+                className={`flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors ${
+                  i === activeIndex ? "bg-panel-3" : ""
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className={`size-1.5 shrink-0 ${i === activeIndex ? "bg-signal" : "bg-rule-bright"}`} />
+                  <span className="num truncate text-[12.5px] text-ink">{it.label}</span>
+                </span>
+                <span className="num truncate text-[10.5px] text-ink-mute">{it.hint}</span>
               </li>
             ))
           )}
