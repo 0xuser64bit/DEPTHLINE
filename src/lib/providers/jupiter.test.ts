@@ -90,6 +90,20 @@ describe("jupiter adapter (fixtures)", () => {
     ).rejects.toThrow(NoRouteError);
   });
 
+  it("HTTP 400 “No routes found” also maps to NoRouteError", async () => {
+    stubFetch(() => json({ error: "No routes found" }, 400));
+    const { quote, NoRouteError } = await import("./jupiter");
+    await expect(
+      quote({
+        inputMint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        outputMint: "4Nd1mBQtrMJVYVfKf2PJy9NZ8Z1AtmR7unpCq8ig6qf4",
+        amountRaw: "1000000",
+        slippageBps: 50,
+        engine: "onchain-dex",
+      }),
+    ).rejects.toThrow(NoRouteError);
+  });
+
   it("price v3 returns sourced prices keyed by mint", async () => {
     stubFetch((url) => {
       expect(url).toContain("/price/v3");

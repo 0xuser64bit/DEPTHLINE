@@ -155,15 +155,35 @@ export async function quote(params: QuoteParams): Promise<RawQuote> {
   const url = `${BASE}${endpoint}?${qs.toString()}`;
 
   const result = await gate.run(async () => {
-    const { data, status } = await fetchJson(
-      url,
-      z.union([JupBuildQuote, JupOrderQuote, ERROR_BODY]),
-      {
-        label: `jup:${endpoint}`,
-        init: { headers: { accept: "application/json", ...headers() }, signal: params.signal },
-      },
-    );
-    return { data, status };
+    try {
+      const { data, status } = await fetchJson(
+        url,
+        z.union([JupBuildQuote, JupOrderQuote, ERROR_BODY]),
+        {
+          label: `jup:${endpoint}`,
+          init: { headers: { accept: "application/json", ...headers() }, signal: params.signal },
+        },
+      );
+      return { data, status };
+    } catch (err) {
+      // A routeless pair comes back as HTTP 400 {"error":"No routes found"}
+      // (verified live), before any JSON schema sees it. Treat it as the
+      // no-route outcome, not an upstream failure: capacity and the verdict
+      // depend on the distinction.
+      if (err instanceof ProviderError && err.status === 400) {
+        const raw = typeof err.detail === "string" ? err.detail : "";
+        let message = raw;
+        try {
+          const parsed = JSON.parse(raw) as { error?: unknown; errorDescription?: string };
+          if (typeof parsed.error === "string") message = parsed.error;
+          else if (parsed.errorDescription) message = parsed.errorDescription;
+        } catch {
+          /* non-JSON body */
+        }
+        if (/route/i.test(message)) throw new NoRouteError(message);
+      }
+      throw err;
+    }
   });
 
   const body = result.data;
