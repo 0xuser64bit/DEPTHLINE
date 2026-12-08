@@ -157,8 +157,14 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         setMarketError(null);
         if (data.concentration) applyHolders(data.concentration, data.concentrationNote);
         else if (data.concentrationNote) applyHolders(null, data.concentrationNote);
-      } catch {
-        if (alive && !ctrl.signal.aborted) setMarketError("Market data request timed out.");
+      } catch (err) {
+        if (alive && !ctrl.signal.aborted) {
+          setMarketError(
+            err instanceof Error && err.name === "AbortError"
+              ? "Market data request timed out."
+              : "Market data request failed.",
+          );
+        }
       } finally {
         if (alive && !ctrl.signal.aborted) setMarketLoading(false);
       }
@@ -287,7 +293,12 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         setPhase("error");
         setPhaseError({
           title: "Couldn’t reach the analysis service",
-          detail: err instanceof Error && err.name === "AbortError" ? "Verification timed out — try again." : String(err),
+          detail:
+            err instanceof Error && err.name === "AbortError"
+              ? "Verification timed out — try again."
+              : err instanceof TypeError
+                ? "Network unavailable — check your connection and retry."
+                : String(err),
           retryable: true,
         });
       }
@@ -464,7 +475,10 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         return;
       }
       setPhase("ready");
-      setRunError({ title: "Run failed", detail: String(err) });
+      setRunError({
+        title: "Run failed",
+        detail: err instanceof TypeError ? "Network unavailable — check your connection and retry." : String(err),
+      });
     }
   }, [scenario, identity, market, holders]);
 
