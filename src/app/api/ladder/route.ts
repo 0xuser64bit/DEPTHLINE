@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { ScenarioSchema } from "@/lib/schemas";
 import { verifyMint } from "@/lib/providers/solana";
+import { referencePrices } from "@/lib/providers/jupiter";
 import { guard, clientIp, errorResponse } from "@/lib/api";
 import { log } from "@/lib/log";
 import { acquireLadderSlot } from "@/lib/rate";
@@ -39,10 +40,14 @@ export async function POST(req: NextRequest) {
   // leaked slots forever once the limit was actually enforced).
   let collateralMintInfo: Awaited<ReturnType<typeof verifyMint>>;
   let debtMintInfo: Awaited<ReturnType<typeof verifyMint>>;
+  let priceMap: Awaited<ReturnType<typeof referencePrices>> | null;
   try {
-    [collateralMintInfo, debtMintInfo] = await Promise.all([
+    // Prices don't depend on the mint accounts: run them in the same batch so
+    // the first quote waits for the slower read, not the sum of both.
+    [collateralMintInfo, debtMintInfo, priceMap] = await Promise.all([
       verifyMint(scenario.collateralMint),
       verifyMint(scenario.debtMint),
+      referencePrices([scenario.collateralMint, scenario.debtMint]).catch(() => null),
     ]);
   } catch (err) {
     slot.release();
@@ -76,7 +81,7 @@ export async function POST(req: NextRequest) {
         send({ type: "mints", collateral: collateralMintInfo, debt: debtMintInfo });
         await runLadder(
           scenario,
-          { collateralDecimals: collateralMintInfo.decimals, debtDecimals: debtMintInfo.decimals },
+          { collateralDecimals: collateralMintInfo.decimals, debtDecimals: debtMintInfo.decimals, prices: priceMap },
           send,
           signal,
         );

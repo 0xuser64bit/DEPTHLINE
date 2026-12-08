@@ -107,6 +107,27 @@ describe("runLadder guards", () => {
     ]);
   });
 
+  it("uses prefetched prices instead of calling the price adapter again", async () => {
+    mocks.quote.mockResolvedValue(quoteResult("990000000"));
+    const capacity = await runLadder(
+      scenario({ ladderUsd: [1000] }),
+      {
+        collateralDecimals: 6,
+        debtDecimals: 6,
+        prices: { [COLL]: { usdPrice: 2, retrievedAt: 1 }, [DEBT]: { usdPrice: 1, retrievedAt: 1 } },
+      },
+      () => {},
+    );
+    expect(mocks.referencePrices).not.toHaveBeenCalled();
+    expect(capacity.rows).toHaveLength(1);
+  });
+
+  it("fails with no_reference_price when the prefetch failed", async () => {
+    await expect(
+      runLadder(scenario(), { collateralDecimals: 6, debtDecimals: 6, prices: null }, () => {}),
+    ).rejects.toMatchObject({ code: "no_reference_price" });
+  });
+
   it("records a failed row instead of killing the run when USD→raw overflows", async () => {
     // $1M at $1e-10/token needs 1e16 tokens — beyond integer-safe conversion.
     mocks.referencePrices.mockResolvedValue({ [COLL]: { usdPrice: 1e-10 }, [DEBT]: { usdPrice: 1 } });

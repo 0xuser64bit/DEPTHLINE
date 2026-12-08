@@ -15,7 +15,7 @@ import type {
 import { rawForUsd } from "@/lib/calc/price";
 import { buildCapacity, refinementTargets } from "@/lib/calc/capacity";
 import { enrichQuote } from "@/lib/calc/quote";
-import { NoRouteError, quote, referencePrices } from "@/lib/providers/jupiter";
+import { NoRouteError, quote, referencePrices, type PriceResult } from "@/lib/providers/jupiter";
 import { ProviderError } from "@/lib/providers/http";
 
 export type StreamEvent =
@@ -28,6 +28,11 @@ export type StreamEvent =
 export interface LadderContext {
   collateralDecimals: number;
   debtDecimals: number;
+  /**
+   * Reference prices started elsewhere (the route begins them alongside mint
+   * verification). `undefined` fetches here; `null` means the prefetch failed.
+   */
+  prices?: Record<string, PriceResult> | null;
 }
 
 export async function runLadder(
@@ -39,9 +44,9 @@ export async function runLadder(
   const { collateralMint, debtMint, slippageBps, engines, ladderUsd, impactConstraintPct, exposureUsd } = scenario;
   emit({ type: "meta", startedAt: Date.now(), sizes: ladderUsd, engines });
 
-  const priceMap = await referencePrices([collateralMint, debtMint]);
-  const cPrice = priceMap[collateralMint];
-  const dPrice = priceMap[debtMint];
+  const priceMap = ctx.prices === undefined ? await referencePrices([collateralMint, debtMint]) : ctx.prices;
+  const cPrice = priceMap?.[collateralMint];
+  const dPrice = priceMap?.[debtMint];
   if (!cPrice || !dPrice) {
     throw Object.assign(new Error("No reference price for one or both assets"), { code: "no_reference_price" });
   }

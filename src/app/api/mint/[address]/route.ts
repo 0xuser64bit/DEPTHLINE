@@ -18,14 +18,17 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
   }
 
   try {
-    const mint = await verifyMint(address);
+    // Identity and price do not depend on onchain verification: start all
+    // three together. (The page loads market data in parallel anyway, so a
+    // nonexistent mint already costs provider reads there.)
+    const [mint, token, prices] = await Promise.all([
+      verifyMint(address),
+      fetchTokenIdentity(address).catch(() => null),
+      referencePrices([address]).catch(() => ({}) as Record<string, { usdPrice: number; retrievedAt?: number }>),
+    ]);
     if (!mint) {
       return errorResponse("not_found", "No mint account exists at this address.", 404);
     }
-    const [token, prices] = await Promise.all([
-      fetchTokenIdentity(address),
-      referencePrices([address]).catch(() => ({} as Record<string, { usdPrice: number; retrievedAt?: number }>)),
-    ]);
     const price = prices[address];
     return okResponse({
       mint,
