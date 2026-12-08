@@ -108,8 +108,7 @@ export async function tokenSnapshot(mint: string): Promise<CgTokenSnapshot | nul
   const t = tier();
   const res = await get(`/onchain/networks/${NETWORK}/tokens/${mint}`, CgTokenData, 60_000);
   if (!res) return null;
-  const d = res.data;
-  const a = d.attributes;
+  const a = res.data.data.attributes;
   return {
     address: a.address,
     name: a.name,

@@ -249,26 +249,6 @@ export const LargestAccounts = z.object({
 });
 
 // ---- CoinGecko onchain ----------------------------------------------------
-export const CgTokenData = z.object({
-  attributes: z.object({
-    address: z.string(),
-    name: z.string(),
-    symbol: z.string(),
-    price_usd: z.number().nullable().optional(),
-    total_reserve_in_usd: z.number().nullable().optional(),
-    fdv_usd: z.number().nullable().optional(),
-    market_cap_usd: z.number().nullable().optional(),
-    volume_usd: z.object({
-      h24: z.number().nullable().optional(),
-    }).optional(),
-    coingecko_coin_id: z.string().nullable().optional(),
-    gt_score: z.number().nullable().optional(),
-    gt_score_details: z.unknown().nullable().optional(),
-    gt_verified: z.boolean().nullable().optional(),
-    is_honeypot: z.boolean().nullable().optional(),
-    disc: z.unknown().nullable().optional(),
-  }),
-});
 
 /**
  * Lenient numeric: upstreams mix numbers and numeric strings (GT mirror emits
@@ -277,6 +257,33 @@ export const CgTokenData = z.object({
 const numeric = z
   .union([z.number(), z.string()])
   .transform((v) => (typeof v === "number" ? v : Number(v)));
+
+export const CgTokenData = z.object({
+  // JSON:API envelope — the attributes live under data, like every other
+  // CoinGecko/GeckoTerminal response.
+  data: z.object({
+    attributes: z.object({
+      address: z.string(),
+      name: z.string(),
+      symbol: z.string(),
+      price_usd: numeric.nullable().optional(),
+      total_reserve_in_usd: numeric.nullable().optional(),
+      fdv_usd: numeric.nullable().optional(),
+      market_cap_usd: numeric.nullable().optional(),
+      volume_usd: z
+        .object({
+          h24: numeric.nullable().optional(),
+        })
+        .optional(),
+      coingecko_coin_id: z.string().nullable().optional(),
+      gt_score: numeric.nullable().optional(),
+      gt_score_details: z.unknown().nullable().optional(),
+      gt_verified: z.boolean().nullable().optional(),
+      is_honeypot: z.boolean().nullable().optional(),
+      disc: z.unknown().nullable().optional(),
+    }),
+  }),
+});
 
 export const CgTokenPools = z.object({
   data: z.array(
@@ -309,11 +316,15 @@ export const CgTokenPools = z.object({
 export const CgOhlcv = z.object({
   data: z.object({
     attributes: z.object({
+      // Upstream mixes numbers and numeric strings across windows.
       ohlcv_list: z.array(
-        z.union([
-          z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number()]),
-          // API sometimes returns numeric strings in older windows
-          z.tuple([z.number(), z.string(), z.string(), z.string(), z.string(), z.string()]),
+        z.tuple([
+          z.union([z.number(), z.string()]),
+          z.union([z.number(), z.string()]),
+          z.union([z.number(), z.string()]),
+          z.union([z.number(), z.string()]),
+          z.union([z.number(), z.string()]),
+          z.union([z.number(), z.string()]),
         ]),
       ),
     }),

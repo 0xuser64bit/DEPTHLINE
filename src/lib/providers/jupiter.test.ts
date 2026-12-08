@@ -164,4 +164,31 @@ describe("coingecko adapter (fixtures, keyless)", () => {
     const { topHolders } = await import("./coingecko");
     expect(await topHolders("JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN")).toBeNull();
   });
+
+  it("parses the keyless mirror’s string numerics in the token snapshot", async () => {
+    stubFetch(() =>
+      json({
+        data: {
+          attributes: {
+            address: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+            name: "Jupiter",
+            symbol: "JUP",
+            price_usd: "0.2013632474",
+            total_reserve_in_usd: "3161325.75",
+            fdv_usd: "1381650977.59",
+            volume_usd: { h24: "3326276.28" },
+            coingecko_coin_id: "jupiter-exchange-solana",
+          },
+        },
+      }),
+    );
+    const { tokenSnapshot } = await import("./coingecko");
+    const s = await tokenSnapshot("JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN");
+    expect(s).toMatchObject({
+      priceUsd: 0.2013632474,
+      reserveUsd: 3161325.75,
+      volumeUsd24h: 3326276.28,
+      coingeckoId: "jupiter-exchange-solana",
+    });
+  });
 });
