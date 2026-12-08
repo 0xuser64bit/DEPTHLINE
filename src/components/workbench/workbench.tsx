@@ -375,6 +375,11 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       let streamPrices: ReferencePrice[] = [];
       let debtDecimals: number | undefined = undefined;
       let streamError: { code: string; message: string } | null = null;
+      // The server always emits capacity after the first pass (success, or an
+      // intentional abort after repeated failures). Its absence means the
+      // stream was cut (e.g. the function hit maxDuration) and the rows are
+      // not a finished ladder.
+      let sawCapacity = false;
 
       for await (const event of ladderEvents(res.body)) {
         if (event.type === "row") {
@@ -390,6 +395,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         } else if (event.type === "mints") {
           debtDecimals = event.debt.decimals;
         } else if (event.type === "capacity") {
+          sawCapacity = true;
           setStreamCapacity(event.capacity);
         } else if (event.type === "error") {
           streamError = { code: event.code, message: event.message };
@@ -402,6 +408,15 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       }
       if (streamError) {
         setRunNotice(`Quote stream stopped after ${collected.length} quotes — the report below reflects partial data.`);
+      } else if (!sawCapacity) {
+        if (collected.length === 0) {
+          setPhase("ready");
+          setRunError({ title: "Quote stream ended unexpectedly", detail: "No quotes arrived. Retry the run." });
+          return;
+        }
+        setRunNotice(
+          `Quote stream ended before the ladder completed (${collected.length} quotes) — the report below reflects partial data.`,
+        );
       }
 
       setRunProgress("Assembling assessment…");
