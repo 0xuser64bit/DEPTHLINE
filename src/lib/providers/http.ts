@@ -21,7 +21,7 @@ export class ProviderError extends Error {
 const TIMEOUT_MS = 20_000;
 
 /** Backoff that wakes immediately when the caller aborts (client gone). */
-function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
+function abortableSleep(ms: number, signal?: AbortSignal | null): Promise<void> {
   if (!signal) return new Promise((r) => setTimeout(r, ms));
   if (signal.aborted) return Promise.reject(new ProviderError("aborted"));
   return new Promise((resolve, reject) => {

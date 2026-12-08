@@ -6,8 +6,22 @@ import "server-only";
  */
 const bool = (v: string | undefined) => v === "1" || v === "true";
 
+/**
+ * Canonical public origin for metadata, robots and sitemap. Explicit value
+ * wins; otherwise Vercel's stable production domain, then this deployment,
+ * then local development.
+ */
+function resolveSiteUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (explicit) return explicit.replace(/\/+$/, "");
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+  if (vercel) return `https://${vercel}`;
+  return "http://localhost:3000";
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
+  siteUrl: resolveSiteUrl(),
 
   coingeckoKey: process.env.COINGECKO_API_KEY ?? "",
   coingeckoApiTier: process.env.COINGECKO_API_TIER ?? "",

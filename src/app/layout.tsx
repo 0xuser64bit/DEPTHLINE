@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import { env } from "@/lib/env";
 import "./globals.css";
 
 /**
@@ -32,6 +33,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(env.siteUrl),
+  applicationName: "DEPTHLINE",
   title: TITLE,
   description: DESCRIPTION,
   openGraph: {

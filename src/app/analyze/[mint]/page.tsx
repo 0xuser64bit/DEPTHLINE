@@ -18,6 +18,8 @@ export async function generateMetadata({ params }: { params: Promise<{ mint: str
   return {
     title,
     description,
+    // Per-user analysis is not a public document; share links are explicit.
+    robots: { index: false, follow: false },
     openGraph: { title, description, type: "article", siteName: "DEPTHLINE" },
     twitter: { card: "summary", title, description },
   };

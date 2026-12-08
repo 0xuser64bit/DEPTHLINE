@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { MintSearch } from "@/components/mint-search";
 import { RecentPreflights } from "@/components/recents";
@@ -6,6 +7,10 @@ import { Frame } from "@/components/ui/frame";
 import { PROVENANCE_METHODS } from "@/components/method-notes";
 import { CommandPalette } from "@/components/command-palette";
 import { SAMPLES } from "@/lib/samples";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default function Landing() {
   return (

@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "Method — DEPTHLINE",
   description:
     "Every formula, unit, and failure rule behind DEPTHLINE — deterministic, auditable, and defined before it measures.",
+  alternates: { canonical: "/method" },
 };
 
 export default function MethodPage() {
