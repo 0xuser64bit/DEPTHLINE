@@ -51,13 +51,19 @@ export function LadderDisplay({
       ) : (
         <div className="mt-4 space-y-4">
           {/* depth profile — the signature reading */}
-          <div className="border border-rule p-4">
-            <CapacityChart
-              rows={rows}
-              scenario={scenario}
-              maxObservedPassingUsd={capacity?.maxObservedPassingUsd ?? null}
-            />
-          </div>
+          {running && !rows.some((r) => r.status === "quoted") ? (
+            <div className="border border-rule p-4">
+              <ChartSkeleton />
+            </div>
+          ) : rows.some((r) => r.status === "quoted") ? (
+            <div className="border border-rule p-4">
+              <CapacityChart
+                rows={rows}
+                scenario={scenario}
+                maxObservedPassingUsd={capacity?.maxObservedPassingUsd ?? null}
+              />
+            </div>
+          ) : null}
 
           {/* capacity summary */}
           {capacity ? (
@@ -121,22 +127,13 @@ function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario 
       role="region"
       aria-label="Executable quote ladder — scroll horizontally for all columns"
     >
-      <table className="num w-full min-w-[720px] text-left text-[11.5px]">
+      {/* Fixed layout: streaming rows must never resize columns under the reader. */}
+      <table className="num w-full min-w-[960px] table-fixed text-left text-[11.5px]">
         <thead>
           <tr className="border-b border-rule-strong">
-            {[
-              ["sale size", undefined],
-              ["lane", undefined],
-              ["ref value", undefined],
-              ["quoted out", undefined],
-              ["exec. cost", undefined],
-              ["api impact", "Jupiter’s own metric — shown separately, never added to execution cost"],
-              ["worst case", "Minimum output allowed by your slippage setting"],
-              ["route", undefined],
-              ["vs constraint", undefined],
-            ].map(([h, title]) => (
-              <th key={h} title={title as string | undefined} className="label px-3 py-2 font-medium">
-                {h}
+            {COLUMNS.map((c) => (
+              <th key={c.h} title={c.title} className={`label px-3 py-2 font-medium ${c.w}`}>
+                {c.h}
               </th>
             ))}
           </tr>
@@ -149,7 +146,10 @@ function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario 
               <tr key={`${r.engine}-${r.sizeUsd}-${r.quoteAt}`} className={`border-b border-rule/70 ${pass ? "" : r.status === "quoted" ? "bg-fail/5" : ""}`}>
                 <td className="px-3 py-2 text-ink" title={`Quoted ${new Date(r.quoteAt).toLocaleTimeString()} · ${freshnessLabel(r.quoteAt, now)}`}>
                   {formatUsd(r.sizeUsd, 0)}
-                  {now - r.quoteAt > QUOTE_STALE_MS ? <span className="ml-1 text-[9px] text-ink-faint">stale</span> : null}
+                  {/* fixed slot: the stale marker appears after 2m and must not move the table */}
+                  <span className="ml-1 inline-block w-[22px] text-[9px] text-ink-faint">
+                    {now - r.quoteAt > QUOTE_STALE_MS ? "stale" : ""}
+                  </span>
                 </td>
                 <td className="px-3 py-2">
                   <span className={r.engine === "onchain-dex" ? "text-signal" : "text-route"}>{lane}</span>
@@ -198,6 +198,36 @@ function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario 
 
 function dedupe(a: string[]): string[] {
   return [...new Set(a)];
+}
+
+/** Column widths are part of the table contract (fixed layout, no jitter). */
+const COLUMNS: { h: string; w: string; title?: string }[] = [
+  { h: "sale size", w: "w-[124px]" },
+  { h: "lane", w: "w-[64px]" },
+  { h: "ref value", w: "w-[90px]" },
+  { h: "quoted out", w: "w-[90px]" },
+  { h: "exec. cost", w: "w-[168px]" },
+  { h: "api impact", w: "w-[88px]", title: "Jupiter’s own metric — shown separately, never added to execution cost" },
+  { h: "worst case", w: "w-[94px]", title: "Minimum output allowed by your slippage setting" },
+  { h: "route", w: "" },
+  { h: "vs constraint", w: "w-[94px]" },
+];
+
+/** Reserves the chart’s height while the first quote is in flight. */
+function ChartSkeleton() {
+  return (
+    <div role="status" aria-label="Waiting for the first quote" className="animate-pulse">
+      <div className="flex items-center justify-between pb-1.5">
+        <span className="label">depth profile · cost vs sale size</span>
+        <span className="num text-[10px] text-ink-faint">awaiting quotes…</span>
+      </div>
+      <div className="relative h-[220px] border border-rule bg-well sm:h-[300px]">
+        {[20, 40, 60, 80].map((p) => (
+          <div key={p} className="absolute right-0 left-0 border-t border-rule" style={{ top: `${p}%` }} />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function DepthPlaceholder() {

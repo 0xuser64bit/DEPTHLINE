@@ -9,12 +9,11 @@
  * into the *cliff* past the constraint. That shape — shelf, edge, cliff — is
  * the entire decision, so it is drawn as the centrepiece rather than a chart.
  */
-import { useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { QuoteRow, Scenario } from "@/lib/types";
 
-const W = 820;
-const H = 336;
 const PAD = { l: 46, r: 22, t: 20, b: 34 };
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 // token hexes (SVG cannot read Tailwind classes)
 const C = {
@@ -41,6 +40,23 @@ export function CapacityChart({
   scenario: Scenario;
   maxObservedPassingUsd: number | null;
 }) {
+  const figureRef = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState(820);
+  useIsoLayoutEffect(() => {
+    const el = figureRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((entries) => {
+      const w = Math.round(entries[0].contentRect.width);
+      if (w > 0) setWidth((prev) => (Math.abs(prev - w) > 1 ? w : prev));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // The viewBox tracks the rendered width so SVG text stays at its true size
+  // instead of shrinking to ~3px on a phone.
+  const W = width;
+  const H = Math.round(Math.min(336, Math.max(220, W * 0.41)));
+
   const { quoted, lanes } = useMemo(() => {
     const quotedRows = rows.filter((r) => r.status === "quoted" && r.shortfallPct !== undefined);
     const byEngine = new Map<string, QuoteRow[]>();
@@ -54,8 +70,11 @@ export function CapacityChart({
 
   if (quoted.length === 0) return null;
 
-  const xMin = Math.min(...quoted.map((r) => r.sizeUsd)) * 0.72;
-  const xMax = Math.max(...quoted.map((r) => r.sizeUsd)) * 1.35;
+  // Domain spans the configured ladder too, so the axis does not rescale on
+  // every streamed row (points would jump sideways).
+  const sizes = [...scenario.ladderUsd, ...quoted.map((r) => r.sizeUsd)];
+  const xMin = Math.min(...sizes) * 0.72;
+  const xMax = Math.max(...sizes) * 1.35;
   const yMin = Math.min(-0.5, ...quoted.map((r) => r.shortfallPct!)) - 0.5;
   const yMax = Math.max(scenario.impactConstraintPct * 1.5, ...quoted.map((r) => r.shortfallPct!)) + 0.8;
 
@@ -65,13 +84,13 @@ export function CapacityChart({
     H - PAD.b - ((pct - yMin) / (yMax - yMin)) * (H - PAD.t - PAD.b);
 
   const yTicks = niceTicks(yMin, yMax, 5);
-  const xTicks = niceLogTicks(xMin, xMax);
+  const xTicks = niceLogTicks(xMin, xMax, W - PAD.l - PAD.r);
   const constraintY = y(scenario.impactConstraintPct);
   const zeroY = y(0);
   const shelfX = maxObservedPassingUsd ? x(maxObservedPassingUsd) : PAD.l;
 
   return (
-    <figure>
+    <figure ref={figureRef}>
       <div className="flex items-center justify-between pb-1.5">
         <span className="label">depth profile · cost vs sale size</span>
         <span className="num text-[10px] text-ink-faint">log size →</span>
@@ -234,10 +253,13 @@ function niceStep(raw: number): number {
   return nice * mag;
 }
 
-function niceLogTicks(min: number, max: number): number[] {
+function niceLogTicks(min: number, max: number, availablePx: number): number[] {
   const lo = Math.ceil(Math.log10(min));
   const hi = Math.floor(Math.log10(max));
   const out: number[] = [];
   for (let e = lo; e <= hi; e++) out.push(10 ** e);
-  return out.length > 7 ? out.filter((_, i) => i % 2 === 0) : out;
+  const maxTicks = Math.max(3, Math.floor(availablePx / 64));
+  if (out.length <= maxTicks) return out;
+  const stride = Math.ceil(out.length / maxTicks);
+  return out.filter((_, i) => i % stride === 0);
 }

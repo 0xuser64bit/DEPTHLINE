@@ -294,7 +294,6 @@ function HolderSectionImpl({ concentration, note, loading }: { concentration: Co
     );
   }
   const top = concentration.accounts.slice(0, 8);
-  const max = Math.max(...top.map((h) => h.sharePct), 0.01);
   return (
     <div className="border border-rule">
       <div className="flex items-center justify-between border-b border-rule px-4 py-2.5">
@@ -313,8 +312,9 @@ function HolderSectionImpl({ concentration, note, loading }: { concentration: Co
               {h.address.slice(0, 4)}…{h.address.slice(-4)}
             </span>
             {h.walletTag ? <Badge tone="route">{h.walletTag}</Badge> : null}
-            <div className="h-1.5 min-w-0 flex-1 bg-rule">
-              <div className="h-full bg-route/60" style={{ width: `${Math.max(1.5, (h.sharePct / max) * 100)}%` }} />
+            <div className="h-1.5 min-w-0 flex-1 bg-rule" title={`${h.sharePct.toFixed(2)}% of supply`}>
+              {/* absolute share of supply — a 2% holder must not look like 100% */}
+              <div className="h-full bg-route/60" style={{ width: `${Math.max(1.5, Math.min(100, h.sharePct))}%` }} />
             </div>
             <span className="num w-14 shrink-0 text-right text-ink-dim">{h.sharePct.toFixed(2)}%</span>
           </div>

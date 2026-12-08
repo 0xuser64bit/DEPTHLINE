@@ -503,7 +503,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
           />
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button size="lg" onClick={runLadder} disabled={running}>
+          <Button size="lg" onClick={runLadder} disabled={running} className="min-w-[190px]">
             {running ? <Spinner className="border-canvas/30 border-t-canvas" /> : null}
             {running ? "Quoting ladder…" : rows.length > 0 && phase === "ready" ? "Re-quote ladder" : "Quote liquidation ladder"}
           </Button>
