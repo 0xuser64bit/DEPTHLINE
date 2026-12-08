@@ -41,7 +41,7 @@ export function CapacityChart({
   scenario: Scenario;
   maxObservedPassingUsd: number | null;
 }) {
-  const { lanes } = useMemo(() => {
+  const { quoted, lanes } = useMemo(() => {
     const quotedRows = rows.filter((r) => r.status === "quoted" && r.shortfallPct !== undefined);
     const byEngine = new Map<string, QuoteRow[]>();
     for (const r of quotedRows) {
@@ -52,7 +52,6 @@ export function CapacityChart({
     return { quoted: quotedRows, lanes: [...byEngine.entries()] };
   }, [rows]);
 
-  const quoted = rows.filter((r) => r.status === "quoted" && r.shortfallPct !== undefined);
   if (quoted.length === 0) return null;
 
   const xMin = Math.min(...quoted.map((r) => r.sizeUsd)) * 0.72;
@@ -179,7 +178,7 @@ export function CapacityChart({
                 const pass = (r.shortfallPct ?? 0) <= scenario.impactConstraintPct;
                 return (
                   <circle
-                    key={`${r.engine}-${r.sizeUsd}`}
+                    key={`${r.engine}-${r.sizeUsd}-${r.quoteAt}`}
                     cx={x(r.sizeUsd)}
                     cy={y(r.shortfallPct!)}
                     r="3.6"

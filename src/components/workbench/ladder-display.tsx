@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { AnalysisReport, QuoteRow, Scenario } from "@/lib/types";
+import type { AnalysisReport, CapacityResult, QuoteRow, Scenario } from "@/lib/types";
 import { SectionHeader, VerdictPill } from "@/components/ui/display";
 import { Badge } from "@/components/ui/badges";
 import { formatPct, formatUsd } from "@/lib/calc/amount";
@@ -17,13 +17,17 @@ export function LadderDisplay({
   scenario,
   running,
   report,
+  streamCapacity,
 }: {
   rows: QuoteRow[];
   scenario: Scenario;
   running: boolean;
   report: AnalysisReport | null;
+  /** Latest capacity event from the live stream, so the summary appears
+   *  while the run finishes instead of only after the report is assembled. */
+  streamCapacity: CapacityResult | null;
 }) {
-  const capacity = report?.capacity ?? null;
+  const capacity = report?.capacity ?? streamCapacity;
   const empty = rows.length === 0 && !running;
 
   return (
@@ -104,10 +108,12 @@ function SummaryCell({ label, value, tone }: { label: string; value: string; ton
 
 function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario }) {
   const [now, setNow] = useState(() => Date.now());
+  const hasRows = rows.length > 0;
   useEffect(() => {
+    if (!hasRows) return;
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
-  }, []);
+  }, [hasRows]);
   return (
     <div
       className="scroll-thin overflow-x-auto border border-rule"
@@ -136,11 +142,11 @@ function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario 
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => {
+          {rows.map((r) => {
             const pass = r.status === "quoted" && (r.shortfallPct ?? Infinity) <= scenario.impactConstraintPct;
             const lane = r.engine === "onchain-dex" ? "dex" : r.router && r.router !== "metis" ? `rfq·${r.router}` : "agg";
             return (
-              <tr key={`${r.engine}-${r.sizeUsd}-${i}`} className={`border-b border-rule/70 ${pass ? "" : r.status === "quoted" ? "bg-fail/5" : ""}`}>
+              <tr key={`${r.engine}-${r.sizeUsd}-${r.quoteAt}`} className={`border-b border-rule/70 ${pass ? "" : r.status === "quoted" ? "bg-fail/5" : ""}`}>
                 <td className="px-3 py-2 text-ink" title={`Quoted ${new Date(r.quoteAt).toLocaleTimeString()} · ${freshnessLabel(r.quoteAt, now)}`}>
                   {formatUsd(r.sizeUsd, 0)}
                   {now - r.quoteAt > QUOTE_STALE_MS ? <span className="ml-1 text-[9px] text-ink-faint">stale</span> : null}

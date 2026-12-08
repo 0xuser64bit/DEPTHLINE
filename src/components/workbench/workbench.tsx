@@ -5,10 +5,12 @@ import Link from "next/link";
 import { USDC_MINT, isValidSolanaAddress } from "@/lib/addr";
 import type {
   AnalysisReport,
+  CapacityResult,
   Concentration,
   Engine,
   MarketQuality,
   MintVerification,
+  Provenance,
   QuoteRow,
   ReferencePrice,
   Scenario,
@@ -17,7 +19,7 @@ import type {
 import { defaultLadder } from "@/lib/calc/capacity";
 import { decodeReportFragment, parseScenarioParams, scenarioToSearchParams } from "@/lib/share";
 import { SectionHeader, Spinner, ErrorNote } from "@/components/ui/display";
-import { ProvenanceBadge, Badge } from "@/components/ui/badges";
+import { ProvenanceBadge } from "@/components/ui/badges";
 import { Button } from "@/components/ui/controls";
 import { RememberPreflight } from "@/components/recents";
 import { ScenarioForm } from "./scenario-form";
@@ -103,6 +105,8 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
   const [rows, setRows] = useState<QuoteRow[]>([]);
   const [runProgress, setRunProgress] = useState<string | null>(null);
   const [runNotice, setRunNotice] = useState<string | null>(null);
+  const [runError, setRunError] = useState<{ title: string; detail?: string } | null>(null);
+  const [streamCapacity, setStreamCapacity] = useState<CapacityResult | null>(null);
   const [report, setReport] = useState<AnalysisReport | null>(null);
   const [reportId, setReportId] = useState<string | null>(null);
   const [runScenario, setRunScenario] = useState<Scenario | null>(null);
@@ -308,6 +312,8 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
     setReportId(null);
     setRunScenario(runSc);
     setRunNotice(null);
+    setRunError(null);
+    setStreamCapacity(null);
     setRunProgress("Starting…");
     const initialTargets = runSc.ladderUsd.length * runSc.engines.length;
 
@@ -320,8 +326,8 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       });
       if (!res.ok || !res.body) {
         const errBody = await res.json().catch(() => null);
-        setPhase("error");
-        setPhaseError({ title: "Ladder run rejected", detail: errBody?.error?.message ?? `HTTP ${res.status}` });
+        setPhase("ready");
+        setRunError({ title: "Ladder run rejected", detail: errBody?.error?.message ?? `HTTP ${res.status}` });
         return;
       }
 
@@ -343,7 +349,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
           if (!line.trim()) continue;
           const event = JSON.parse(line) as
             | { type: "row"; row: QuoteRow }
-            | { type: "capacity" }
+            | { type: "capacity"; capacity: CapacityResult }
             | { type: "error"; code: string; message: string }
             | { type: "price"; collateral: ReferencePrice; debt: ReferencePrice }
             | { type: "meta" }
@@ -360,14 +366,16 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
             if (event.debt.decimals !== undefined) debtDecimals = event.debt.decimals;
           } else if (event.type === "mints") {
             debtDecimals = event.debt.decimals;
+          } else if (event.type === "capacity") {
+            setStreamCapacity(event.capacity);
           } else if (event.type === "error") {
             streamError = { code: event.code, message: event.message };
           }
         }
       }
       if (streamError && collected.length === 0) {
-        setPhase("error");
-        setPhaseError({ title: "Quote engine unavailable", detail: streamError.message });
+        setPhase("ready");
+        setRunError({ title: "Quote engine unavailable", detail: streamError.message });
         return;
       }
       if (streamError) {
@@ -405,8 +413,8 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       });
       const reportBody = await reportRes.json();
       if (!reportBody.ok) {
-        setPhase("error");
-        setPhaseError({ title: "Couldn’t assemble the report", detail: reportBody.error?.message });
+        setPhase("ready");
+        setRunError({ title: "Couldn’t assemble the report", detail: reportBody.error?.message });
         return;
       }
       setReport(reportBody.data.report as AnalysisReport);
@@ -418,8 +426,8 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         setRunNotice("Run stopped — rows shown are partial. No report was assembled.");
         return;
       }
-      setPhase("error");
-      setPhaseError({ title: "Run failed", detail: String(err) });
+      setPhase("ready");
+      setRunError({ title: "Run failed", detail: String(err) });
     }
   }, [scenario, identity, market, holders]);
 
@@ -515,6 +523,11 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
             {runNotice}
           </p>
         ) : null}
+        {runError && !running ? (
+          <div className="mt-3">
+            <ErrorNote title={runError.title} detail={runError.detail} />
+          </div>
+        ) : null}
       </section>
 
       {scenarioStale ? (
@@ -528,20 +541,68 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         </div>
       ) : null}
 
-      <LadderDisplay rows={rows} scenario={displayScenario} running={running} report={report} />
+      <LadderDisplay
+        rows={rows}
+        scenario={displayScenario}
+        running={running}
+        report={report}
+        streamCapacity={streamCapacity}
+      />
 
       {phase === "report" && report ? <ReportView report={report} reportId={reportId} /> : null}
 
-      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-rule pt-4">
-        <span className="label">provenance</span>
-        <ProvenanceBadge provenance={{ kind: "onchain", source: "helius", retrievedAt: 0 }} />
-        <ProvenanceBadge provenance={{ kind: "coingecko", endpoint: "x", plan: "analyst", retrievedAt: 0 }} />
-        <ProvenanceBadge provenance={{ kind: "jupiter", endpoint: "x", plan: "free-key", retrievedAt: 0 }} />
-        <ProvenanceBadge provenance={{ kind: "derived", spec: "—" }} />
-        <ProvenanceBadge provenance={{ kind: "user" }} />
-        <ProvenanceBadge provenance={{ kind: "unavailable", reason: "x" }} />
-        <Badge>hover any badge for its source</Badge>
-      </div>
+      <ProvenanceStrip identity={identity} market={market} holders={holders} report={report} />
     </main>
+  );
+}
+
+/**
+ * ProvenanceStrip — the source classes actually present in this view, each
+ * with its real endpoint and retrieval time. The previous strip rendered
+ * hard-coded example badges (helius / analyst / free-key at epoch 0), which
+ * claimed sources this deployment may never have used.
+ */
+function ProvenanceStrip({
+  identity,
+  market,
+  holders,
+  report,
+}: {
+  identity: IdentityPayload | null;
+  market: MarketPayload | null;
+  holders: Concentration | null;
+  report: AnalysisReport | null;
+}) {
+  const items: Provenance[] = [];
+  const seen = new Set<Provenance["kind"]>();
+  const add = (p: Provenance | null | undefined) => {
+    if (!p || seen.has(p.kind)) return;
+    seen.add(p.kind);
+    items.push(p);
+  };
+  add(identity?.mint.provenance);
+  add(identity?.token?.provenance);
+  if (identity?.referencePrice) {
+    add({
+      kind: "jupiter",
+      endpoint: "/price/v3",
+      plan: identity.referencePrice.plan ?? "keyless",
+      retrievedAt: identity.referencePrice.retrievedAt,
+    });
+  }
+  add(market?.market.pools[0]?.provenance);
+  add(market?.market.volatility.provenance);
+  add(holders?.provenance);
+  for (const finding of report?.findings ?? []) for (const evidence of finding.evidence) add(evidence.provenance);
+
+  if (items.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-rule pt-4">
+      <span className="label">provenance</span>
+      {items.map((p) => (
+        <ProvenanceBadge key={p.kind} provenance={p} />
+      ))}
+      <span className="text-[10.5px] text-ink-faint">sources in this view · hover a badge for endpoint and time</span>
+    </div>
   );
 }
