@@ -110,7 +110,20 @@ pnpm dev --port 3111
 BASE=http://localhost:3111 ./scripts/e2e-smoke.sh
 ```
 
-## Deploy (free)
+## Deploy
+
+**Production: Vercel** (project `depthline`, connected to this GitHub repository). Every push to
+`main` builds and promotes automatically; pull requests get preview deployments.
+
+```bash
+vercel --prod        # manual production deploy (CLI)
+```
+
+All environment variables are optional (`.env.example`) and are set in the Vercel project, never in
+the repo. `NEXT_PUBLIC_SITE_URL` is only needed for a custom domain — otherwise Vercel's production
+domain is used for canonical/OG/robots URLs.
+
+**Alternative: Cloudflare Workers** via `@opennextjs/cloudflare`:
 
 ```bash
 pnpm exec opennextjs-cloudflare build

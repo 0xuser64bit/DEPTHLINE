@@ -1,50 +1,61 @@
-# Deployment — free tier only
+# Deployment
 
-Cloudflare Workers via `@opennextjs/cloudflare` — free plan (100k requests/day,
-10ms CPU/req). Routes are I/O-bound and sit well inside that.
+## Production: Vercel
 
-## One-time setup
+The live product runs on Vercel (project `depthline`, team `init-0ne`), connected to
+`github.com/0xuser64bit/DEPTHLINE`:
 
-1. `wrangler login`
-2. Set secrets (all optional — app runs keyless at reduced capability):
+- **Every push to `main` builds and promotes to production automatically.** Pull requests and
+  other branches get preview deployments (previews carry Vercel Authentication).
+- Production alias: `https://depthline-delta.vercel.app` (a custom domain can be added in the
+  project settings; set `NEXT_PUBLIC_SITE_URL` when it is, so canonical/OG/robots URLs follow).
+- Manual deploy: `vercel --prod` from the repo root (project is linked in `.vercel/`, ignored by git).
 
-```bash
-wrangler secret put COINGECKO_API_KEY   # hackathon Analyst key (official form)
-wrangler secret put JUPITER_API_KEY     # free key: developers.jup.ag
-wrangler secret put HELIUS_API_KEY      # free key: dashboard.helius.dev
-```
+### Environment
 
-3. Deploy:
+Everything is optional; the app runs keyless at reduced capability. Set variables in the Vercel
+project (Settings → Environment Variables), never in the repo:
 
-```bash
-pnpm deploy:cf     # = opennextjs-cloudflare build && wrangler deploy
-```
+| Variable | Unlocks |
+|---|---|
+| `COINGECKO_API_KEY` (+ optional `COINGECKO_API_TIER`) | Holder labels, deeper history, higher quotas |
+| `JUPITER_API_KEY` | 2× quote rate (1 rps vs 0.5) — the ladder runs ~2× faster |
+| `HELIUS_API_KEY` | Reliable holder snapshots + mint verification |
+| `NEXT_PUBLIC_SITE_URL` | Canonical origin when using a custom domain |
+| `REPORT_TTL_MS` | Share-report lifetime (default 1h) |
 
-Worker URL: `https://depthline.<account>.workers.dev` (free subdomain, no purchase).
-
-## Local preview (production build)
-
-```bash
-pnpm preview:cf    # opennextjs-cloudflare build && wrangler dev
-```
-
-Verified behaviors on workerd (local preview):
-- landing 200 in ~180ms
-- full e2e acceptance (`scripts/e2e-smoke.sh`) passes
-- keyless RPC egress failover engages when an endpoint blocks datacenter IPs
-
-## Runtime notes
+### Runtime notes
 
 | Concern | Behavior |
 |---|---|
-| Secrets | Worker secrets only; never in the client bundle (`src/lib/env.ts` is server-only) |
-| Egress | Keyless Solana RPC defaults to `solana-rpc.publicnode.com` (permits datacenter egress), failing over to the official public RPC; Helius is the production path |
-| State | Stateless; the in-memory report store resets per isolate (share links are session-scoped) |
-| Quotas | CoinGecko Analyst 500k calls/mo; Jupiter free 1 rps; Helius free 1M credits — budgets enforced in `src/lib/rate.ts` |
-| Limits | Free-tier CPU 10ms/req: satisfied (no CPU-heavy loops; quote pacing is awaited I/O) |
+| Functions | Node.js runtime; route `maxDuration` 120s for the streaming ladder (platform cap 300s) |
+| State | Stateless. In-memory provider cache + report store are per instance; a `?report=` link may miss on another instance, which is why share links prefer the self-contained URL fragment |
+| Egress | Public Solana RPC permits datacenter egress; the official RPC fallback engages on 403s |
+| Quotas | Budgets enforced in `src/lib/rate.ts`; inbound per-IP limits in the same module |
+| Secrets | Only server code reads env (`src/lib/env.ts`, `server-only`); nothing reaches the client bundle |
 
-## Post-hackathon cost reality
+## Alternative: Cloudflare Workers
 
-CoinGecko Analyst ($129/mo) is the only paid input — for holders + deep history.
-Without it the tool still runs in full (quotes, pools, verification), with holders
-marked unavailable. That degradation is designed, not accidental.
+Free plan (100k requests/day). Routes are I/O-bound.
+
+```bash
+wrangler login
+wrangler secret put COINGECKO_API_KEY   # optional; same three provider keys
+pnpm deploy:cf                         # = opennextjs-cloudflare build && wrangler deploy
+pnpm preview:cf                        # local workerd preview
+```
+
+Worker URL: `https://depthline.<account>.workers.dev`.
+
+## Local production check
+
+```bash
+pnpm build && pnpm start   # real production build, no dev overhead
+BASE=http://localhost:3000 ./scripts/e2e-smoke.sh
+```
+
+## Cost reality
+
+CoinGecko Analyst ($129/mo) is the only paid input — for holder labels + deep history. Without it
+the tool still runs (quotes, pools, verification), with holders marked unavailable. That
+degradation is designed, not accidental.

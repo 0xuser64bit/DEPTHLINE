@@ -11,7 +11,7 @@
 | Solana | No web3 SDK — plain fetch to JSON-RPC + `@scure/base` for address checks | Read-only needs are tiny; avoids bundling web3.js; works on Workers |
 | Charts | Hand-rolled SVG components | Full design control, no 100KB chart dep, no decorative charts |
 | Testing | Vitest | Fast unit tests for calc engine + adapters |
-| Deploy | Cloudflare Workers via `@opennextjs/cloudflare` | Free tier (100k req/day), keys as Worker secrets |
+| Deploy | Vercel (production, GitHub auto-deploy); Cloudflare Workers via `@opennextjs/cloudflare` supported | Zero server management; keys stay in project env, never the bundle |
 | State | React state + URL params | No DB; stateless analysis; shareable via URL |
 
 Deliberately minimal dependencies: `next`, `react`, `react-dom`, `tailwindcss`,

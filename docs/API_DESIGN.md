@@ -3,8 +3,12 @@
 Base: same-origin Route Handlers under `/api`. All responses:
 `{ ok: true, data }` or `{ ok: false, error: { code, message, details? } }`.
 Provenance is embedded per datum inside `data`, never a top-level field.
-Errors: 400 invalid input · 404 not found · 429 inbound rate limit · 502 upstream
-failure.
+Errors: 400 invalid input · 404 not found · 413 body too large · 415 non-JSON
+mutation · 429 inbound rate limit · 502 upstream failure.
+
+Every response is `cache-control: no-store` (provider readings are point-in-time).
+Mutations require `content-type: application/json` and a body ≤256KB; raw
+upstream error strings are omitted from `details` in production.
 
 ## GET /api/mint/{address}
 

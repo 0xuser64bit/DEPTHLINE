@@ -11,7 +11,8 @@
 - Keys are read only in server code (`src/lib/env.ts` — server-only, excluded from
   client graphs by the bundler).
 - `.env.example` documents every var with placeholder values. Real keys never committed
-  (`.gitignore` blocks `.env*` except example). Deployment: Cloudflare Worker secrets.
+  (`.gitignore` blocks `.env*` except example). Deployment: Vercel project environment
+  variables (Cloudflare Worker secrets for the Workers alternative).
 - Keyless fallbacks exist for every provider so the app runs with zero secrets (weaker
   rate limits, fewer features — reflected honestly in provenance).
 
