@@ -44,6 +44,8 @@ export function MintSearch() {
             setError(null);
           }}
           spellCheck={false}
+          autoComplete="off"
+          autoCapitalize="off"
           className="h-10 flex-1 text-[13px]"
         />
         <Button size="lg" type="submit" className="sm:w-40">

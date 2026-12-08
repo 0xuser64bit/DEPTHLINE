@@ -42,7 +42,12 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
   const lower = query.trim().toLowerCase();
   const filtered = useMemo(() => {
     if (!lower) return commands;
-    return commands.filter((c) => c.label.toLowerCase().includes(lower) || c.mint.toLowerCase().includes(lower));
+    return commands.filter(
+      (c) =>
+        c.label.toLowerCase().includes(lower) ||
+        c.hint.toLowerCase().includes(lower) ||
+        c.mint.toLowerCase().includes(lower),
+    );
   }, [commands, lower]);
 
   const runnableMint = isValidSolanaAddress(query.trim()) ? query.trim() : null;
@@ -164,6 +169,9 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
               }
             }}
             placeholder="Paste a mint to run a preflight…"
+            spellCheck={false}
+            autoComplete="off"
+            autoCapitalize="off"
             className="num h-12 flex-1 bg-transparent text-[14px] text-ink placeholder:text-ink-faint"
             aria-label="Search mints and recent preflights"
             role="combobox"
