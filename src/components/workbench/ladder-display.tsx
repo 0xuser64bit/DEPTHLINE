@@ -122,13 +122,13 @@ function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario 
   }, [hasRows]);
   return (
     <div
-      className="scroll-thin overflow-x-auto border border-rule"
+      className="ladder-scroll scroll-thin overflow-x-auto border border-rule"
       tabIndex={0}
       role="region"
       aria-label="Executable quote ladder — scroll horizontally for all columns"
     >
       {/* Fixed layout: streaming rows must never resize columns under the reader. */}
-      <table className="num w-full min-w-[960px] table-fixed text-left text-[11.5px]">
+      <table className="ladder-table num w-full min-w-[960px] table-fixed text-left text-[11.5px]">
         <thead>
           <tr className="border-b border-rule-strong">
             {COLUMNS.map((c) => (

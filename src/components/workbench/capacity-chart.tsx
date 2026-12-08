@@ -102,7 +102,15 @@ export function CapacityChart({
         aria-label="Execution cost vs sale size. The shelf holds below your cost limit; the cliff is where the sale breaks."
       >
         {/* plotting well */}
-        <rect x={PAD.l} y={PAD.t} width={W - PAD.l - PAD.r} height={H - PAD.t - PAD.b} fill={C.well} stroke={C.rule} />
+        <rect
+          className="chart-well"
+          x={PAD.l}
+          y={PAD.t}
+          width={W - PAD.l - PAD.r}
+          height={H - PAD.t - PAD.b}
+          fill={C.well}
+          stroke={C.rule}
+        />
 
         {/* executable shelf — the region that holds within constraint */}
         <rect

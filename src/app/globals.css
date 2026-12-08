@@ -206,6 +206,24 @@
   article {
     break-inside: avoid;
   }
+  /* The on-screen ladder is a fixed 960px scroll region; paper has no
+     horizontal scroll. Let it reflow to the page width instead of clipping. */
+  .ladder-scroll {
+    overflow: visible !important;
+  }
+  .ladder-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto !important;
+    font-size: 8.5px !important;
+  }
+  .ladder-table th {
+    width: auto !important;
+  }
+  .ladder-table th,
+  .ladder-table td {
+    padding: 2px 4px !important;
+  }
   .break-before {
     break-before: page;
   }
@@ -215,5 +233,10 @@
   /* signal colours survive to grayscale meaningfully; force ink for keys */
   svg text {
     fill: #444 !important;
+  }
+  /* The plotting well is near-black on screen; on paper it is just a frame. */
+  .chart-well {
+    fill: #fff !important;
+    stroke: #bbb !important;
   }
 }
