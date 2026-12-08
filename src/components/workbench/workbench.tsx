@@ -89,9 +89,10 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
   // doomed provider requests before the error state renders.
   const addressValid = useMemo(() => isValidSolanaAddress(mintInput), [mintInput]);
   const [phase, setPhase] = useState<Phase>(addressValid ? "loading" : "invalid");
-  const [phaseError, setPhaseError] = useState<{ title: string; detail?: string } | null>(
+  const [phaseError, setPhaseError] = useState<{ title: string; detail?: string; retryable?: boolean } | null>(
     addressValid ? null : { title: "Invalid Solana address", detail: "Paste a base58 mint address (32–44 characters)." },
   );
+  const [mintAttempt, setMintAttempt] = useState(0);
   const [identity, setIdentity] = useState<IdentityPayload | null>(null);
   const [market, setMarket] = useState<MarketPayload | null>(null);
   const [marketError, setMarketError] = useState<string | null>(null);
@@ -247,6 +248,8 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
                   ? "Invalid Solana address"
                   : "Couldn’t verify this mint",
             detail: body.error?.message,
+            // A wrong/absent mint won't appear on retry; upstream failures might.
+            retryable: body.error?.code !== "not_found" && body.error?.code !== "invalid_address",
           });
           return;
         }
@@ -258,6 +261,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         setPhaseError({
           title: "Couldn’t reach the analysis service",
           detail: err instanceof Error && err.name === "AbortError" ? "Verification timed out — try again." : String(err),
+          retryable: true,
         });
       }
     })();
@@ -267,7 +271,16 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       abortRef.current?.abort();
       holdersAbortRef.current?.abort();
     };
-  }, [mintInput, addressValid]);
+  }, [mintInput, addressValid, mintAttempt]);
+
+  const retryIdentity = useCallback(() => {
+    setPhase("loading");
+    setPhaseError(null);
+    setMarketLoading(true);
+    setMarketError(null);
+    setMarketAttempt((n) => n + 1);
+    setMintAttempt((n) => n + 1);
+  }, []);
 
   const defaultScenario = useMemo<Scenario | null>(() => {
     if (!identity) return null;
@@ -447,9 +460,14 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         <div className="w-full max-w-md">
           <ErrorNote title={phaseError?.title ?? "error"} detail={phaseError?.detail} />
         </div>
-        <Link href="/" className="label text-signal hover:underline">
-          ← back to search
-        </Link>
+        <div className="flex items-center gap-5">
+          {addressValid && phaseError?.retryable ? (
+            <Button onClick={retryIdentity}>retry</Button>
+          ) : null}
+          <Link href="/" className="label text-signal hover:underline">
+            ← back to search
+          </Link>
+        </div>
       </div>
     );
   }
