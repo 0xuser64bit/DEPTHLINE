@@ -34,7 +34,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "label inline-flex cursor-pointer items-center justify-center select-none",
+        "label inline-flex cursor-pointer items-center justify-center select-none disabled:cursor-not-allowed",
         variants[variant],
         sizes[size],
         className,

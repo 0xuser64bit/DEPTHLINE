@@ -93,6 +93,16 @@
     outline-offset: 2px;
     border-radius: var(--radius-xs);
   }
+
+  /* One affordance for every control, including the raw buttons that are
+     not built on the Button component. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
 
 @layer components {
