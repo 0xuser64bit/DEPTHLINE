@@ -350,10 +350,6 @@
     font-stretch: 125%;
     letter-spacing: -0.024em;
   }
-  .narrow {
-    font-stretch: 88%;
-  }
-
   /* Hydrographic annotation: charts letter water features in italic. */
   .hydro {
     font-style: italic;
@@ -445,19 +441,6 @@
     animation: rise 320ms var(--ease-out) both;
   }
 
-  @keyframes pulse-dot {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.35;
-    }
-  }
-  .pulse-dot {
-    animation: pulse-dot 1.2s var(--ease-in-out) infinite;
-  }
-
   @keyframes shimmer {
     from {
       background-position: 100% 0;
@@ -494,7 +477,6 @@
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
-  .pulse-dot,
   .skeleton {
     animation: none !important;
   }
@@ -578,48 +560,5 @@
   }
   a[href^="http"]::after {
     content: "";
-  }
-}
-
-/* ---- LEGACY BRIDGE (temporary) ---------------------------------------------
- * Maps the previous instrument tokens onto the new chart palette so surfaces
- * not yet migrated keep rendering during the redesign. Deleted once the last
- * legacy component is gone. Do not use in new code. */
-@theme inline {
-  --color-canvas: var(--paper);
-  --color-panel: var(--sheet);
-  --color-panel-2: var(--sheet-2);
-  --color-panel-3: var(--sheet-2);
-  --color-well: var(--sheet-2);
-  --color-rule: var(--line);
-  --color-rule-strong: var(--line-2);
-  --color-rule-bright: var(--ink-4);
-  --color-ink-dim: var(--ink-2);
-  --color-ink-mute: var(--ink-3);
-  --color-ink-faint: var(--ink-4);
-  --color-signal: var(--sea);
-  --color-signal-bright: var(--sea-ink);
-  --color-signal-dim: var(--line-2);
-  --color-pass: var(--cover);
-  --color-pass-dim: var(--cover-wash);
-  --color-fail: var(--hazard);
-  --color-fail-dim: var(--hazard-wash);
-  --color-route: var(--rfq);
-  --color-route-dim: var(--line-2);
-}
-@layer components {
-  .num {
-    font-variant-numeric: tabular-nums;
-  }
-  .label {
-    font-size: var(--text-xs);
-    font-weight: 500;
-    color: var(--ink-3);
-  }
-  .display {
-    font-weight: 600;
-    font-stretch: 116%;
-    letter-spacing: -0.02em;
-    line-height: 1.06;
   }
 }
