@@ -75,7 +75,7 @@ export function sourceDetail(p: Provenance): string {
     case "unavailable":
       return `Unavailable — ${p.reason}`;
     case "derived":
-      return `Calculated by Depthline — ${p.spec}`;
+      return `Calculated by Depthline: ${describeSpec(p.spec)}`;
     case "onchain":
       return `Read onchain via ${p.source === "helius" ? "Helius RPC" : "public RPC"} at ${clock(p.retrievedAt)}`;
     case "coingecko":
@@ -83,8 +83,34 @@ export function sourceDetail(p: Provenance): string {
     case "jupiter":
       return `Jupiter ${p.endpoint} (${p.plan === "free-key" ? "free key" : "keyless"}) at ${clock(p.retrievedAt)}`;
     case "user":
-      return "A value you set — it travels with the report";
+      return "A value you set. It travels with the report";
   }
+}
+
+/* A derived value cites the calculation spec it follows, as stored in the
+   report ("CALCULATIONS.md §5 parkinson-volatility"). The reader sees it in
+   the method page's terms; the stored spec is left as it is. */
+const METHOD_SECTION: Record<string, string> = {
+  "0": "normalization",
+  "1": "normalization",
+  "2": "reference pricing",
+  "3": "quote semantics",
+  "4": "capacity estimation",
+  "5": "market structure",
+  "9": "the assessment rules",
+};
+const SPEC_NAME: Record<string, string> = {
+  "parkinson-volatility": "Parkinson volatility",
+  "pool-set dedupe": "pools counted once",
+};
+
+export function describeSpec(spec: string): string {
+  const m = spec.match(/^(?:docs\/)?CALCULATIONS\.md\s+§(\d+)\s*(.*)$/);
+  if (!m) return spec;
+  const section = METHOD_SECTION[m[1]] ?? `section ${m[1]}`;
+  const rule = m[2].trim();
+  const name = rule ? (SPEC_NAME[rule] ?? rule.replace(/-/g, " ")) : null;
+  return name ? `${name}, under ${section} in the method` : `${section}, as set out in the method`;
 }
 
 export function planLabel(plan: "analyst" | "demo" | "keyless-mirror" | "public-v3"): string {
