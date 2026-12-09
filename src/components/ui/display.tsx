@@ -3,9 +3,11 @@ import type { Provenance } from "@/lib/types";
 import { ProvenanceBadge } from "./badges";
 
 /**
- * StationHeader — a bookmark on the workbench's process spine. The number is a
- * station marker (01…04), the title names the stage, the subtitle states what
- * the stage decides. Ruled, left-aligned, no ornament.
+ * SectionHeader — a station marker on the process spine. The number is the
+ * station index (01…06), the title names the stage in the station register,
+ * and the subtitle states what the stage decides. Ruled, left-aligned, no
+ * ornament. The same marker device runs across landing, workbench, and
+ * method — the product's connective tissue.
  */
 export function SectionHeader({
   index,
@@ -21,11 +23,15 @@ export function SectionHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-rule-strong pb-3">
       <div className="flex min-w-0 items-baseline gap-3">
-        {index ? <span className="num text-[13px] text-signal">{index}</span> : null}
+        {index ? (
+          <span aria-hidden="true" className="num text-[13px] font-medium text-signal">
+            {index}
+          </span>
+        ) : null}
         <div className="min-w-0">
-          <h2 className="text-[15px] leading-tight font-medium tracking-tight text-ink">{title}</h2>
+          <h2 className="text-[17px] leading-tight font-semibold tracking-tight text-ink">{title}</h2>
           {subtitle ? (
-            <p className="mt-0.5 max-w-2xl text-[11.5px] leading-relaxed text-ink-mute">{subtitle}</p>
+            <p className="mt-1 max-w-2xl text-[12px] leading-relaxed text-ink-mute">{subtitle}</p>
           ) : null}
         </div>
       </div>
@@ -81,8 +87,9 @@ export function Stat({
 }
 
 /**
- * Verdict — the assessment's headline reading. A ruled block, coloured by
- * severity, with the canonical sentence-level verdict from the engine.
+ * Verdict — the assessment's headline reading, in the register it deserves.
+ * Ruled and coloured by severity; the canonical sentence lives in the report
+ * body, this is the stamp.
  */
 const VERDICT: Record<string, { label: string; tone: "pass" | "signal" | "fail" | "neutral" }> = {
   capacity_sufficient: { label: "Covered", tone: "pass" },
@@ -94,6 +101,14 @@ const VERDICT: Record<string, { label: string; tone: "pass" | "signal" | "fail" 
   no_executable_route: { label: "No route", tone: "fail" },
   insufficient_data: { label: "Insufficient data", tone: "neutral" },
 };
+
+export function verdictTone(verdict: string): "pass" | "signal" | "fail" | "neutral" {
+  return (VERDICT[verdict] ?? { tone: "neutral" as const }).tone;
+}
+
+export function verdictLabel(verdict: string): string {
+  return (VERDICT[verdict] ?? { label: verdict }).label;
+}
 
 export function VerdictPill({ verdict, size = "md" }: { verdict: string; size?: "sm" | "md" }) {
   const v = VERDICT[verdict] ?? { label: verdict, tone: "neutral" as const };
@@ -128,6 +143,9 @@ export function VerdictPill({ verdict, size = "md" }: { verdict: string; size?: 
   );
 }
 
+/**
+ * Spinner — a quarter-arc sweep, the reading needle of a waiting instrument.
+ */
 export function Spinner({ className }: { className?: string }) {
   return (
     <span
@@ -149,7 +167,7 @@ export function ErrorNote({ title, detail }: { title: string; detail?: string })
   return (
     <div role="alert" className="border border-fail-dim bg-fail/6">
       <div className="flex items-center gap-2 border-b border-fail-dim/60 px-3 py-1.5">
-        <span className="size-1.5 bg-fail" />
+        <span aria-hidden="true" className="size-1.5 bg-fail" />
         <span className="text-[12.5px] font-medium text-fail">{title}</span>
       </div>
       {detail ? <p className="px-3 py-2 text-[11.5px] leading-relaxed text-ink-dim">{detail}</p> : null}

@@ -10,47 +10,65 @@
  * lane, and pass/fail reserved strictly for evidence.
  *
  * Dark-only by design — a capital-at-risk tool read in dark rooms.
+ *
+ * Registers
+ *   display   hero and verdict statements; Plex Sans 600, tight tracking
+ *   station   section titles; Plex Sans 600 at 17px
+ *   body      13.5px Plex Sans
+ *   data      every measured value; Plex Mono, tabular
+ *   label     field names; Plex Mono 10.5px uppercase, tracked
  */
 
 @theme {
-  /* ---- surfaces: cool graphite, flat value steps, no glow --------------- */
-  --color-canvas: #080a0c; /* page */
-  --color-panel: #0c1013; /* primary surface */
-  --color-panel-2: #10151a; /* nested surface */
-  --color-panel-3: #161c22; /* raised inset */
-  --color-well: #050709; /* plotting well / deepest inset */
+  /* ---- surfaces: cool graphite, flat value steps, no glow ---------------
+   * Canvas and panel are a full step apart so structure reads even before
+   * the rules do; nested surfaces step within the panel, and the plotting
+   * well sits darker than everything — measurement happens in the deepest
+   * inset, like the water column the product is named for. */
+  --color-canvas: #07090b; /* page */
+  --color-panel: #0d1114; /* primary surface */
+  --color-panel-2: #12181d; /* nested surface */
+  --color-panel-3: #1a2128; /* raised inset */
+  --color-well: #040608; /* plotting well / deepest inset */
 
   /* ---- rules: the structural device ------------------------------------ */
-  --color-rule: #1a2128;
-  --color-rule-strong: #29333c;
-  --color-rule-bright: #3b4650;
+  --color-rule: #1b232b;
+  --color-rule-strong: #2c3742;
+  --color-rule-bright: #41505c;
 
-  /* ---- ink: text, four disciplined steps ------------------------------- */
-  --color-ink: #eaeef1;
-  --color-ink-dim: #a7b1bb;
-  --color-ink-mute: #7d8894; /* AA on panel */
-  --color-ink-faint: #7d8894; /* AA on panel — hints and small labels must stay legible */
+  /* ---- ink: text, four real steps --------------------------------------
+   * faint < mute < dim < ink, each pair separable, all AA where used. */
+  --color-ink: #edf1f4;
+  --color-ink-dim: #b6bfc8;
+  --color-ink-mute: #8b96a3; /* AA on panel and darker */
+  --color-ink-faint: #66717f; /* hairline captions; AA at rest, decorative at motion */
 
   /* ---- signal: the measurement lane ------------------------------------ */
-  --color-signal: #eaa23c;
-  --color-signal-bright: #f6c368;
-  --color-signal-dim: #6b4f1f;
+  --color-signal: #f0a63e;
+  --color-signal-bright: #ffc76e;
+  --color-signal-dim: #6b4d1d;
 
   /* ---- evidence: pass/fail, never decorative --------------------------- */
-  --color-pass: #4cb488;
-  --color-pass-dim: #22443a;
-  --color-fail: #e1616e;
-  --color-fail-dim: #5a2630;
+  --color-pass: #4fc392;
+  --color-pass-dim: #1e4638;
+  --color-fail: #ec6873;
+  --color-fail-dim: #5a242e;
 
   /* ---- second lane: aggregated / RFQ ----------------------------------- */
-  --color-route: #6e9be0;
-  --color-route-dim: #27384f;
+  --color-route: #7aa7ec;
+  --color-route-dim: #26394f;
 
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, "SF Mono", monospace;
 
   /* square geometry — an instrument has edges, not pillows */
   --radius-xs: 1px;
+
+  /* ---- motion vocabulary ------------------------------------------------
+   * Two durations, one easing. State changes answer in 140ms; arrivals
+   * (rows landing, lanes drawing) take 240ms. Everything is disabled under
+   * prefers-reduced-motion at the bottom of this file. */
+  --ease-instrument: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /*
@@ -103,6 +121,17 @@
   button:disabled {
     cursor: not-allowed;
   }
+
+  /* ---- station titles: one voice across landing, workbench, method ----- */
+  h1,
+  h2,
+  h3 {
+    text-wrap: pretty;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
 }
 
 @layer components {
@@ -122,22 +151,33 @@
   /* ---- labels: mono, tracked, uppercase — the field-name voice --------- */
   .label {
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 500;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-ink-mute);
   }
 
+  /* ---- display register: the voice of the decision ----------------------
+   * Used for the landing thesis and the assessment's final reading. */
+  .display {
+    font-weight: 600;
+    letter-spacing: -0.022em;
+    line-height: 1.06;
+    text-wrap: balance;
+  }
+
   /* ---- structure: frames, not cards ------------------------------------ */
 
-  /* Registration ticks — two corners marked like a survey drawing frame. */
+  /* Registration ticks — two corners marked like a survey drawing frame.
+   * Reserved for the primary (hero / signature) frame so they stay
+   * meaningful. */
   .ticked::before,
   .ticked::after {
     content: "";
     position: absolute;
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
     pointer-events: none;
   }
   .ticked::before {
@@ -151,6 +191,79 @@
     bottom: -1px;
     border-right: 1px solid var(--color-rule-bright);
     border-bottom: 1px solid var(--color-rule-bright);
+  }
+
+  /* ---- plot grid: the instrument's graph paper --------------------------
+   * A hairline 1px grid, far below the ink threshold — present only where
+   * measurement happens (chart wells, the sounding strip). */
+  .plot-grid {
+    background-image:
+      linear-gradient(to right, var(--color-rule) 0 1px, transparent 1px 56px),
+      linear-gradient(to bottom, var(--color-rule) 0 1px, transparent 1px 56px);
+    background-position: -1px -1px;
+    opacity: 0.55;
+  }
+
+  /* ---- arrivals: a reading that just landed -----------------------------
+   * Applied when a streamed quote row lands: the value flashes once through
+   * the signal lane, then settles. Never loops. */
+  @keyframes row-land {
+    0% {
+      background-color: color-mix(in oklab, var(--color-signal) 12%, transparent);
+    }
+    100% {
+      background-color: transparent;
+    }
+  }
+  .row-land {
+    animation: row-land 960ms var(--ease-instrument) 1 both;
+  }
+
+  /* A lane drawing itself in, as quotes stream. */
+  @keyframes lane-draw {
+    from {
+      stroke-dashoffset: var(--lane-length, 600);
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .lane-draw {
+    animation: lane-draw 640ms var(--ease-instrument) 1 both;
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .fade-up {
+    animation: fade-up 240ms var(--ease-instrument) 1 both;
+  }
+
+  /* A measured sweep for skeletons — a reading being taken, not a blur. */
+  @keyframes scan {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+  .scan {
+    position: relative;
+    overflow: hidden;
+  }
+  .scan::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--color-panel-3), transparent);
+    animation: scan 1.4s ease-in-out 1s infinite;
   }
 
   /* ---- thin scrollbars ------------------------------------------------- */
@@ -175,7 +288,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-spin,
-  .animate-pulse {
+  .animate-pulse,
+  .row-land,
+  .lane-draw,
+  .fade-up,
+  .scan::after {
     animation: none !important;
   }
 }

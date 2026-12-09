@@ -2,14 +2,16 @@ import { cn } from "@/lib/cn";
 
 /**
  * Controls on the instrument: square edges, one signal colour, no pills.
- * The primary action is the only solid-fill element on a screen.
+ * The primary action is the only solid-fill element on a screen. Every
+ * control answers the press with 140ms colour and a 1px key-drop — the
+ * physical feel of an instrument switch, not a hover toy.
  */
 const variants = {
   primary:
-    "bg-signal text-canvas hover:bg-signal-bright disabled:opacity-35 disabled:hover:bg-signal",
+    "bg-signal text-canvas font-semibold hover:bg-signal-bright active:translate-y-[0.5px] disabled:opacity-35 disabled:hover:bg-signal disabled:active:translate-y-0",
   outline:
-    "border border-rule-strong text-ink hover:border-signal hover:text-signal-bright disabled:opacity-35",
-  ghost: "text-ink-dim hover:text-ink hover:bg-panel-3 disabled:opacity-35",
+    "border border-rule-strong text-ink-dim hover:border-signal/60 hover:text-signal-bright active:translate-y-[0.5px] disabled:opacity-35",
+  ghost: "text-ink-dim hover:text-ink hover:bg-panel-3 active:translate-y-[0.5px] disabled:opacity-35",
 } as const;
 
 // Height/padding only — the type size and weight come from the `.label`
@@ -34,7 +36,8 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "label inline-flex cursor-pointer items-center justify-center select-none disabled:cursor-not-allowed",
+        "label inline-flex cursor-pointer items-center justify-center select-none transition-colors duration-150",
+        "disabled:cursor-not-allowed disabled:active:translate-y-0",
         variants[variant],
         sizes[size],
         className,
@@ -50,7 +53,8 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
     <input
       className={cn(
         "num h-9 w-full border border-rule-strong bg-well px-2.5 text-[13px] text-ink",
-        "placeholder:text-ink-faint focus:border-signal/70",
+        "transition-colors duration-150 placeholder:text-ink-faint",
+        "hover:border-rule-bright focus:border-signal/70",
         className,
       )}
       {...props}
@@ -64,7 +68,7 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
       <select
         className={cn(
           "num h-9 w-full appearance-none border border-rule-strong bg-well pr-8 pl-2.5 text-[13px] text-ink",
-          "focus:border-signal/70 [&>option]:bg-panel-2",
+          "transition-colors duration-150 hover:border-rule-bright focus:border-signal/70 [&>option]:bg-panel-2",
           className,
         )}
         {...props}
@@ -113,7 +117,8 @@ export function Label({
 /**
  * Segmented — a lane/option picker rendered as one ruled strip, the way a
  * physical instrument presents mutually-exclusive switches. Not a row of
- * floating chips.
+ * floating chips. The engaged lane carries its lane colour; the strip stays
+ * one unit.
  */
 export function Segmented<T extends string>({
   value,
@@ -146,11 +151,11 @@ export function Segmented<T extends string>({
             aria-pressed={on}
             onClick={() => toggle(o.id)}
             className={cn(
-              "label flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] transition-colors disabled:opacity-40",
+              "label flex items-center gap-1.5 px-2.5 py-1.5 transition-colors duration-150 disabled:opacity-40",
               on
                 ? o.tone === "route"
-                  ? "bg-route/10 text-route"
-                  : "bg-signal/10 text-signal-bright"
+                  ? "bg-route/12 text-route"
+                  : "bg-signal/12 text-signal-bright"
                 : "text-ink-faint hover:text-ink-dim",
             )}
           >

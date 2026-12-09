@@ -18,10 +18,10 @@ export default function Landing() {
       <header className="flex items-center justify-between border-b border-rule py-4">
         <Brand />
         <nav className="flex items-center gap-5">
-          <a href="#how" className="label hover:text-ink">
+          <a href="#how" className="label transition-colors hover:text-ink">
             how it works
           </a>
-          <Link href="/method" className="label hover:text-ink">
+          <Link href="/method" className="label transition-colors hover:text-ink">
             method
           </Link>
           <span className="num hidden items-center gap-1 border border-rule-strong px-2 py-1 text-[10px] text-ink-mute sm:inline-flex">
@@ -33,44 +33,44 @@ export default function Landing() {
 
       <main id="main" tabIndex={-1} className="flex-1">
         {/* ---- thesis -------------------------------------------------------- */}
-        <section className="grid gap-8 py-14 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
+        <section className="grid gap-10 py-14 lg:grid-cols-[1fr_1fr] lg:gap-14 lg:py-20">
           <div className="flex flex-col justify-center">
-            <p className="label mb-4 text-signal">Collateral preflight · Solana lending</p>
-            <h1 className="max-w-2xl text-[34px] leading-[1.08] font-medium tracking-tight text-ink sm:text-[42px]">
+            <p className="label mb-5 text-signal">Collateral preflight · Solana lending</p>
+            <h1 className="display max-w-xl text-[40px] text-ink sm:text-[52px]">
               Before a token becomes collateral, prove it can be sold.
             </h1>
-            <p className="mt-5 max-w-xl text-[14px] leading-relaxed text-ink-dim">
+            <p className="mt-5 max-w-lg text-[14px] leading-relaxed text-ink-dim">
               An oracle tells you what a token is <em className="text-ink not-italic">worth</em>. DEPTHLINE tells you
               what you can actually <em className="text-ink not-italic">exit</em> — live quotes at your exposure size,
               the largest sale inside your cost limit, the cliff beyond it, and everything left uncovered.
             </p>
-            <div className="mt-7 max-w-xl">
+            <div className="mt-8 max-w-xl">
               <MintSearch />
             </div>
-            <div className="mt-5 flex flex-wrap items-center gap-2">
+            <div className="mt-6 flex flex-wrap items-center gap-2">
               <span className="label mr-1">start with</span>
               {SAMPLES.map((s) => (
                 <Link
                   key={s.mint}
                   href={`/analyze/${s.mint}`}
-                  className="group flex items-baseline gap-2 border border-rule-strong bg-panel-2 px-2.5 py-1.5 transition-colors hover:border-signal/50"
+                  className="group flex items-baseline gap-2 border border-rule-strong bg-panel-2 px-2.5 py-1.5 transition-colors duration-150 hover:border-signal/50"
                 >
                   <span className="num text-[11.5px] font-medium text-signal">{s.symbol}</span>
-                  <span className="text-[11px] text-ink-mute group-hover:text-ink-dim">{s.note}</span>
+                  <span className="text-[11px] text-ink-mute transition-colors group-hover:text-ink-dim">{s.note}</span>
                 </Link>
               ))}
             </div>
             <RecentPreflights />
           </div>
 
-          {/* ---- the shape of the product, drawn small --------------------- */}
+          {/* ---- the shape of the product, drawn --------------------------- */}
           <Frame ticked className="flex flex-col justify-between p-5">
             <div className="flex items-center justify-between">
               <span className="label">the reading</span>
-              <span className="num text-[10px] text-ink-faint">cost vs sale size</span>
+              <span className="num text-[10px] text-ink-faint">cost vs sale size · log</span>
             </div>
-            <ShelfGlyph />
-            <div className="mt-4 space-y-2.5 border-t border-rule pt-4">
+            <DepthDrawing />
+            <div className="space-y-2.5 border-t border-rule pt-4">
               <LegendRow color="bg-signal" title="Executable shelf" body="sales that clear within your cost limit" />
               <LegendRow color="bg-fail" title="The cliff" body="where liquidation stops paying" />
               <LegendRow color="bg-route" title="Uncovered exposure" body="the remainder with no viable exit" />
@@ -100,15 +100,13 @@ export default function Landing() {
 
         {/* ---- method ----------------------------------------------------- */}
         <section id="how" className="scroll-mt-6 py-14">
-          <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+          <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
             <div>
               <p className="label text-signal">The preflight</p>
-              <h2 className="mt-3 text-[24px] font-medium tracking-tight text-ink">
-                Six stages. One decision.
-              </h2>
+              <h2 className="display mt-3 text-[26px] text-ink">Six stages. One decision.</h2>
               <p className="mt-3 max-w-md text-[13px] leading-relaxed text-ink-dim">
-                Each stage adds evidence. Nothing invents it. If something can’t be measured, the report says so —
-                and carries the gap forward.
+                Each stage adds evidence. Nothing invents it. If something can’t be measured, the report says so — and
+                carries the gap forward.
               </p>
               <div className="mt-6 space-y-3 border-t border-rule pt-5">
                 {PROVENANCE_METHODS.map((m) => (
@@ -126,11 +124,11 @@ export default function Landing() {
                   key={s.title}
                   className={`grid grid-cols-[44px_1fr] ${i > 0 ? "border-t border-rule" : ""}`}
                 >
-                  <span className="num flex items-start justify-center border-r border-rule py-4 text-[12px] text-signal">
+                  <span aria-hidden="true" className="num flex items-start justify-center border-r border-rule py-4 text-[12px] text-signal">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <div className="px-4 py-3.5">
-                    <h3 className="text-[13px] font-medium text-ink">{s.title}</h3>
+                    <h3 className="text-[13px] font-semibold tracking-tight text-ink">{s.title}</h3>
                     <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-mute">{s.body}</p>
                   </div>
                 </li>
@@ -141,7 +139,10 @@ export default function Landing() {
           <p className="mt-8 max-w-3xl border-l-2 border-signal-dim pl-4 text-[12px] leading-relaxed text-ink-mute">
             DEPTHLINE measures exit capacity — it is not an oracle, a risk score, or a recommendation. Quotes are
             point-in-time; capacity is bounded by the sizes tested. No composite score: read the evidence.{" "}
-            <Link href="/method" className="text-signal underline decoration-signal/40 underline-offset-2 hover:decoration-signal">
+            <Link
+              href="/method"
+              className="text-signal underline decoration-signal/40 underline-offset-2 hover:decoration-signal"
+            >
               Read the full method →
             </Link>
           </p>
@@ -149,9 +150,7 @@ export default function Landing() {
       </main>
 
       <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-rule py-5">
-        <span className="text-[11px] text-ink-mute">
-          CoinGecko · Jupiter · Solana RPC — attributed on every datum.
-        </span>
+        <span className="text-[11px] text-ink-mute">CoinGecko · Jupiter · Solana RPC — attributed on every datum.</span>
         <span className="num text-[10.5px] text-ink-faint">v1 · read-only · no wallet · no transactions</span>
       </footer>
     </div>
@@ -170,8 +169,10 @@ const STAGES = [
 function Thesis({ n, title, body }: { n: string; title: string; body: string }) {
   return (
     <div className="bg-panel p-5">
-      <span className="num text-[11px] text-signal">{n}</span>
-      <h3 className="mt-3 text-[13.5px] font-medium text-ink">{title}</h3>
+      <span aria-hidden="true" className="num text-[11px] font-medium text-signal">
+        {n}
+      </span>
+      <h3 className="mt-3 text-[13.5px] font-semibold tracking-tight text-ink">{title}</h3>
       <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-mute">{body}</p>
     </div>
   );
@@ -180,7 +181,7 @@ function Thesis({ n, title, body }: { n: string; title: string; body: string }) 
 function LegendRow({ color, title, body }: { color: string; title: string; body: string }) {
   return (
     <div className="flex items-start gap-2.5">
-      <span className={`mt-1 size-2 shrink-0 ${color}`} />
+      <span aria-hidden="true" className={`mt-1 size-2 shrink-0 ${color}`} />
       <div>
         <span className="text-[11.5px] font-medium text-ink-dim">{title}</span>
         <span className="text-[11.5px] text-ink-mute"> — {body}</span>
@@ -189,42 +190,103 @@ function LegendRow({ color, title, body }: { color: string; title: string; body:
   );
 }
 
-/** A compact drawing of the shelf→cliff reading, as the landing's visual thesis. */
-function ShelfGlyph() {
-  const pts = [
-    [0, 58],
-    [46, 52],
-    [92, 44],
-    [138, 30],
-    [166, 20],
-    [186, 44],
-    [210, 96],
-    [240, 150],
+/**
+ * The landing's visual thesis — drawn in the same language as the workbench's
+ * own depth profile: graph-paper well, amber shelf, the cliff, a constraint
+ * line, and the exposure being asked about. This is not an illustration of
+ * the product; it is the product's reading, drawn small.
+ */
+function DepthDrawing() {
+  // Screen y maps cost: 0% → 380, 9% → 36 (higher cost, further up).
+  // The shelf holds ~1–3% and breaks at the capacity edge; past it the
+  // cliff carries the cost through the constraint line.
+  const pts: [number, number][] = [
+    [36, 334],
+    [78, 326],
+    [120, 319],
+    [162, 307],
+    [204, 296],
+    [246, 280],
+    [274, 265],
+    [302, 172],
+    [330, 116],
+    [358, 51],
   ];
   const d = pts.map(([px, py], i) => `${i === 0 ? "M" : "L"}${px},${py}`).join(" ");
+  const edgeX = 274; // capacity edge
+  const constraintY = 189; // cost = 5%
+  const exposureX = 210;
   return (
-    <svg viewBox="0 0 256 176" className="my-4 w-full" role="img" aria-label="Execution cost rising slowly across the executable shelf, then dropping sharply past the constraint — the cliff.">
+    <svg
+      viewBox="0 0 420 404"
+      className="my-5 w-full"
+      role="img"
+      aria-label="Execution cost rising slowly across the executable shelf, then breaking past the constraint into the cliff. The exposure being tested sits inside the shelf."
+    >
       <defs>
-        <linearGradient id="shelf" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#eaa23c" stopOpacity="0.14" />
-          <stop offset="100%" stopColor="#eaa23c" stopOpacity="0" />
+        <linearGradient id="shelf-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#f0a63e" stopOpacity="0.02" />
+          <stop offset="100%" stopColor="#f0a63e" stopOpacity="0.14" />
         </linearGradient>
+        <pattern id="paper" width="28" height="28" patternUnits="userSpaceOnUse">
+          <path d="M28 0H0V28" fill="none" stroke="#1b232b" strokeWidth="1" />
+        </pattern>
       </defs>
-      {[24, 56, 88, 120, 152].map((yy) => (
-        <line key={yy} x1="0" x2="256" y1={yy} y2={yy} stroke="#1a2128" />
-      ))}
-      {/* shelf fill */}
-      <path d={`${d} L240,176 L0,176 Z`} fill="url(#shelf)" />
+
+      {/* plotting well with graph paper */}
+      <rect x="36" y="20" width="348" height="356" fill="#040608" stroke="#1b232b" />
+      <rect x="36" y="20" width="348" height="356" fill="url(#paper)" opacity="0.5" />
+
+      {/* beyond-constraint region — the air the sale must not enter */}
+      <rect x="36" y="20" width="348" height={constraintY - 20} fill="#ec6873" opacity="0.05" />
+      {/* executable shelf — up to the capacity edge, below the constraint */}
+      <rect x="36" y={constraintY} width={edgeX - 36} height={376 - constraintY} fill="url(#shelf-fill)" />
+
       {/* constraint */}
-      <line x1="0" x2="256" y1="96" y2="96" stroke="#eaa23c" strokeWidth="1" strokeDasharray="5 4" />
-      <text x="256" y="90" textAnchor="end" fontSize="9" fill="#f6c368" fontFamily="var(--font-mono)">
-        constraint
+      <line x1="36" x2="384" y1={constraintY} y2={constraintY} stroke="#f0a63e" strokeWidth="1" strokeDasharray="6 4" />
+      <text x="380" y={constraintY - 7} textAnchor="end" fontSize="10" fill="#ffc76e" fontFamily="var(--font-mono)">
+        constraint ≤ 5%
       </text>
-      {/* curve */}
-      <path d={d} fill="none" stroke="#eaa23c" strokeWidth="1.6" />
+
+      {/* exposure marker — inside the shelf */}
+      <line x1={exposureX} x2={exposureX} y1="20" y2="376" stroke="#8b96a3" strokeWidth="1" strokeDasharray="2 4" />
+      <text x={exposureX - 6} y="34" textAnchor="end" fontSize="10" fill="#b6bfc8" fontFamily="var(--font-mono)">
+        your exposure
+      </text>
+
+      {/* capacity edge — where the shelf ends */}
+      <line x1={edgeX} x2={edgeX} y1="20" y2="376" stroke="#f0a63e" strokeWidth="1" opacity="0.45" />
+      <text x={edgeX + 6} y="372" fontSize="10" fill="#ffc76e" fontFamily="var(--font-mono)">
+        capacity
+      </text>
+      <text x={edgeX + 6} y="360" fontSize="10" fill="#b6bfc8" fontFamily="var(--font-mono)">
+        $120k
+      </text>
+
+      {/* the reading line */}
+      <path d={d} fill="none" stroke="#f0a63e" strokeWidth="1.8" />
+      {/* the drop: edge → cliff, drawn in the fail lane */}
+      <path d="M274,265 L302,172 L330,116 L358,51" fill="none" stroke="#ec6873" strokeWidth="1.8" />
       {pts.map(([px, py], i) => (
-        <circle key={i} cx={px} cy={py} r="2.6" fill={py > 96 ? "#e1616e" : "#eaa23c"} stroke="#050709" strokeWidth="1" />
+        <circle key={i} cx={px} cy={py} r="3" fill={i >= 7 ? "#ec6873" : "#f0a63e"} stroke="#040608" strokeWidth="1.5" />
       ))}
+
+      {/* axis labels */}
+      <text x="36" y="396" fontSize="9.5" fill="#66717f" fontFamily="var(--font-mono)">
+        $1k
+      </text>
+      <text x="384" y="396" textAnchor="end" fontSize="9.5" fill="#66717f" fontFamily="var(--font-mono)">
+        sale size (log) → $1M
+      </text>
+      <text x="30" y="383" textAnchor="end" fontSize="9.5" fill="#66717f" fontFamily="var(--font-mono)">
+        0%
+      </text>
+      <text x="30" y="192" textAnchor="end" fontSize="9.5" fill="#66717f" fontFamily="var(--font-mono)">
+        5%
+      </text>
+      <text x="30" y="39" textAnchor="end" fontSize="9.5" fill="#66717f" fontFamily="var(--font-mono)">
+        9%
+      </text>
     </svg>
   );
 }
