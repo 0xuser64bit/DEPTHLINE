@@ -33,8 +33,8 @@ export default function Landing() {
 
       <main id="main" tabIndex={-1} className="flex-1">
         {/* ---- thesis -------------------------------------------------------- */}
-        <section className="grid gap-10 py-14 lg:grid-cols-[1fr_1fr] lg:gap-14 lg:py-20">
-          <div className="flex flex-col justify-center">
+        <section className="flex flex-col gap-10 py-14 lg:grid lg:grid-cols-[1fr_1fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-14 lg:py-20">
+          <div className="flex flex-col justify-center lg:col-start-1 lg:row-start-1">
             <p className="label mb-5 text-signal">Collateral preflight · Solana lending</p>
             <h1 className="display max-w-xl text-[40px] text-ink sm:text-[52px]">
               Before a token becomes collateral, prove it can be sold.
@@ -47,7 +47,27 @@ export default function Landing() {
             <div className="mt-8 max-w-xl">
               <MintSearch />
             </div>
-            <div className="mt-6 flex flex-wrap items-center gap-2">
+          </div>
+
+          {/* ---- the shape of the product, drawn --------------------------- */}
+          <Frame
+            ticked
+            className="flex flex-col justify-between p-5 lg:col-start-2 lg:row-start-1 lg:row-span-2"
+          >
+            <div className="flex items-center justify-between">
+              <span className="label">the reading</span>
+              <span className="num text-[10px] text-ink-faint">cost vs sale size · log</span>
+            </div>
+            <DepthDrawing />
+            <div className="space-y-2.5 border-t border-rule pt-4">
+              <LegendRow color="bg-signal" title="Executable shelf" body="sales that clear within your cost limit" />
+              <LegendRow color="bg-fail" title="The cliff" body="where the sale stops paying — the remainder stays uncovered" />
+              <LegendRow color="bg-route" title="Untested beyond" body="capacity is at least the largest passing size; the rest is unproven" />
+            </div>
+          </Frame>
+
+          <div className="lg:col-start-1 lg:row-start-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="label mr-1">start with</span>
               {SAMPLES.map((s) => (
                 <Link
@@ -62,20 +82,6 @@ export default function Landing() {
             </div>
             <RecentPreflights />
           </div>
-
-          {/* ---- the shape of the product, drawn --------------------------- */}
-          <Frame ticked className="flex flex-col justify-between p-5">
-            <div className="flex items-center justify-between">
-              <span className="label">the reading</span>
-              <span className="num text-[10px] text-ink-faint">cost vs sale size · log</span>
-            </div>
-            <DepthDrawing />
-            <div className="space-y-2.5 border-t border-rule pt-4">
-              <LegendRow color="bg-signal" title="Executable shelf" body="sales that clear within your cost limit" />
-              <LegendRow color="bg-fail" title="The cliff" body="where the sale stops paying — the remainder stays uncovered" />
-              <LegendRow color="bg-route" title="Untested beyond" body="capacity is at least the largest passing size; the rest is unproven" />
-            </div>
-          </Frame>
         </section>
 
         {/* ---- what it is / is not --------------------------------------- */}
