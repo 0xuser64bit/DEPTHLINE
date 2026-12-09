@@ -28,7 +28,7 @@ const DESCRIPTION =
   "Paste a mint. Get live-quoted liquidation capacity at your exposure and cost limit — the largest sale that clears, where it breaks, and what stays uncovered.";
 
 export const viewport: Viewport = {
-  themeColor: "#080a0c",
+  themeColor: "#07090b",
   colorScheme: "dark",
 };
 
