@@ -144,8 +144,8 @@
   --caution-wash: #f8eedb;
   --rfq: #6545b8;
 
-  --sediment: #e9e5dc; /* the ground beneath the depth line */
-  --sediment-line: #d5cfc2;
+  --sediment: #ebe8e1; /* the ground beneath the depth line */
+  --sediment-line: #dcd6ca;
 
   --focus: #1e6fd0;
   --overlay-shadow: 0 1px 2px rgb(13 27 42 / 0.06), 0 12px 32px -8px rgb(13 27 42 / 0.18);
@@ -175,9 +175,9 @@
   --sea-ink: #6cb8ea;
   --sea-wash: #12283a;
 
-  --shoal-1: #0f1f2e;
-  --shoal-2: #122a3e;
-  --shoal-3: #173852;
+  --shoal-1: #0d2234;
+  --shoal-2: #10304b;
+  --shoal-3: #154063;
   --shoal-4: #1d4b6b;
   --shoal-5: #276189;
 
@@ -189,8 +189,8 @@
   --caution-wash: #2c2210;
   --rfq: #a891f5;
 
-  --sediment: #131d29;
-  --sediment-line: #1f2c3b;
+  --sediment: #1a2028;
+  --sediment-line: #252c36;
 
   --focus: #7cc0ec;
   --overlay-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -8px rgb(0 0 0 / 0.6);
@@ -213,9 +213,9 @@
     --on-sea: #06121c;
     --sea-ink: #6cb8ea;
     --sea-wash: #12283a;
-    --shoal-1: #0f1f2e;
-    --shoal-2: #122a3e;
-    --shoal-3: #173852;
+    --shoal-1: #0d2234;
+    --shoal-2: #10304b;
+    --shoal-3: #154063;
     --shoal-4: #1d4b6b;
     --shoal-5: #276189;
     --hazard: #f2669f;
@@ -225,8 +225,8 @@
     --caution: #e3ac4a;
     --caution-wash: #2c2210;
     --rfq: #a891f5;
-    --sediment: #131d29;
-    --sediment-line: #1f2c3b;
+    --sediment: #1a2028;
+    --sediment-line: #252c36;
     --focus: #7cc0ec;
     --overlay-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -8px rgb(0 0 0 / 0.6);
   }

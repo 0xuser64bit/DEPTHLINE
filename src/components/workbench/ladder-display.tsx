@@ -6,7 +6,7 @@ import { SectionHeader, VerdictPill } from "@/components/ui/display";
 import { Badge } from "@/components/ui/badges";
 import { formatPct, formatUsd } from "@/lib/calc/amount";
 import { freshnessLabel, QUOTE_STALE_MS } from "@/lib/calc/market";
-import { CapacityChart } from "./capacity-chart";
+import { DepthProfile } from "@/components/depth/depth-profile";
 
 /**
  * Station 03 — the readings. The depth profile leads; the sounding strip
@@ -32,7 +32,6 @@ export function LadderDisplay({
   runStartedAt: number | null;
 }) {
   const capacity = report?.capacity ?? streamCapacity;
-  const empty = rows.length === 0 && !running;
 
   return (
     <section>
@@ -43,35 +42,16 @@ export function LadderDisplay({
         right={report ? <VerdictPill verdict={report.verdict} /> : running ? <Badge tone="signal">quoting…</Badge> : null}
       />
 
-      {empty ? (
-        <div className="mt-4 flex flex-col items-center justify-center gap-3 border border-dashed border-rule-strong px-6 py-16 text-center">
-          <DepthPlaceholder />
-          <p className="text-[13px] text-ink-dim">No quotes yet.</p>
-          <p className="max-w-md text-[11.5px] leading-relaxed text-ink-mute">
-            Set your scenario above and run the ladder. Quotes stream in as they land — on the free Jupiter tier
-            a full run takes tens of seconds.
-          </p>
-        </div>
-      ) : (
-        <div className="mt-4 space-y-4">
-          {/* the sounding strip — the run, rung by rung */}
+      <div className="mt-4 space-y-4">
           {running ? <SoundingStrip rows={rows} scenario={scenario} startedAt={runStartedAt} /> : null}
-
-          {/* depth profile — the signature reading */}
-          {running && !rows.some((r) => r.status === "quoted") ? (
-            <div className="border border-rule p-4">
-              <ChartSkeleton />
-            </div>
-          ) : rows.some((r) => r.status === "quoted") ? (
-            <div className="border border-rule p-4">
-              <CapacityChart
-                rows={rows}
-                scenario={scenario}
-                maxObservedPassingUsd={capacity?.maxObservedPassingUsd ?? null}
-              />
-            </div>
-          ) : null}
-
+          <div className="rounded-lg border border-line bg-sheet p-4 sm:p-5">
+            <DepthProfile
+              rows={rows}
+              scenario={scenario}
+              capacityUsd={capacity?.maxObservedPassingUsd ?? null}
+              state={running ? "running" : rows.length ? "done" : "idle"}
+            />
+          </div>
           {/* capacity summary */}
           {capacity ? (
             <div className="grid grid-cols-2 gap-px border border-rule bg-rule sm:grid-cols-4">
@@ -102,9 +82,8 @@ export function LadderDisplay({
             </p>
           ) : null}
 
-          <LadderTable rows={rows} scenario={scenario} />
+          {rows.length ? <LadderTable rows={rows} scenario={scenario} /> : null}
         </div>
-      )}
     </section>
   );
 }
@@ -298,25 +277,3 @@ const COLUMNS: { h: string; w: string; title?: string }[] = [
   { h: "route", w: "" },
   { h: "vs constraint", w: "w-[94px]" },
 ];
-
-/** Reserves the chart's height while the first quote is in flight. */
-function ChartSkeleton() {
-  return (
-    <div role="status" aria-label="Waiting for the first quote">
-      <div className="flex items-center justify-between pb-1.5">
-        <span className="label">depth profile · cost vs sale size</span>
-        <span className="num text-[10px] text-ink-faint">awaiting quotes…</span>
-      </div>
-      <div className="scan plot-grid relative h-[260px] border border-rule bg-well sm:h-[340px]" />
-    </div>
-  );
-}
-
-function DepthPlaceholder() {
-  return (
-    <svg viewBox="0 0 160 44" className="w-40 text-rule-strong" fill="none" aria-hidden="true">
-      <path d="M0 12h70l14 20 12 8h64" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" />
-      <line x1="0" x2="160" y1="24" y2="24" stroke="#6b4d1d" strokeWidth="1" strokeDasharray="5 4" />
-    </svg>
-  );
-}
