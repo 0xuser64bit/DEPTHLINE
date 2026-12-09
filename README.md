@@ -64,22 +64,24 @@ DEPTHLINE makes the measurement self-serve, pre-listing, cross-venue — and fre
 
 ## The interface
 
-A **precision survey instrument**, not a dashboard. The organising metaphor is the product's own
-name: the *depth profile* — a liquidity shelf that holds within your cost limit, and a cliff where
-liquidation stops being economic. Ruled hairlines frame every reading; one signal colour carries the
-measurement lane; every number rides with a provenance mark; monospace is the instrument's hand.
-Dark-native, square, and quiet — read in dark rooms by people with capital at risk.
+**The Sounding.** A hydrographer sounds a seabed by measuring depth at intervals; Depthline sounds a
+market by quoting a sale at several sizes. Execution cost is drawn as depth: a shallow shelf where a
+sale clears cheaply, the shelf break, and deep water past your limit. Every other surface sets that
+picture up, explains it, or lets you take it with you. Day and night chart palettes, Archivo across
+its width axis, a source mark on every number. See [docs/DESIGN.md](docs/DESIGN.md).
+
+![The workbench: the question as one sentence, the verdict, and the depth profile](docs/screenshots/workbench.png)
 
 | Surface | Route |
 |---|---|
-| Landing — the thesis, drawn | `/` |
-| Workbench — dossier → scenario → readings → assessment | `/analyze/{mint}` |
-| Method — every formula, unit, and failure rule | `/method` |
-| Command palette — ⌘K / Ctrl-K, paste-to-run | landing + workbench |
+| Landing: the question, a mint field, and an example reading drawn on the real chart | `/` |
+| Workbench: the asset, your question as one editable sentence, the reading, the dossier, every sounding | `/analyze/{mint}` |
+| Method: every formula, unit, source and failure rule | `/method` |
+| Search: ⌘K / Ctrl-K from any page, paste a mint to run | everywhere |
 
-Report share links are **self-contained**: the whole report is compressed into the URL fragment and
-never sent to the server, so a link outlives the in-memory store. Print the assessment for a
-governance memo; export the raw ladder as CSV.
+Share links are **self-contained**: the whole reading is compressed into the URL fragment and never
+sent to the server, so a link outlives the in-memory store. Print a reading for a governance memo
+(it gets its own masthead), or export the soundings as CSV and the full reading as JSON.
 
 ## Quick start
 
@@ -144,6 +146,7 @@ pnpm preview:cf                    # local workerd preview
 | [docs/DATA_FEASIBILITY.md](docs/DATA_FEASIBILITY.md) | Stage-1 PoC + raw results |
 | [docs/CALCULATIONS.md](docs/CALCULATIONS.md) | Every formula, unit, and failure rule |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Typed shapes + invariants |
+| [docs/DESIGN.md](docs/DESIGN.md) | Design system: themes, type, components, states |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack, adapters, streaming, caching |
 | [docs/API_DESIGN.md](docs/API_DESIGN.md) | Route surface + rate-limit policy |
 | [docs/SECURITY.md](docs/SECURITY.md) | Keys, read-only posture, claim hygiene |
