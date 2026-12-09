@@ -32,6 +32,20 @@ function smallestQuoted(rows: QuoteRow[]): { sizeUsd: number; costPct: number } 
   return quoted.length ? { sizeUsd: quoted[0].sizeUsd, costPct: quoted[0].shortfallPct as number } : null;
 }
 
+/**
+ * Whether the capacity note says something the verdict does not. A plain
+ * cliff (every size passes up to one figure, then breaks at a larger one) is
+ * already stated by the headline and the readouts; an untested maximum or
+ * non-monotonic routing is not, so those notes are shown.
+ */
+function noteAddsToVerdict(report: AnalysisReport): boolean {
+  const { capacity } = report;
+  if (!capacity.boundNote) return false;
+  const cliff = capacity.cliffIndex !== null ? capacity.rows[capacity.cliffIndex] : null;
+  const plainCliff = cliff !== null && capacity.maxObservedPassingUsd !== null && cliff.sizeUsd > capacity.maxObservedPassingUsd;
+  return !plainCliff;
+}
+
 /** The verdict sentence and its one line of why, for a finished report. */
 export function reportCopy(report: AnalysisReport): { headline: string; detail: string } {
   const { scenario, capacity, verdict } = report;
@@ -95,7 +109,9 @@ export function VerdictHead({
           untested={verdict === "capacity_unknown"}
         />
       ) : null}
-      {capacity.boundNote ? <p className="mt-3 max-w-2xl text-sm text-ink-3">{capacity.boundNote}.</p> : null}
+      {noteAddsToVerdict(report) ? (
+        <p className="mt-3 max-w-2xl text-sm text-ink-3">{capacity.boundNote}.</p>
+      ) : null}
       {verdict === "capacity_unknown" && onRun ? (
         <Button
           variant="primary"

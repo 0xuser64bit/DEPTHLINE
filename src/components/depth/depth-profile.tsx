@@ -433,22 +433,22 @@ export function DepthProfile({
           <g className="hydro">
             {/* the limit is named at the left edge, where the profile is
                 shallowest and least likely to cross it */}
-            <text x={x0 + 8} y={limitY - 7} className="fill-hazard text-[12px] font-medium">
+            <text x={x0 + 8} y={limitY - 7} className="halo fill-hazard text-[12px] font-medium">
               {c}% limit
             </text>
             {state === "idle" && !rows.length ? (
-              <text x={(x0 + x1) / 2} y={(limitY + y1) / 2 + 4} textAnchor="middle" className="fill-ink-3 text-[14px]">
+              <text x={(x0 + x1) / 2} y={(limitY + y1) / 2 + 4} textAnchor="middle" className="halo fill-ink-3 text-[14px]">
                 Unsounded — run the preflight to take {model.plannedSizes.length * scenario.engines.length} soundings
               </text>
             ) : null}
             {lastX !== null && x1 - lastX > 84 ? (
-              <text x={(lastX + x1) / 2} y={y0 + 18} textAnchor="middle" className="fill-ink-3 text-[12px]">
+              <text x={(lastX + x1) / 2} y={y0 + 18} textAnchor="middle" className="halo fill-ink-3 text-[12px]">
                 unsounded
               </text>
             ) : null}
             {annotate && capX !== null && seabedPts.length ? (
               <>
-                <text x={x0 + 10} y={Math.min(limitY - 26, seabedPts[0][1] + 30)} className="fill-ink-2 text-[13px]">
+                <text x={x0 + 10} y={Math.min(limitY - 26, seabedPts[0][1] + 30)} className="halo fill-ink-2 text-[13px]">
                   Executable shelf
                 </text>
                 {firstBreach ? (
@@ -456,12 +456,12 @@ export function DepthProfile({
                     x={x(firstBreach.sizeUsd) + 70 > x1 ? x(firstBreach.sizeUsd) - 9 : x(firstBreach.sizeUsd) + 9}
                     y={Math.min(y1 - 12, y(firstBreach.shortfallPct as number) + 12)}
                     textAnchor={x(firstBreach.sizeUsd) + 70 > x1 ? "end" : "start"}
-                    className="fill-hazard text-[13px] font-medium"
+                    className="halo fill-hazard text-[13px] font-medium"
                   >
                     The cliff
                   </text>
                 ) : null}
-                <text x={x0 + 10} y={limitY + 20} className="fill-ink-3 text-[12px]">
+                <text x={x0 + 10} y={limitY + 20} className="halo fill-ink-3 text-[12px]">
                   {narrow ? "Past your limit" : "Deeper than your limit — the sale stops paying"}
                 </text>
               </>
@@ -499,7 +499,7 @@ export function DepthProfile({
                       x={labels.get(key(r))!.x}
                       y={labels.get(key(r))!.y}
                       textAnchor={labels.get(key(r))!.anchor}
-                      className={cn("hydro text-[11.5px] tnum", pass ? "fill-ink-2" : "fill-hazard")}
+                      className={cn("halo hydro text-[11.5px] tnum", pass ? "fill-ink-2" : "fill-hazard")}
                     >
                       {clipped ? `↓ ${fmtDepth(r.shortfallPct as number)}` : fmtDepth(r.shortfallPct as number)}
                     </text>

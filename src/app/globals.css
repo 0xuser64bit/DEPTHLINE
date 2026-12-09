@@ -354,6 +354,15 @@
     font-stretch: 125%;
     letter-spacing: -0.024em;
   }
+  /* Chart lettering is haloed in the sheet colour, as on a printed chart,
+     so a label stays legible where a sounding line or rule crosses it. */
+  .halo {
+    paint-order: stroke;
+    stroke: var(--sheet);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+  }
+
   /* Hydrographic annotation: charts letter water features in italic. */
   .hydro {
     font-style: italic;
