@@ -25,12 +25,12 @@ export function DepthMark({ className }: { className?: string }) {
       aria-hidden="true"
       fill="none"
     >
-      <rect x="0.5" y="0.5" width="21" height="21" stroke="#29333c" />
+      <rect x="0.5" y="0.5" width="21" height="21" stroke="#2c3742" />
       {/* the sound line: holds, then drops */}
-      <path d="M4 8h8" stroke="#eaa23c" strokeWidth="1.5" strokeLinecap="square" />
-      <path d="M12 8l0 3" stroke="#eaa23c" strokeWidth="1.5" />
-      <path d="M12 11l6 6" stroke="#eaa23c" strokeWidth="1.5" strokeLinecap="square" />
-      <circle cx="12" cy="8" r="1.6" fill="#f6c368" />
+      <path d="M4 8h8" stroke="#f0a63e" strokeWidth="1.5" strokeLinecap="square" />
+      <path d="M12 8l0 3" stroke="#f0a63e" strokeWidth="1.5" />
+      <path d="M12 11l6 6" stroke="#f0a63e" strokeWidth="1.5" strokeLinecap="square" />
+      <circle cx="12" cy="8" r="1.6" fill="#ffc76e" />
     </svg>
   );
 }

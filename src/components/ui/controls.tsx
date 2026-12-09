@@ -4,7 +4,9 @@ import { cn } from "@/lib/cn";
  * Controls on the instrument: square edges, one signal colour, no pills.
  * The primary action is the only solid-fill element on a screen. Every
  * control answers the press with 140ms colour and a 1px key-drop — the
- * physical feel of an instrument switch, not a hover toy.
+ * physical feel of an instrument switch, not a hover toy. Focus indicators
+ * are excluded from the transition: an accessibility state must appear the
+ * instant the key lands, never fade in.
  */
 const variants = {
   primary:
@@ -36,7 +38,8 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "label inline-flex cursor-pointer items-center justify-center select-none transition-colors duration-150",
+        "label inline-flex cursor-pointer items-center justify-center select-none",
+        "transition-[background-color,border-color,color,translate] duration-150",
         "disabled:cursor-not-allowed disabled:active:translate-y-0",
         variants[variant],
         sizes[size],
