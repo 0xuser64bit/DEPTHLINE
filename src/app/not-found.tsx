@@ -9,13 +9,13 @@ export default function NotFound() {
       </header>
       <main id="main" tabIndex={-1} className="flex flex-1 flex-col items-start justify-center py-24">
         <span className="label text-signal">404</span>
-        <h1 className="mt-3 text-[28px] font-medium tracking-tight text-ink">Nothing at this depth.</h1>
+        <h1 className="display mt-3 text-[30px] text-ink">Nothing at this depth.</h1>
         <p className="mt-3 max-w-md text-[13px] leading-relaxed text-ink-dim">
           That page doesn’t exist. Paste a mint on the home page to run a collateral preflight.
         </p>
         <Link
           href="/"
-          className="label mt-6 border border-rule-strong px-3 py-2 text-ink-dim hover:border-signal/50 hover:text-signal"
+          className="label mt-6 border border-rule-strong px-3 py-2 text-ink-dim transition-colors hover:border-signal/50 hover:text-signal"
         >
           ← back to search
         </Link>

@@ -136,7 +136,7 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/70 px-4 pt-[12vh] backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/75 px-4 pt-[12vh] backdrop-blur-[2px]"
       onClick={close}
       role="presentation"
     >
@@ -145,11 +145,13 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="w-full max-w-lg border border-rule-strong bg-panel shadow-2xl"
+        className="ticked relative w-full max-w-lg border border-rule-strong bg-panel"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-rule px-4">
-          <span className="label text-signal">▸</span>
+          <span aria-hidden="true" className="label text-signal">
+            ▸
+          </span>
           <input
             ref={inputRef}
             value={query}
@@ -182,7 +184,7 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
           />
           <kbd className="label border border-rule-strong px-1.5 py-0.5 text-[9px] text-ink-faint">esc</kbd>
         </div>
-        <ul id="command-list" role="listbox" aria-label="Preflights" className="max-h-80 overflow-y-auto py-1">
+        <ul id="command-list" role="listbox" aria-label="Preflights" className="scroll-thin max-h-80 overflow-y-auto py-1">
           {items.length === 0 ? (
             <li className="px-4 py-6 text-center text-[12px] text-ink-mute">No matches — paste a full mint address to run it.</li>
           ) : (
@@ -194,12 +196,12 @@ export function CommandPalette({ samples }: { samples: { mint: string; symbol: s
                 aria-selected={i === activeIndex}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => go(it.mint)}
-                className={`flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors ${
-                  i === activeIndex ? "bg-panel-3" : ""
+                className={`flex cursor-pointer items-center justify-between gap-3 border-l-2 px-4 py-2.5 text-left transition-colors duration-150 ${
+                  i === activeIndex ? "border-l-signal bg-panel-3" : "border-l-transparent"
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-3">
-                  <span className={`size-1.5 shrink-0 ${i === activeIndex ? "bg-signal" : "bg-rule-bright"}`} />
+                  <span aria-hidden="true" className={`size-1.5 shrink-0 ${i === activeIndex ? "bg-signal" : "bg-rule-bright"}`} />
                   <span className="num truncate text-[12.5px] text-ink">{it.label}</span>
                 </span>
                 <span className="num truncate text-[10.5px] text-ink-mute">{it.hint}</span>

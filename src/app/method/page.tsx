@@ -23,7 +23,7 @@ export default function MethodPage() {
       <main id="main" tabIndex={-1} className="flex-1 pb-16">
         <section className="border-b border-rule py-12">
           <p className="label text-signal">Method reference</p>
-          <h1 className="mt-3 max-w-3xl text-[30px] leading-tight font-medium tracking-tight text-ink sm:text-[36px]">
+          <h1 className="display mt-3 max-w-3xl text-[32px] text-ink sm:text-[40px]">
             Every number. Its definition. Its source.
           </h1>
           <p className="mt-4 max-w-2xl text-[13.5px] leading-relaxed text-ink-dim">
@@ -41,8 +41,8 @@ export default function MethodPage() {
                 {METHOD_SECTIONS.map((s) => (
                   <li key={s.id}>
                     <a href={`#${s.id}`} className="group flex items-baseline gap-2.5 text-[12px]">
-                      <span className="num text-[10.5px] text-signal">{s.n}</span>
-                      <span className="text-ink-mute group-hover:text-ink">{s.title}</span>
+                      <span aria-hidden="true" className="num text-[10.5px] text-signal">{s.n}</span>
+                      <span className="text-ink-mute transition-colors group-hover:text-ink">{s.title}</span>
                     </a>
                   </li>
                 ))}
@@ -55,8 +55,8 @@ export default function MethodPage() {
             {METHOD_SECTIONS.map((s) => (
               <article key={s.id} id={s.id} className="scroll-mt-6 py-8">
                 <div className="flex items-baseline gap-3">
-                  <span className="num text-[12px] text-signal">{s.n}</span>
-                  <h2 className="text-[18px] font-medium tracking-tight text-ink">{s.title}</h2>
+                  <span aria-hidden="true" className="num text-[12px] text-signal">{s.n}</span>
+                  <h2 className="text-[18px] font-semibold tracking-tight text-ink">{s.title}</h2>
                 </div>
                 <p className="mt-3 max-w-2xl text-[13px] leading-relaxed text-ink-dim">{s.body}</p>
 
@@ -90,7 +90,7 @@ export default function MethodPage() {
         </div>
 
         <section className="mt-6 border-t border-rule-strong pt-8">
-          <h2 className="text-[15px] font-medium text-ink">Out of scope — by design</h2>
+          <h2 className="text-[15px] font-semibold tracking-tight text-ink">Out of scope — by design</h2>
           <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {NON_GOALS.map((g, i) => (
               <li key={i} className="flex gap-2.5 border-l border-fail-dim pl-3 text-[12px] leading-relaxed text-ink-mute">
