@@ -1,283 +1,197 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MintSearch } from "@/components/mint-search";
-import { RecentPreflights } from "@/components/recents";
-import { Frame } from "@/components/ui/frame";
-import { PROVENANCE_METHODS } from "@/components/method-notes";
-import { SAMPLES } from "@/lib/samples";
+import { StartPoints } from "@/components/recents";
 import { SiteHeader, CONTAINER } from "@/components/shell/site-header";
 import { SiteFooter } from "@/components/shell/site-footer";
+import { DepthProfile } from "@/components/depth/depth-profile";
+import { CoverageBar } from "@/components/reading/coverage-bar";
+import { Tag, SourceGlyph } from "@/components/ui/tag";
+import { EXAMPLE_CAPACITY, EXAMPLE_CLIFF, EXAMPLE_ROWS, EXAMPLE_SCENARIO } from "@/lib/example-reading";
+import { verdictCopy, VERDICT_META } from "@/lib/verdict-copy";
+import { formatUsd } from "@/lib/calc/amount";
+import { cn } from "@/lib/cn";
+import type { Provenance } from "@/lib/types";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+const example = verdictCopy({
+  verdict: "capacity_partial",
+  exposureUsd: EXAMPLE_SCENARIO.exposureUsd,
+  limitPct: EXAMPLE_SCENARIO.impactConstraintPct,
+  capacityUsd: EXAMPLE_CAPACITY,
+  cliffUsd: EXAMPLE_CLIFF,
+  debtSymbol: "USDC",
+});
+
 export default function Landing() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <div className={CONTAINER}>
 
       <main id="main" tabIndex={-1} className="flex-1">
-        {/* ---- thesis -------------------------------------------------------- */}
-        <section className="flex flex-col gap-10 py-14 lg:grid lg:grid-cols-[1fr_1fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-14 lg:py-20">
-          <div className="flex flex-col justify-center lg:col-start-1 lg:row-start-1">
-            <p className="label mb-5 text-signal">Collateral preflight · Solana lending</p>
-            <h1 className="display max-w-xl text-[40px] text-ink sm:text-[52px]">
-              Before a token becomes collateral, prove it can be sold.
+        {/* ---- the question ------------------------------------------------ */}
+        <section className={cn(CONTAINER, "pt-12 pb-12 sm:pt-16 sm:pb-14")}>
+          <div className="max-w-[46rem]">
+            <h1 className="title-xwide text-4xl font-semibold text-ink sm:text-5xl lg:text-6xl">
+              Prove it can be sold before you lend against it.
             </h1>
-            <p className="mt-5 max-w-lg text-[14px] leading-relaxed text-ink-dim">
-              An oracle tells you what a token is <em className="text-ink not-italic">worth</em>. DEPTHLINE tells you
-              what you can actually <em className="text-ink not-italic">exit</em> — live quotes at your exposure size,
-              the largest sale inside your cost limit, the cliff beyond it, and everything left uncovered.
+            <p className="mt-6 max-w-[38rem] text-lg text-ink-2">
+              Paste a Solana mint. Depthline quotes a live sale at every size up to your exposure, finds where the
+              market stops paying, and shows how much of the position stays uncovered.
             </p>
-            <div className="mt-8 max-w-xl">
+            <div className="mt-9">
               <MintSearch />
             </div>
-          </div>
-
-          {/* ---- the shape of the product, drawn --------------------------- */}
-          <Frame
-            ticked
-            className="flex flex-col justify-between p-5 lg:col-start-2 lg:row-start-1 lg:row-span-2"
-          >
-            <div className="flex items-center justify-between">
-              <span className="label">the reading</span>
-              <span className="num text-[10px] text-ink-faint">cost vs sale size · log</span>
+            <div className="mt-8">
+              <StartPoints />
             </div>
-            <DepthDrawing />
-            <div className="space-y-2.5 border-t border-rule pt-4">
-              <LegendRow color="bg-signal" title="Executable shelf" body="sales that clear within your cost limit" />
-              <LegendRow color="bg-fail" title="The cliff" body="where the sale stops paying — the remainder stays uncovered" />
-              <LegendRow color="bg-route" title="Untested beyond" body="capacity is at least the largest passing size; the rest is unproven" />
-            </div>
-          </Frame>
-
-          <div className="lg:col-start-1 lg:row-start-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="label mr-1">start with</span>
-              {SAMPLES.map((s) => (
-                <Link
-                  key={s.mint}
-                  href={`/analyze/${s.mint}`}
-                  className="group flex items-baseline gap-2 border border-rule-strong bg-panel-2 px-2.5 py-1.5 transition-colors duration-150 hover:border-signal/50"
-                >
-                  <span className="num text-[11.5px] font-medium text-signal">{s.symbol}</span>
-                  <span className="text-[11px] text-ink-mute transition-colors group-hover:text-ink-dim">{s.note}</span>
-                </Link>
-              ))}
-            </div>
-            <RecentPreflights />
           </div>
         </section>
 
-        {/* ---- what it is / is not --------------------------------------- */}
-        <h2 className="sr-only">What DEPTHLINE measures</h2>
-        <section className="grid gap-px border border-rule bg-rule sm:grid-cols-3">
-          <Thesis
-            n="01"
-            title="Executable quotes, not pool TVL"
-            body="Reserves flatter liquidity. Every rung is a live, executable quote — onchain DEX and aggregated/RFQ lanes kept separate, never blended."
-          />
-          <Thesis
-            n="02"
-            title="Sized to your decision"
-            body="Set exposure, debt asset, and the execution cost you’ll accept. Get the largest sale that fits — and the exact remainder that doesn’t."
-          />
-          <Thesis
-            n="03"
-            title="Evidence you can audit"
-            body="Onchain facts, provider data, derived math, and your assumptions — labelled on every number. Missing data shows as missing. Never estimated."
-          />
-        </section>
-
-        {/* ---- method ----------------------------------------------------- */}
-        <section id="how" className="scroll-mt-6 py-14">
-          <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
-            <div>
-              <p className="label text-signal">The preflight</p>
-              <h2 className="display mt-3 text-[26px] text-ink">Six stages. One decision.</h2>
-              <p className="mt-3 max-w-md text-[13px] leading-relaxed text-ink-dim">
-                Each stage adds evidence. Nothing invents it. If something can’t be measured, the report says so — and
-                carries the gap forward.
+        {/* ---- the reading, drawn ------------------------------------------ */}
+        <section aria-labelledby="example-heading" className={cn(CONTAINER, "pb-20")}>
+          <div className="overflow-hidden rounded-xl border border-line bg-sheet">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5 sm:px-7">
+              <h2 id="example-heading" className="text-sm font-semibold text-ink">
+                What a reading looks like
+              </h2>
+              <p className="text-sm text-ink-3">
+                Illustrative example: {formatUsd(EXAMPLE_SCENARIO.exposureUsd, 0)} exposure into USDC, 5% limit
               </p>
-              <div className="mt-6 space-y-3 border-t border-rule pt-5">
-                {PROVENANCE_METHODS.map((m) => (
-                  <div key={m.label} className="grid grid-cols-[88px_1fr] gap-3">
-                    <span className="label pt-px">{m.label}</span>
-                    <p className="text-[11.5px] leading-relaxed text-ink-mute">{m.body}</p>
-                  </div>
-                ))}
+            </div>
+            <div className="px-5 pt-7 pb-6 sm:px-7 sm:pt-8">
+              <Tag tone="caution">{VERDICT_META.capacity_partial.label}</Tag>
+              <p className="title-wide mt-3 max-w-3xl text-2xl font-semibold text-ink sm:text-3xl">{example.headline}</p>
+              <p className="mt-2 max-w-2xl text-base text-ink-2">{example.detail}</p>
+              <div className="mt-6 max-w-3xl">
+                <CoverageBar exposureUsd={EXAMPLE_SCENARIO.exposureUsd} capacityUsd={EXAMPLE_CAPACITY} untested={false} />
+              </div>
+              <div className="mt-8">
+                <DepthProfile
+                  rows={EXAMPLE_ROWS}
+                  scenario={EXAMPLE_SCENARIO}
+                  capacityUsd={EXAMPLE_CAPACITY}
+                  state="done"
+                  annotate
+                  drawIn
+                  title="Example depth profile"
+                />
               </div>
             </div>
+            <dl className="grid border-t border-line sm:grid-cols-3">
+              <Readout
+                term="Capacity"
+                value={formatUsd(EXAMPLE_CAPACITY, 0)}
+                body="The largest sale that cleared your limit. Observed, never extrapolated."
+              />
+              <Readout
+                term="The cliff"
+                value={formatUsd(EXAMPLE_CLIFF, 0)}
+                body="The first size that broke the limit, pinned by bisecting between the last pass and first breach."
+                className="sm:border-l"
+              />
+              <Readout
+                term="Uncovered"
+                value={formatUsd(EXAMPLE_SCENARIO.exposureUsd - EXAMPLE_CAPACITY, 0)}
+                body="Exposure the market couldn’t absorb at your limit. This is the number a listing decision turns on."
+                className="sm:border-l"
+              />
+            </dl>
+          </div>
+        </section>
 
-            <ol className="border border-rule">
-              {STAGES.map((s, i) => (
-                <li
-                  key={s.title}
-                  className={`grid grid-cols-[44px_1fr] ${i > 0 ? "border-t border-rule" : ""}`}
-                >
-                  <span aria-hidden="true" className="num flex items-start justify-center border-r border-rule py-4 text-[12px] text-signal">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <div className="px-4 py-3.5">
-                    <h3 className="text-[13px] font-semibold tracking-tight text-ink">{s.title}</h3>
-                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-mute">{s.body}</p>
-                  </div>
+        {/* ---- evidence, not a score --------------------------------------- */}
+        <section aria-labelledby="evidence-heading" className="border-y border-line bg-sheet">
+          <div className={cn(CONTAINER, "grid gap-10 py-16 sm:py-20 lg:grid-cols-[1fr_1.15fr] lg:gap-20")}>
+            <div>
+              <h2 id="evidence-heading" className="title-wide text-3xl font-semibold text-ink">
+                Evidence, not a score.
+              </h2>
+              <p className="mt-4 max-w-md text-base text-ink-2">
+                Depthline never blends sources into a rating. Every number carries the mark of where it came from, and
+                anything it couldn’t measure is shown as missing — with the reason — instead of being estimated.
+              </p>
+              <p className="mt-4 max-w-md text-base text-ink-2">
+                Reserves and executable size are different numbers, and are always shown apart. So are the onchain DEX
+                lane and the aggregated lane, which can include market-maker inventory.
+              </p>
+              <Link href="/method" className="link mt-6 inline-block text-base font-medium">
+                Read the full method
+              </Link>
+            </div>
+            <ul className="divide-y divide-line border-y border-line">
+              {SOURCES.map((s) => (
+                <li key={s.kind} className="grid grid-cols-[1.25rem_8rem_1fr] items-baseline gap-3 py-3.5 max-sm:grid-cols-[1.25rem_1fr]">
+                  <SourceGlyph kind={s.kind} className="size-2.5 translate-y-px" />
+                  <span className="text-sm font-semibold text-ink">{s.label}</span>
+                  <span className="text-sm text-ink-2 max-sm:col-start-2">{s.body}</span>
                 </li>
               ))}
-            </ol>
+            </ul>
           </div>
+        </section>
 
-          <p className="mt-8 max-w-3xl border-l-2 border-signal-dim pl-4 text-[12px] leading-relaxed text-ink-mute">
-            DEPTHLINE measures exit capacity — it is not an oracle, a risk score, or a recommendation. Quotes are
-            point-in-time; capacity is bounded by the sizes tested. No composite score: read the evidence.{" "}
-            <Link
-              href="/method"
-              className="text-signal underline decoration-signal/40 underline-offset-2 hover:decoration-signal"
-            >
-              Read the full method →
-            </Link>
+        {/* ---- how a preflight runs ----------------------------------------- */}
+        <section aria-labelledby="how-heading" className={cn(CONTAINER, "py-16 sm:py-20")}>
+          <h2 id="how-heading" className="title-wide text-3xl font-semibold text-ink">
+            One preflight, about a minute.
+          </h2>
+          <p className="mt-3 max-w-xl text-base text-ink-2">
+            Each step adds evidence and none invents it. If a step can’t complete, the report says so and carries the gap
+            forward.
           </p>
+          <ol className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-5">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="relative border-t-2 border-ink pt-4">
+                <span className="text-sm font-semibold text-ink-3 tnum">Step {i + 1}</span>
+                <h3 className="mt-1 text-base font-semibold text-ink">{s.title}</h3>
+                <p className="mt-1.5 text-sm text-ink-2">{s.body}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-14 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-line bg-sheet px-6 py-5">
+            <p className="min-w-0 flex-1 basis-80 text-base text-ink-2">
+              <span className="font-semibold text-ink">Not an oracle, a risk score, or a recommendation.</span> Quotes are
+              point-in-time and capacity is bounded by the sizes tested. You make the call; Depthline shows the evidence.
+            </p>
+            <Link href="/method" className="link text-sm font-medium">
+              How every number is defined
+            </Link>
+          </div>
         </section>
       </main>
 
-      </div>
       <SiteFooter />
     </div>
   );
 }
 
-const STAGES = [
-  { title: "Verify the mint onchain", body: "Decimals, supply, mint & freeze authorities — SPL vs Token-2022." },
-  { title: "Map the market", body: "Pools, reserves, volume, realized volatility — by venue." },
-  { title: "Set your scenario", body: "Exposure, debt asset, and the cost you’ll accept at liquidation." },
-  { title: "Quote the ladder", body: "A live executable quote at every size, streamed as it lands." },
-  { title: "Bound the capacity", body: "Largest sale that clears, the cliff, and what’s left uncovered." },
-  { title: "Assemble the assessment", body: "Deterministic findings — with every gap carried forward, labelled." },
+function Readout({ term, value, body, className }: { term: string; value: string; body: string; className?: string }) {
+  return (
+    <div className={cn("border-line px-5 py-5 max-sm:border-t max-sm:first:border-t-0 sm:px-7", className)}>
+      <dt className="text-sm font-medium text-ink-3">{term}</dt>
+      <dd className="title-wide mt-1 text-2xl font-semibold text-ink tnum">{value}</dd>
+      <dd className="mt-1.5 text-sm text-ink-2">{body}</dd>
+    </div>
+  );
+}
+
+const SOURCES: { kind: Provenance["kind"]; label: string; body: string }[] = [
+  { kind: "onchain", label: "Onchain", body: "Mint fields and token accounts read from Solana RPC. Checkable on any explorer." },
+  { kind: "jupiter", label: "Jupiter", body: "Live executable quotes and reference prices, timestamped at retrieval." },
+  { kind: "coingecko", label: "CoinGecko", body: "Pools, reserves, volume and price history from CoinGecko Onchain." },
+  { kind: "derived", label: "Calculated", body: "Computed here from formulas published on the method page." },
+  { kind: "user", label: "Your input", body: "Exposure, limit and ladder. They travel with the report." },
+  { kind: "unavailable", label: "Unavailable", body: "Couldn’t be measured. Shown with the reason, never estimated." },
 ];
 
-function Thesis({ n, title, body }: { n: string; title: string; body: string }) {
-  return (
-    <div className="bg-panel p-5">
-      <span aria-hidden="true" className="num text-[11px] font-medium text-signal">
-        {n}
-      </span>
-      <h3 className="mt-3 text-[13.5px] font-semibold tracking-tight text-ink">{title}</h3>
-      <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-mute">{body}</p>
-    </div>
-  );
-}
-
-function LegendRow({ color, title, body }: { color: string; title: string; body: string }) {
-  return (
-    <div className="flex items-start gap-2.5">
-      <span aria-hidden="true" className={`mt-1 size-2 shrink-0 ${color}`} />
-      <div>
-        <span className="text-[11.5px] font-medium text-ink-dim">{title}</span>
-        <span className="text-[11.5px] text-ink-mute"> — {body}</span>
-      </div>
-    </div>
-  );
-}
-
-/**
- * The landing's visual thesis — drawn in the same language as the workbench's
- * own depth profile: graph-paper well, amber shelf, the cliff, a constraint
- * line, and the exposure being asked about. This is not an illustration of
- * the product; it is the product's reading, drawn small.
- */
-function DepthDrawing() {
-  // Screen y maps cost: 0% → 380, 9% → 36 (higher cost, further up).
-  // The shelf holds ~1–3% and breaks at the capacity edge; past it the
-  // cliff carries the cost through the constraint line.
-  const pts: [number, number][] = [
-    [36, 334],
-    [78, 326],
-    [120, 319],
-    [162, 307],
-    [204, 296],
-    [246, 280],
-    [274, 265],
-    [302, 172],
-    [330, 116],
-    [358, 51],
-  ];
-  const d = pts.map(([px, py], i) => `${i === 0 ? "M" : "L"}${px},${py}`).join(" ");
-  const edgeX = 274; // capacity edge
-  const constraintY = 189; // cost = 5%
-  const exposureX = 210;
-  return (
-    <svg
-      viewBox="0 0 420 404"
-      className="my-5 w-full"
-      role="img"
-      aria-label="Execution cost rising slowly across the executable shelf, then breaking past the constraint into the cliff. The exposure being tested sits inside the shelf."
-    >
-      <defs>
-        <linearGradient id="shelf-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#f0a63e" stopOpacity="0.02" />
-          <stop offset="100%" stopColor="#f0a63e" stopOpacity="0.14" />
-        </linearGradient>
-        <pattern id="paper" width="28" height="28" patternUnits="userSpaceOnUse">
-          <path d="M28 0H0V28" fill="none" stroke="#1b232b" strokeWidth="1" />
-        </pattern>
-      </defs>
-
-      {/* plotting well with graph paper */}
-      <rect x="36" y="20" width="348" height="356" fill="#040608" stroke="#1b232b" />
-      <rect x="36" y="20" width="348" height="356" fill="url(#paper)" opacity="0.5" />
-
-      {/* beyond-constraint region — the air the sale must not enter */}
-      <rect x="36" y="20" width="348" height={constraintY - 20} fill="#ec6873" opacity="0.05" />
-      {/* executable shelf — up to the capacity edge, below the constraint */}
-      <rect x="36" y={constraintY} width={edgeX - 36} height={376 - constraintY} fill="url(#shelf-fill)" />
-
-      {/* constraint */}
-      <line x1="36" x2="384" y1={constraintY} y2={constraintY} stroke="#f0a63e" strokeWidth="1" strokeDasharray="6 4" />
-      <text x="380" y={constraintY - 7} textAnchor="end" fontSize="10" fill="#ffc76e" fontFamily="var(--font-mono)">
-        constraint ≤ 5%
-      </text>
-
-      {/* exposure marker — inside the shelf */}
-      <line x1={exposureX} x2={exposureX} y1="20" y2="376" stroke="#8b96a3" strokeWidth="1" strokeDasharray="2 4" />
-      <text x={exposureX - 6} y="34" textAnchor="end" fontSize="10" fill="#b6bfc8" fontFamily="var(--font-mono)">
-        your exposure
-      </text>
-
-      {/* capacity edge — where the shelf ends */}
-      <line x1={edgeX} x2={edgeX} y1="20" y2="376" stroke="#f0a63e" strokeWidth="1" opacity="0.45" />
-      <text x={edgeX + 6} y="372" fontSize="10" fill="#ffc76e" fontFamily="var(--font-mono)">
-        capacity
-      </text>
-      <text x={edgeX + 6} y="360" fontSize="10" fill="#b6bfc8" fontFamily="var(--font-mono)">
-        $120k
-      </text>
-
-      {/* the reading line */}
-      <path d={d} fill="none" stroke="#f0a63e" strokeWidth="1.8" />
-      {/* the drop: edge → cliff, drawn in the fail lane */}
-      <path d="M274,265 L302,172 L330,116 L358,51" fill="none" stroke="#ec6873" strokeWidth="1.8" />
-      {pts.map(([px, py], i) => (
-        <circle key={i} cx={px} cy={py} r="3" fill={i >= 7 ? "#ec6873" : "#f0a63e"} stroke="#040608" strokeWidth="1.5" />
-      ))}
-
-      {/* axis labels */}
-      <text x="36" y="396" fontSize="9.5" fill="#757f8d" fontFamily="var(--font-mono)">
-        $1k
-      </text>
-      <text x="384" y="396" textAnchor="end" fontSize="9.5" fill="#757f8d" fontFamily="var(--font-mono)">
-        sale size (log) → $1M
-      </text>
-      <text x="30" y="383" textAnchor="end" fontSize="9.5" fill="#757f8d" fontFamily="var(--font-mono)">
-        0%
-      </text>
-      <text x="30" y="192" textAnchor="end" fontSize="9.5" fill="#757f8d" fontFamily="var(--font-mono)">
-        5%
-      </text>
-      <text x="30" y="39" textAnchor="end" fontSize="9.5" fill="#757f8d" fontFamily="var(--font-mono)">
-        9%
-      </text>
-    </svg>
-  );
-}
+const STEPS = [
+  { title: "Verify the mint", body: "Decimals, supply, and mint and freeze authorities, read onchain." },
+  { title: "Map the market", body: "Pools, reserves, volume and realized volatility, by venue." },
+  { title: "Ask your question", body: "Exposure, the asset you sell into, and the cost you’ll accept." },
+  { title: "Take the soundings", body: "A live quote at every size, streamed as each one lands." },
+  { title: "Read the result", body: "Capacity, the cliff, what stays uncovered — and every gap, labelled." },
+];

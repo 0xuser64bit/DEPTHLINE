@@ -210,22 +210,41 @@ export function DepthProfile({
   };
 
   // ---- sounding labels (italic depth numerals), collision-thinned ----------
-  const labelled = useMemo(() => {
-    const out = new Set<string>();
-    let lastLX = -Infinity;
-    let lastLY = -Infinity;
-    for (const r of seabed) {
+  // A label sits up and to the right of its sounding — open water on a
+  // descending profile. Near the right edge it moves to the left, level with
+  // the mark, where the ground is. The soundings that carry the reading (the
+  // last that cleared the limit, the first that broke it) are placed first;
+  // the rest fill in wherever they don't collide.
+  const labels = useMemo(() => {
+    type Box = { l: number; r: number; t: number; b: number };
+    const out = new Map<string, { x: number; y: number; anchor: "start" | "end" }>();
+    const boxes: Box[] = [];
+    const hits = (a: Box) => boxes.some((o) => a.l < o.r + 3 && a.r > o.l - 3 && a.t < o.b + 1 && a.b > o.t - 1);
+    if (annotate && firstBreach) {
+      const fx = x(firstBreach.sizeUsd);
+      const fy = Math.min(y1 - 12, y(firstBreach.shortfallPct as number) + 12);
+      const flip = fx + 70 > x1;
+      boxes.push(flip ? { l: fx - 72, r: fx - 8, t: fy - 12, b: fy + 3 } : { l: fx + 8, r: fx + 72, t: fy - 12, b: fy + 3 });
+    }
+    const lastPass = [...seabed].reverse().find((r) => (r.shortfallPct as number) <= c) ?? null;
+    const priority = [lastPass, firstBreach].filter(Boolean) as QuoteRow[];
+    const order = [...priority, ...seabed.filter((r) => !priority.includes(r))];
+    for (const r of order) {
       const px = x(r.sizeUsd);
-      const py = y(r.shortfallPct as number);
-      if (px - lastLX > (narrow ? 34 : 40) || Math.abs(py - lastLY) > 18) {
-        out.add(key(r));
-        lastLX = px;
-        lastLY = py;
-      }
+      const py = Math.min(y(r.shortfallPct as number), y1);
+      const text = fmtDepth(r.shortfallPct as number);
+      const w = text.length * 6.4 + ((r.shortfallPct as number) > yMax ? 10 : 0);
+      const flip = px + 6 + w > x1 - 2;
+      const box: Box = flip
+        ? { l: px - 9 - w, r: px - 9, t: py - 5, b: py + 7 }
+        : { l: px + 6, r: px + 6 + w, t: py - 19, b: py - 6 };
+      if (hits(box)) continue;
+      boxes.push(box);
+      out.set(key(r), flip ? { x: px - 9, y: py + 4, anchor: "end" } : { x: px + 6, y: py - 8, anchor: "start" });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seabed, W, H, xMin, xMax, yMin, yMax, narrow]);
+  }, [seabed, W, H, xMin, xMax, yMin, yMax, annotate, firstBreach, c]);
 
   // Top marker labels: exposure and capacity share two rows when close.
   const topLabels: { x: number; text: string; tone: "ink" | "sea"; row: 0 | 1; anchor: "start" | "end" | "middle" }[] = [];
@@ -399,7 +418,9 @@ export function DepthProfile({
 
           {/* ---- hydrographic annotations (italic) -------------------------- */}
           <g className="hydro">
-            <text x={x1 - 8} y={limitY - 7} textAnchor="end" className="fill-hazard text-[12px] font-medium">
+            {/* the limit is named at the left edge, where the profile is
+                shallowest and least likely to cross it */}
+            <text x={x0 + 8} y={limitY - 7} className="fill-hazard text-[12px] font-medium">
               {c}% limit
             </text>
             {state === "idle" && !rows.length ? (
@@ -414,20 +435,21 @@ export function DepthProfile({
             ) : null}
             {annotate && capX !== null && seabedPts.length ? (
               <>
-                <text x={x0 + 10} y={Math.min(y1 - 12, seabedPts[0][1] + 30)} className="fill-ink-2 text-[13px]">
+                <text x={x0 + 10} y={Math.min(limitY - 26, seabedPts[0][1] + 30)} className="fill-ink-2 text-[13px]">
                   Executable shelf
                 </text>
                 {firstBreach ? (
                   <text
-                    x={x(firstBreach.sizeUsd) + 10}
-                    y={Math.min(y1 - 12, y(firstBreach.shortfallPct as number) + 6)}
-                    className="fill-hazard text-[13px]"
+                    x={x(firstBreach.sizeUsd) + 70 > x1 ? x(firstBreach.sizeUsd) - 9 : x(firstBreach.sizeUsd) + 9}
+                    y={Math.min(y1 - 12, y(firstBreach.shortfallPct as number) + 12)}
+                    textAnchor={x(firstBreach.sizeUsd) + 70 > x1 ? "end" : "start"}
+                    className="fill-hazard text-[13px] font-medium"
                   >
                     The cliff
                   </text>
                 ) : null}
                 <text x={x0 + 10} y={limitY + 20} className="fill-ink-3 text-[12px]">
-                  Deeper than your limit — the sale stops paying
+                  {narrow ? "Past your limit" : "Deeper than your limit — the sale stops paying"}
                 </text>
               </>
             ) : null}
@@ -459,11 +481,11 @@ export function DepthProfile({
                       strokeWidth="1.5"
                     />
                   )}
-                  {isPrimary && (labelled.has(key(r)) || clipped) ? (
+                  {isPrimary && labels.has(key(r)) ? (
                     <text
-                      x={cx}
-                      y={clipped ? cy - 10 : cy - 10}
-                      textAnchor="middle"
+                      x={labels.get(key(r))!.x}
+                      y={labels.get(key(r))!.y}
+                      textAnchor={labels.get(key(r))!.anchor}
                       className={cn("hydro text-[11.5px] tnum", pass ? "fill-ink-2" : "fill-hazard")}
                     >
                       {clipped ? `↓ ${fmtDepth(r.shortfallPct as number)}` : fmtDepth(r.shortfallPct as number)}
