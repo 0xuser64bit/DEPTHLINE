@@ -233,7 +233,10 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
           setReport(stored);
           setReportId(null);
           setPhase("report");
-          setTimeout(() => document.getElementById("report")?.scrollIntoView({ behavior: "smooth" }), 60);
+          setTimeout(() => {
+            const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            document.getElementById("report")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+          }, 60);
           return;
         }
         setReportNotice("That shared link couldn’t be read — showing the live asset. Re-run to create a fresh report.");
@@ -258,7 +261,10 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
             setReport(stored);
             setReportId(sharedId);
             setPhase("report");
-            setTimeout(() => document.getElementById("report")?.scrollIntoView({ behavior: "smooth" }), 60);
+            setTimeout(() => {
+              const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              document.getElementById("report")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+            }, 60);
             return;
           }
           setReportNotice("That shared report has expired — showing the live asset. Re-run for a fresh link.");
@@ -470,6 +476,16 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       setReport(reportBody.data.report as AnalysisReport);
       setReportId(reportBody.data.id as string);
       setPhase("report");
+      // The reading is assembled — present it. The ladder stays one scroll-up
+      // away; the decision is what the reader waited for.
+      setTimeout(
+        () =>
+          document.getElementById("report")?.scrollIntoView({
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+            block: "start",
+          }),
+        80,
+      );
     } catch (err) {
       if ((err as Error).name === "AbortError") {
         setPhase("ready");
@@ -647,20 +663,22 @@ function RunBanner({
   const target = scenario.ladderUsd.length * scenario.engines.length;
   const n = rows.length;
   return (
-    <div
-      role="status"
-      aria-label={`Sounding in progress — ${n} of ${target} quotes landed`}
-      className="sticky top-0 z-30 -mx-1 mb-1 flex items-center gap-3 border border-rule bg-panel/95 px-4 py-2 backdrop-blur-sm"
-    >
+    <div className="sticky top-0 z-30 -mx-1 mb-1 flex items-center gap-3 border border-rule bg-panel/95 px-4 py-2 backdrop-blur-sm">
+      {/* live region for the count, separate from the interactive row */}
+      <span role="status" className="sr-only">
+        {`Sounding in progress — ${n} of ${target} quotes landed`}
+      </span>
       <span aria-hidden="true" className="size-1.5 animate-pulse bg-signal motion-reduce:animate-none" />
-      <span className="label text-signal">quoting</span>
-      <span className="num text-[12px] text-ink-dim">
+      <span aria-hidden="true" className="label text-signal">
+        quoting
+      </span>
+      <span aria-hidden="true" className="num text-[12px] text-ink-dim">
         {Math.min(n, target)} of {target}
       </span>
-      <span className="num tabular-nums text-[11px] text-ink-faint">
+      <span aria-hidden="true" className="num tabular-nums text-[11px] text-ink-faint">
         {String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}
       </span>
-      <span className="min-w-0 flex-1 truncate text-[11px] text-ink-mute">
+      <span aria-hidden="true" className="min-w-0 flex-1 truncate text-[11px] text-ink-mute">
         {n > target ? "refining the cliff — extra rungs landing" : "live quotes land below as they arrive"}
       </span>
       <button
