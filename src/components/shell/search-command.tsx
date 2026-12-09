@@ -9,7 +9,6 @@ import { applyThemePref, readThemePref } from "@/lib/theme";
 import { cn } from "@/lib/cn";
 import { Kbd } from "@/components/ui/notice";
 import { ChevronRightIcon, ClockIcon, CloseIcon, SearchIcon, SoundIcon } from "@/components/ui/icons";
-import { DepthMark } from "@/components/brand";
 
 type Item =
   | { kind: "run"; id: string; mint: string; label: string; hint: string }
@@ -236,7 +235,7 @@ export function SearchCommand({ className }: { className?: string }) {
                     choose(activeItem);
                   }
                 }}
-                placeholder="Paste a mint, or search recent and example tokens…"
+                placeholder="Paste a mint or search tokens…"
                 spellCheck={false}
                 autoComplete="off"
                 autoCapitalize="off"
@@ -297,7 +296,9 @@ export function SearchCommand({ className }: { className?: string }) {
                             ) : it.kind === "recent" ? (
                               <ClockIcon size={15} />
                             ) : it.kind === "example" ? (
-                              <DepthMark className="size-4 opacity-80" />
+                              <span className="text-xs font-semibold text-ink-2">
+                                {it.label.replace(/^\$/, "").slice(0, 1).toUpperCase()}
+                              </span>
                             ) : (
                               <ChevronRightIcon size={15} />
                             )}

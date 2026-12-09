@@ -10,8 +10,22 @@ import {
   type RecentEntry,
 } from "@/lib/recents";
 import { isValidSolanaAddress } from "@/lib/addr";
+import { cn } from "@/lib/cn";
 import { SAMPLES } from "@/lib/samples";
-import { ClockIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, ClockIcon } from "@/components/ui/icons";
+
+/* On a phone the start points are a list of full-width rows (pills of
+   different widths wrap one per line and look ragged); from sm up they
+   are pills on one line. */
+const LIST = cn(
+  "mt-2.5 divide-y divide-line overflow-hidden rounded-lg border border-line bg-sheet",
+  "sm:flex sm:flex-wrap sm:gap-2 sm:divide-y-0 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent",
+);
+const ITEM = cn(
+  "group flex h-12 items-center gap-2 px-4 text-sm transition-colors duration-150 hover:bg-sheet-2",
+  "sm:h-9 sm:rounded-full sm:border sm:border-line-2 sm:bg-sheet sm:hover:border-ink-4 sm:hover:bg-sheet",
+);
+const ROW_CHEVRON = "ml-auto text-ink-4 sm:hidden";
 
 /**
  * Where to start: the reader's own recent preflights when there are any (a
@@ -28,16 +42,17 @@ export function StartPoints() {
       {recents.length ? (
         <div>
           <h2 className="text-sm font-medium text-ink-2">Pick up where you left off</h2>
-          <ul className="mt-2.5 flex flex-wrap gap-2">
+          <ul className={LIST}>
             {recents.slice(0, 6).map((e) => (
               <li key={e.mint}>
                 <Link
                   href={`/analyze/${e.mint}`}
-                  className="group flex h-9 items-center gap-2 rounded-full border border-line-2 bg-sheet pr-3.5 pl-3 text-sm transition-colors duration-150 hover:border-ink-4"
+                  className={cn(ITEM, "sm:pr-3.5 sm:pl-3")}
                 >
                   <ClockIcon size={14} className="text-ink-4" />
                   <span className="font-semibold text-ink">{e.symbol ?? `${e.mint.slice(0, 4)}…${e.mint.slice(-4)}`}</span>
                   <span className="text-ink-3 tnum">{relTime(e.at)}</span>
+                  <ChevronRightIcon size={16} className={ROW_CHEVRON} />
                 </Link>
               </li>
             ))}
@@ -47,15 +62,16 @@ export function StartPoints() {
       {examples.length ? (
         <div>
           <h2 className="text-sm font-medium text-ink-2">{recents.length ? "Or try an example" : "Try an example"}</h2>
-          <ul className="mt-2.5 flex flex-wrap gap-2">
+          <ul className={LIST}>
             {examples.map((s) => (
               <li key={s.mint}>
                 <Link
                   href={`/analyze/${s.mint}`}
-                  className="group flex h-9 items-center gap-2 rounded-full border border-line-2 bg-sheet px-3.5 text-sm transition-colors duration-150 hover:border-ink-4"
+                  className={cn(ITEM, "sm:px-3.5")}
                 >
                   <span className="font-semibold text-ink">{s.symbol}</span>
                   <span className="text-ink-3">{s.note}</span>
+                  <ChevronRightIcon size={16} className={ROW_CHEVRON} />
                 </Link>
               </li>
             ))}
