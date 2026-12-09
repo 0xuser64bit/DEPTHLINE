@@ -103,19 +103,21 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
             : `${formatUsd(maxPass, 0)} saleable of ${formatUsd(scenario.exposureUsd, 0)} required`,
       body:
         maxPass === null
-          ? `Every quote breached the ${scenario.impactConstraintPct}% execution-cost constraint.`
-          : `Largest tested sale inside the ${scenario.impactConstraintPct}% constraint: ${formatUsd(maxPass, 0)}.${
-              capacity.boundNote ? ` ${capacity.boundNote}.` : ""
-            } Point-in-time quotes — not a guarantee.`,
+          ? `Every quote cost more than your ${scenario.impactConstraintPct}% limit.`
+          : `${
+              capacity.boundNote
+                ? `${capacity.boundNote}.`
+                : `The largest sale that stayed within ${scenario.impactConstraintPct}% is ${formatUsd(maxPass, 0)}.`
+            } Quotes are a snapshot of current conditions, not a guarantee.`,
       evidence: [
-        { label: "exposure (required sale)", provenance: { kind: "user" }, value: formatUsd(scenario.exposureUsd, 0) },
-        { label: "constraint", provenance: { kind: "user" }, value: `≤ ${scenario.impactConstraintPct}% total execution cost` },
+        { label: "exposure", provenance: { kind: "user" }, value: formatUsd(scenario.exposureUsd, 0) },
+        { label: "limit", provenance: { kind: "user" }, value: `≤ ${scenario.impactConstraintPct}% execution cost` },
         {
-          label: "reference",
+          label: `cost at ${formatUsd(scenario.exposureUsd, 0)}`,
           provenance: i.prices[0]
             ? { kind: "jupiter", endpoint: "/price/v3", plan: jupPlan(i), retrievedAt: i.prices[0].retrievedAt }
             : { kind: "unavailable", reason: "no reference price" },
-          value: shortfallAt(scenario.exposureUsd) ? `cost ${formatPct(shortfallAt(scenario.exposureUsd)!.shortfallPct)}` : undefined,
+          value: shortfallAt(scenario.exposureUsd) ? formatPct(shortfallAt(scenario.exposureUsd)!.shortfallPct) : "not tested",
         },
       ],
     });
