@@ -9,7 +9,9 @@ import { formatNumber, formatPct, formatUsd, humanAmount } from "@/lib/calc/amou
 
 /**
  * Station 01 — the asset dossier. Onchain facts lead (they are checkable on any
- * explorer); provider market structure follows, labelled per datum.
+ * explorer); provider market structure follows, labelled per datum. The
+ * holder readout is part of the dossier and renders as the station's third
+ * row, passed in by the workbench so its loading state stays coherent there.
  */
 function IdentitySectionImpl({
   mint,
@@ -19,6 +21,7 @@ function IdentitySectionImpl({
   marketError,
   marketLoading,
   onRetryMarket,
+  holders,
 }: {
   mint: MintVerification;
   token: TokenIdentity | null;
@@ -27,6 +30,7 @@ function IdentitySectionImpl({
   marketError: string | null;
   marketLoading: boolean;
   onRetryMarket: () => void;
+  holders?: React.ReactNode;
 }) {
   const [addrCopied, setAddrCopied] = useState(false);
   const copyAddress = async () => {
@@ -179,6 +183,9 @@ function IdentitySectionImpl({
             </div>
           )}
         </div>
+
+        {/* holder readout — the dossier's third row */}
+        {holders ? <div className="lg:col-span-2">{holders}</div> : null}
       </div>
     </section>
   );

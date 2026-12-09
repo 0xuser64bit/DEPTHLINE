@@ -558,11 +558,12 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
           setMarketError(null);
           setMarketAttempt((n) => n + 1);
         }}
+        holders={
+          phase !== "report" && (holders || holdersLoading || holdersNote) ? (
+            <HolderSection concentration={holders} note={holdersNote} loading={holdersLoading} />
+          ) : null
+        }
       />
-
-      {phase !== "report" && (holders || holdersLoading || holdersNote) ? (
-        <HolderSection concentration={holders} note={holdersNote} loading={holdersLoading} />
-      ) : null}
 
       <section>
         <SectionHeader
