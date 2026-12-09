@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCents, formatNumber, formatPct, formatUsd, humanAmount, rawAmount } from "./amount";
+import { formatCents, formatNumber, formatPct, formatPctFixed, formatUsd, humanAmount, rawAmount } from "./amount";
 import { rawForUsd, usdValueOf } from "./price";
 
 describe("rawAmount (USD → raw bigint via decimal strings)", () => {
@@ -88,5 +88,21 @@ describe("formatCents", () => {
     expect(formatCents(-0.18346976)).toBe("\u2212$0.18");
     expect(formatCents(100)).toBe("$100.00");
     expect(formatCents(Number.NaN)).toBe("\u2014");
+  });
+});
+
+describe("formatPctFixed", () => {
+  it("keeps trailing zeros so a column aligns", () => {
+    expect(formatPctFixed(1)).toBe("1.00%");
+    expect(formatPctFixed(7.2)).toBe("7.20%");
+    expect(formatPctFixed(14.853)).toBe("14.85%");
+  });
+  it("uses a true minus, and never shows a negative zero", () => {
+    expect(formatPctFixed(-0.04)).toBe("−0.04%");
+    expect(formatPctFixed(-0.001)).toBe("0.00%");
+  });
+  it("is a dash when there is no number", () => {
+    expect(formatPctFixed(null)).toBe("—");
+    expect(formatPctFixed(Number.NaN)).toBe("—");
   });
 });

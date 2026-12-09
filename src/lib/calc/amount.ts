@@ -71,6 +71,13 @@ export function formatPct(n: number | null | undefined, digits = 2): string {
   return `${s}%`;
 }
 
+/** Percent at a fixed number of places, for columns that must align: "1.00%", "−0.04%". */
+export function formatPctFixed(n: number | null | undefined, digits = 2): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+  const s = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return `${n < 0 && s !== (0).toFixed(digits) ? "−" : ""}${s}%`;
+}
+
 /** USD to the cent, sign before the symbol: "$1,363.17", "−$0.18". For money shown beside a sale. */
 export function formatCents(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "—";

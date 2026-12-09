@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { QuoteRow, Scenario } from "@/lib/types";
-import { formatCents, formatPct, formatUsd } from "@/lib/calc/amount";
+import { formatCents, formatPctFixed, formatUsd } from "@/lib/calc/amount";
 import { freshnessLabel, QUOTE_STALE_MS } from "@/lib/calc/market";
 import { Tag } from "@/components/ui/tag";
 import { ClockIcon } from "@/components/ui/icons";
@@ -129,7 +129,7 @@ export function SoundingsTable({ rows, scenario }: { rows: QuoteRow[]; scenario:
                           <span className="mr-2 text-xs text-ink-3">{formatCents(r.shortfallUsd)}</span>
                         ) : null}
                         <span className={cn("font-semibold", pass ? "text-ink" : "text-hazard")}>
-                          {formatPct(r.shortfallPct as number)}
+                          {formatPctFixed(r.shortfallPct as number)}
                         </span>
                       </>
                     ) : (
@@ -146,7 +146,7 @@ export function SoundingsTable({ rows, scenario }: { rows: QuoteRow[]; scenario:
                     )}
                   </td>
                   <td className="px-4 py-2.5 text-right text-ink-3">
-                    {r.apiPriceImpactPct != null ? formatPct(r.apiPriceImpactPct * 100) : "—"}
+                    {r.apiPriceImpactPct != null ? formatPctFixed(r.apiPriceImpactPct * 100) : "—"}
                   </td>
                   <td className="px-4 py-2.5 text-right text-ink-3">{formatCents(r.worstCaseUsd)}</td>
                   <td className="px-4 py-2.5">

@@ -53,7 +53,11 @@ export function Question({
   const patch = (p: Partial<Scenario>) => onChange({ ...scenario, ...p });
 
   return (
-    <section aria-labelledby={`${uid}-q`} className="rounded-xl border border-line bg-sheet">
+    <section
+      aria-labelledby={`${uid}-q`}
+      // in print the masthead states the question; the form itself is for screens
+      className={cn("rounded-xl border border-line bg-sheet", hasReading && "no-print")}
+    >
       <form
         className="px-5 pt-5 pb-5 sm:px-7 sm:pt-6"
         onSubmit={(e) => {

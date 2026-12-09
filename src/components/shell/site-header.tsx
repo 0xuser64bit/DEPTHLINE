@@ -14,7 +14,7 @@ export const CONTAINER = "mx-auto w-full max-w-[1240px] px-4 sm:px-8";
  */
 export function SiteHeader({ current }: { current?: "method" }) {
   return (
-    <header className="border-b border-line">
+    <header className="no-print border-b border-line">
       <div className={cn(CONTAINER, "flex h-16 items-center gap-2")}>
         <Brand />
         <nav aria-label="Primary" className="ml-auto flex items-center gap-1.5 sm:gap-2">

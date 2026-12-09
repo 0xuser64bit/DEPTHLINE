@@ -99,7 +99,7 @@ function MintAddress({ address }: { address: string }) {
         type="button"
         onClick={copy}
         aria-label={copied ? "Mint address copied" : "Copy mint address"}
-        className={buttonClass({ variant: "ghost", size: "sm", iconOnly: true, className: "text-ink-3" })}
+        className={buttonClass({ variant: "ghost", size: "sm", iconOnly: true, className: "no-print text-ink-3" })}
       >
         {copied ? <CheckIcon className="text-cover" /> : <CopyIcon />}
       </button>
@@ -109,7 +109,7 @@ function MintAddress({ address }: { address: string }) {
         rel="noreferrer"
         aria-label="Open this mint on Solscan (opens in a new tab)"
         title="Open on Solscan"
-        className={buttonClass({ variant: "ghost", size: "sm", iconOnly: true, className: "text-ink-3" })}
+        className={buttonClass({ variant: "ghost", size: "sm", iconOnly: true, className: "no-print text-ink-3" })}
       >
         <ExternalIcon />
       </a>

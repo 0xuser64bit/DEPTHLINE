@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
  */
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-line">
+    <footer className="no-print mt-auto border-t border-line">
       <div className={cn(CONTAINER, "grid gap-8 py-10 sm:grid-cols-[1.2fr_1fr_1fr] sm:gap-10")}>
         <div className="max-w-xs">
           <div className="flex items-center gap-2">
