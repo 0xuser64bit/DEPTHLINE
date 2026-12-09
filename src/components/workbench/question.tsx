@@ -222,8 +222,8 @@ export function Question({
 }
 
 const INLINE_FIELD = cn(
-  "h-[1.7em] rounded-md border border-line-2 bg-sheet-2 px-2 text-sea-ink tnum",
-  "transition-[border-color,background-color] duration-150 hover:border-ink-4 focus:border-sea focus:bg-sheet",
+  "h-[1.7em] rounded-md border border-edge bg-sheet-2 px-2 text-sea-ink tnum",
+  "transition-[border-color,background-color] duration-150 hover:border-ink-3 focus:border-sea focus:bg-sheet",
   "focus-visible:outline-offset-1 disabled:opacity-55",
 );
 

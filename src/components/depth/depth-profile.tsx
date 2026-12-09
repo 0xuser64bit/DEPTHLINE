@@ -273,7 +273,7 @@ export function DepthProfile({
     <figure className={cn("w-full", className)}>
       <div
         ref={wrapRef}
-        className={cn("relative w-full outline-none", interactive && "cursor-crosshair")}
+        className={cn("relative w-full rounded-xs focus-visible:outline-offset-4", interactive && "cursor-crosshair")}
         tabIndex={interactive ? 0 : undefined}
         role={interactive ? "group" : undefined}
         aria-label={interactive ? `${title}. ${ariaSummary} Use the arrow keys to read each sounding.` : undefined}

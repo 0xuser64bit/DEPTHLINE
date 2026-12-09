@@ -4,7 +4,7 @@ import type { AnalysisReport, CapacityResult, QuoteRow, Scenario } from "@/lib/t
 import { DepthProfile } from "@/components/depth/depth-profile";
 import { formatUsd } from "@/lib/calc/amount";
 import { RunBar, soundingPlan } from "./run-bar";
-import { ReadingActions, Readouts, VerdictHead, debtLabel } from "./verdict";
+import { ReadingActions, Readouts, VerdictHead, debtLabel, reportCopy } from "./verdict";
 import { Findings } from "./findings";
 
 /**
@@ -48,7 +48,6 @@ export function Reading({
     <section
       id="reading"
       aria-labelledby="reading-h"
-      aria-busy={running || undefined}
       data-reading={report ? "report" : state}
       className="scroll-mt-4 space-y-10"
     >
@@ -88,6 +87,12 @@ export function Reading({
       </div>
 
       {report ? <Findings findings={report.findings} /> : null}
+
+      {/* Announces a reading as it lands. A reading opened from a link is
+          already on the page at load, so it is not read out twice. */}
+      <p aria-live="polite" className="sr-only">
+        {report ? `Reading ready. ${reportCopy(report).headline}` : ""}
+      </p>
     </section>
   );
 }

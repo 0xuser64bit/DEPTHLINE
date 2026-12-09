@@ -47,8 +47,8 @@ export function MintSearch({ autoFocus = false }: { autoFocus?: boolean }) {
       <div
         className={cn(
           "flex flex-col gap-2 rounded-lg border bg-sheet p-1.5 transition-[border-color] duration-150 sm:flex-row sm:items-center",
-          "focus-within:border-sea",
-          error ? "border-hazard" : "border-line-2 hover:border-ink-4",
+          "has-[input:focus]:border-sea has-[input:focus]:shadow-[0_0_0_3px_color-mix(in_oklab,var(--focus)_28%,transparent)]",
+          error ? "border-hazard" : "border-edge hover:border-ink-3",
         )}
       >
         <label htmlFor={id} className="flex min-w-0 flex-1 items-center gap-3 pl-3">

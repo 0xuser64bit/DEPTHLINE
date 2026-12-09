@@ -6,9 +6,9 @@ import { ChevronDownIcon } from "./icons";
  * on focus alongside the ring — two cues, so focus survives forced colours.
  */
 export const fieldClass = cn(
-  "h-10 w-full min-w-0 rounded-md border border-line-2 bg-sheet px-3 text-base text-ink",
+  "h-10 w-full min-w-0 rounded-md border border-edge bg-sheet px-3 text-base text-ink",
   "transition-[border-color,background-color] duration-150",
-  "hover:border-ink-4 focus:border-sea focus-visible:outline-offset-0",
+  "hover:border-ink-3 focus:border-sea focus-visible:outline-offset-0",
   "disabled:cursor-not-allowed disabled:opacity-55",
   "aria-[invalid=true]:border-hazard",
 );

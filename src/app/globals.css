@@ -83,6 +83,7 @@
   --color-ink-4: var(--ink-4);
   --color-line: var(--line);
   --color-line-2: var(--line-2);
+  --color-edge: var(--edge);
   --color-sea: var(--sea);
   --color-sea-hover: var(--sea-hover);
   --color-on-sea: var(--on-sea);
@@ -122,6 +123,7 @@
 
   --line: #dfe5e9;
   --line-2: #c6d0d7;
+  --edge: #7f8c9a; /* field edges: 3:1 on paper and sheet (WCAG 1.4.11) */
 
   --sea: #0f4c75; /* the one action colour */
   --sea-hover: #0b3c5d;
@@ -168,6 +170,7 @@
 
   --line: #1b2938;
   --line-2: #29394b;
+  --edge: #5a6d83;
 
   --sea: #5aaee3;
   --sea-hover: #7cc0ec;
@@ -208,6 +211,7 @@
     --ink-4: #7a8a9c;
     --line: #1b2938;
     --line-2: #29394b;
+    --edge: #5a6d83;
     --sea: #5aaee3;
     --sea-hover: #7cc0ec;
     --on-sea: #06121c;

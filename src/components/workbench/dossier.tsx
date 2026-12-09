@@ -41,7 +41,10 @@ export function Dossier({
   const m = report ? report.marketQuality : market;
   const h = report ? report.concentration : holders;
   return (
-    <aside aria-label="Asset dossier" className="space-y-4">
+    <aside aria-labelledby="dossier-h" className="space-y-4">
+      <h2 id="dossier-h" className="sr-only">
+        Asset dossier
+      </h2>
       <Group title="Onchain" provenance={mint.provenance}>
         <Facts>
           <Fact term="Token program" value={mint.program === "spl-token" ? "SPL Token" : mint.program === "token-2022" ? "Token-2022" : mint.program} />

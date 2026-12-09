@@ -48,7 +48,7 @@ export function SoundingsTable({ rows, scenario }: { rows: QuoteRow[]; scenario:
         className="soundings-scroll scroll-thin mt-4 overflow-x-auto rounded-lg border border-line bg-sheet"
         tabIndex={0}
         role="region"
-        aria-labelledby="soundings-h"
+        aria-label="Soundings table, scrolls sideways"
       >
         <table className="soundings-table w-full min-w-[1040px] table-fixed text-left text-sm tnum">
           <caption className="sr-only">

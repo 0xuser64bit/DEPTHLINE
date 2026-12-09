@@ -32,6 +32,20 @@ function smallestQuoted(rows: QuoteRow[]): { sizeUsd: number; costPct: number } 
   return quoted.length ? { sizeUsd: quoted[0].sizeUsd, costPct: quoted[0].shortfallPct as number } : null;
 }
 
+/** The verdict sentence and its one line of why, for a finished report. */
+export function reportCopy(report: AnalysisReport): { headline: string; detail: string } {
+  const { scenario, capacity, verdict } = report;
+  return verdictCopy({
+    verdict,
+    exposureUsd: scenario.exposureUsd,
+    limitPct: scenario.impactConstraintPct,
+    capacityUsd: capacity.maxObservedPassingUsd,
+    cliffUsd: cliffUsd(report),
+    debtSymbol: debtLabel(scenario.debtMint),
+    smallest: smallestQuoted(capacity.rows),
+  });
+}
+
 /**
  * The verdict: a tag for the category, one sentence for the answer, one line
  * for why, and the coverage bar. Words and bar come from the same numbers;
@@ -50,15 +64,7 @@ export function VerdictHead({
   const { scenario, capacity, verdict } = report;
   const meta = VERDICT_META[verdict];
   const debt = debtLabel(scenario.debtMint);
-  const copy = verdictCopy({
-    verdict,
-    exposureUsd: scenario.exposureUsd,
-    limitPct: scenario.impactConstraintPct,
-    capacityUsd: capacity.maxObservedPassingUsd,
-    cliffUsd: cliffUsd(report),
-    debtSymbol: debt,
-    smallest: smallestQuoted(capacity.rows),
-  });
+  const copy = reportCopy(report);
   const measurable = verdict === "capacity_sufficient" || verdict === "capacity_partial" || verdict === "capacity_unknown";
   const taken = new Date(report.createdAt);
 
