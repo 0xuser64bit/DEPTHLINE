@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MintSearch } from "@/components/mint-search";
 import { RecentPreflights } from "@/components/recents";
-import { Brand } from "@/components/brand";
 import { Frame } from "@/components/ui/frame";
 import { PROVENANCE_METHODS } from "@/components/method-notes";
-import { CommandPalette } from "@/components/command-palette";
 import { SAMPLES } from "@/lib/samples";
+import { SiteHeader, CONTAINER } from "@/components/shell/site-header";
+import { SiteFooter } from "@/components/shell/site-footer";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -14,22 +14,9 @@ export const metadata: Metadata = {
 
 export default function Landing() {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 sm:px-8">
-      <header className="flex items-center justify-between border-b border-rule py-4">
-        <Brand />
-        <nav className="flex items-center gap-5">
-          <a href="#how" className="label transition-colors hover:text-ink">
-            how it works
-          </a>
-          <Link href="/method" className="label transition-colors hover:text-ink">
-            method
-          </Link>
-          <span className="num hidden items-center gap-1 border border-rule-strong px-2 py-1 text-[10px] text-ink-mute sm:inline-flex">
-            <kbd className="text-ink-faint">⌘K</kbd> quick preflight
-          </span>
-        </nav>
-      </header>
-      <CommandPalette samples={[...SAMPLES]} />
+    <div className="flex min-h-dvh flex-col">
+      <SiteHeader />
+      <div className={CONTAINER}>
 
       <main id="main" tabIndex={-1} className="flex-1">
         {/* ---- thesis -------------------------------------------------------- */}
@@ -155,10 +142,8 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-rule py-5">
-        <span className="text-[11px] text-ink-mute">CoinGecko · Jupiter · Solana RPC — attributed on every datum.</span>
-        <span className="num text-[10.5px] text-ink-faint">v1 · read-only · no wallet · no transactions</span>
-      </footer>
+      </div>
+      <SiteFooter />
     </div>
   );
 }

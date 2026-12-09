@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Brand } from "@/components/brand";
+import { SiteHeader, CONTAINER } from "@/components/shell/site-header";
+import { SiteFooter } from "@/components/shell/site-footer";
 import { METHOD_SECTIONS, NON_GOALS } from "@/lib/method-content";
 
 export const metadata: Metadata = {
@@ -12,13 +12,9 @@ export const metadata: Metadata = {
 
 export default function MethodPage() {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 sm:px-8">
-      <header className="flex items-center justify-between border-b border-rule py-4">
-        <Brand />
-        <Link href="/" className="label hover:text-ink">
-          ← back
-        </Link>
-      </header>
+    <div className="flex min-h-dvh flex-col">
+      <SiteHeader current="method" />
+      <div className={`${CONTAINER} flex flex-1 flex-col`}>
 
       <main id="main" tabIndex={-1} className="flex-1 pb-16">
         <section className="border-b border-rule py-12">
@@ -101,12 +97,8 @@ export default function MethodPage() {
         </section>
       </main>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-rule py-5">
-        <span className="text-[11px] text-ink-mute">
-          CoinGecko · Jupiter · Solana RPC — attributed on every datum.
-        </span>
-        <span className="num text-[10.5px] text-ink-faint">read-only · no wallet · no transactions</span>
-      </footer>
+      </div>
+      <SiteFooter />
     </div>
   );
 }

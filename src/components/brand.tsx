@@ -2,35 +2,42 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 
 /**
- * Brand — the wordmark carries a sounding glyph: a horizontal line that breaks
- * and drops, the same shelf→cliff shape the product measures. It is the one
- * place the idea is allowed to be decorative, because it is the idea.
+ * The mark is the product's reading in miniature: a depth line that holds a
+ * shallow shelf, then breaks and drops. A sounding sits at the break — the
+ * exact point Depthline exists to find.
  */
-export function Brand({ className, href = "/" }: { className?: string; href?: string }) {
+export function DepthMark({ className, title }: { className?: string; title?: string }) {
   return (
-    <Link href={href} className={cn("group flex items-center gap-2.5", className)} aria-label="DEPTHLINE — home">
-      <DepthMark />
-      <span className="text-[15px] font-medium tracking-tight text-ink">
-        DEPTH<span className="text-signal">LINE</span>
-      </span>
-    </Link>
+    <svg
+      viewBox="0 0 24 24"
+      className={cn("size-6 shrink-0", className)}
+      role={title ? "img" : undefined}
+      aria-hidden={title ? undefined : true}
+    >
+      {title ? <title>{title}</title> : null}
+      <rect width="24" height="24" rx="6" fill="var(--sea)" />
+      <path
+        d="M4 8.75h7.4c1.3 0 2.1.7 2.6 1.9l3.2 8.6"
+        fill="none"
+        stroke="var(--on-sea)"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="11.4" cy="8.75" r="2.1" fill="var(--on-sea)" />
+    </svg>
   );
 }
 
-export function DepthMark({ className }: { className?: string }) {
+export function Brand({ className, href = "/" }: { className?: string; href?: string }) {
   return (
-    <svg
-      viewBox="0 0 22 22"
-      className={cn("size-[18px] shrink-0", className)}
-      aria-hidden="true"
-      fill="none"
+    <Link
+      href={href}
+      className={cn("group -mx-1 flex items-center gap-2.5 rounded-md px-1 py-1", className)}
+      aria-label="Depthline home"
     >
-      <rect x="0.5" y="0.5" width="21" height="21" stroke="#2c3742" />
-      {/* the sound line: holds, then drops */}
-      <path d="M4 8h8" stroke="#f0a63e" strokeWidth="1.5" strokeLinecap="square" />
-      <path d="M12 8l0 3" stroke="#f0a63e" strokeWidth="1.5" />
-      <path d="M12 11l6 6" stroke="#f0a63e" strokeWidth="1.5" strokeLinecap="square" />
-      <circle cx="12" cy="8" r="1.6" fill="#ffc76e" />
-    </svg>
+      <DepthMark />
+      <span className="title-wide text-[1.0625rem] font-semibold tracking-tight text-ink">Depthline</span>
+    </Link>
   );
 }

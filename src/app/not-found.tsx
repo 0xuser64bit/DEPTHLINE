@@ -1,25 +1,27 @@
-import Link from "next/link";
-import { Brand } from "@/components/brand";
+import { SiteHeader, CONTAINER } from "@/components/shell/site-header";
+import { SiteFooter } from "@/components/shell/site-footer";
+import { ButtonLink } from "@/components/ui/button";
+import { ArrowLeftIcon } from "@/components/ui/icons";
+import { cn } from "@/lib/cn";
 
 export default function NotFound() {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 sm:px-8">
-      <header className="flex items-center justify-between border-b border-rule py-4">
-        <Brand />
-      </header>
-      <main id="main" tabIndex={-1} className="flex flex-1 flex-col items-start justify-center py-24">
-        <span className="label text-signal">404</span>
-        <h1 className="display mt-3 text-[30px] text-ink">Nothing at this depth.</h1>
-        <p className="mt-3 max-w-md text-[13px] leading-relaxed text-ink-dim">
-          That page doesn’t exist. Paste a mint on the home page to run a collateral preflight.
+    <div className="flex min-h-dvh flex-col">
+      <SiteHeader />
+      <main id="main" tabIndex={-1} className={cn(CONTAINER, "flex flex-1 flex-col justify-center py-24")}>
+        <p className="hydro text-lg text-ink-3">No soundings at this position</p>
+        <h1 className="title-wide mt-2 text-4xl font-semibold text-ink">This page doesn’t exist.</h1>
+        <p className="mt-4 max-w-md text-base text-ink-2">
+          The address may be mistyped or the page may have moved. Start a new preflight from the home page.
         </p>
-        <Link
-          href="/"
-          className="label mt-6 border border-rule-strong px-3 py-2 text-ink-dim transition-colors hover:border-signal/50 hover:text-signal"
-        >
-          ← back to search
-        </Link>
+        <div className="mt-8">
+          <ButtonLink href="/" variant="primary" size="lg">
+            <ArrowLeftIcon size={18} />
+            Back to home
+          </ButtonLink>
+        </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }
