@@ -72,8 +72,8 @@ export default function Landing() {
             <DepthDrawing />
             <div className="space-y-2.5 border-t border-rule pt-4">
               <LegendRow color="bg-signal" title="Executable shelf" body="sales that clear within your cost limit" />
-              <LegendRow color="bg-fail" title="The cliff" body="where liquidation stops paying" />
-              <LegendRow color="bg-route" title="Uncovered exposure" body="the remainder with no viable exit" />
+              <LegendRow color="bg-fail" title="The cliff" body="where the sale stops paying — the remainder stays uncovered" />
+              <LegendRow color="bg-route" title="Untested beyond" body="capacity is at least the largest passing size; the rest is unproven" />
             </div>
           </Frame>
         </section>
