@@ -114,6 +114,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
   const [scenarioOverride, setScenarioOverride] = useState<Scenario | null>(null);
   const [rows, setRows] = useState<QuoteRow[]>([]);
   const [runProgress, setRunProgress] = useState<string | null>(null);
+  const [runStartedAt, setRunStartedAt] = useState<number | null>(null);
   const [runNotice, setRunNotice] = useState<string | null>(null);
   const [runError, setRunError] = useState<{ title: string; detail?: string } | null>(null);
   const [streamCapacity, setStreamCapacity] = useState<CapacityResult | null>(null);
@@ -365,6 +366,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
     setRunNotice(null);
     setRunError(null);
     setStreamCapacity(null);
+    setRunStartedAt(Date.now());
     setRunProgress("Starting…");
     const initialTargets = runSc.ladderUsd.length * runSc.engines.length;
 
@@ -603,6 +605,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
         running={running}
         report={report}
         streamCapacity={streamCapacity}
+        runStartedAt={runStartedAt}
       />
 
       {phase === "report" && report ? <ReportView report={report} reportId={reportId} /> : null}

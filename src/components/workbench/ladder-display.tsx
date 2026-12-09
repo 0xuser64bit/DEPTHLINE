@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { AnalysisReport, CapacityResult, QuoteRow, Scenario } from "@/lib/types";
 import { SectionHeader, VerdictPill } from "@/components/ui/display";
 import { Badge } from "@/components/ui/badges";
@@ -9,8 +9,9 @@ import { freshnessLabel, QUOTE_STALE_MS } from "@/lib/calc/market";
 import { CapacityChart } from "./capacity-chart";
 
 /**
- * Station 03 — the readings. The depth profile leads; the quote ladder is the
- * raw evidence beneath it; the capacity summary is the headline number.
+ * Station 03 — the readings. The depth profile leads; the sounding strip
+ * shows the run in progress; the quote ladder is the raw evidence beneath;
+ * the capacity summary is the headline number.
  */
 export function LadderDisplay({
   rows,
@@ -18,6 +19,7 @@ export function LadderDisplay({
   running,
   report,
   streamCapacity,
+  runStartedAt,
 }: {
   rows: QuoteRow[];
   scenario: Scenario;
@@ -26,6 +28,8 @@ export function LadderDisplay({
   /** Latest capacity event from the live stream, so the summary appears
    *  while the run finishes instead of only after the report is assembled. */
   streamCapacity: CapacityResult | null;
+  /** Epoch ms when the current run started — drives the elapsed readout. */
+  runStartedAt: number | null;
 }) {
   const capacity = report?.capacity ?? streamCapacity;
   const empty = rows.length === 0 && !running;
@@ -50,6 +54,9 @@ export function LadderDisplay({
         </div>
       ) : (
         <div className="mt-4 space-y-4">
+          {/* the sounding strip — the run, rung by rung */}
+          {running ? <SoundingStrip rows={rows} scenario={scenario} startedAt={runStartedAt} /> : null}
+
           {/* depth profile — the signature reading */}
           {running && !rows.some((r) => r.status === "quoted") ? (
             <div className="border border-rule p-4">
@@ -102,6 +109,67 @@ export function LadderDisplay({
   );
 }
 
+/**
+ * SoundingStrip — the run made visible. One ruled cell per planned rung
+ * (ladder size × lane); a cell fills as its quote lands, amber for a
+ * reading, red for a failure. The elapsed mono clock answers "is it stuck?"
+ * at a glance.
+ */
+function SoundingStrip({ rows, scenario, startedAt }: { rows: QuoteRow[]; scenario: Scenario; startedAt: number | null }) {
+  const landed = useMemo(() => {
+    const m = new Map<string, QuoteRow["status"]>();
+    for (const r of rows) m.set(`${r.engine}:${r.sizeUsd}`, r.status);
+    return m;
+  }, [rows]);
+
+  const plan = useMemo(() => {
+    const sizes = [...scenario.ladderUsd].sort((a, b) => a - b);
+    return scenario.engines.flatMap((e) => sizes.map((s) => ({ engine: e, size: s })));
+  }, [scenario.ladderUsd, scenario.engines]);
+
+  const done = rows.length;
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (startedAt == null) return;
+    const t = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [startedAt]);
+
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 border border-rule bg-panel px-4 py-3"
+      aria-label={`Sounding in progress — ${done} of ${plan.length} quotes landed`}
+    >
+      <span className="label text-signal">sounding</span>
+      <span className="num text-[12px] text-ink-dim">
+        {done}/{plan.length}
+      </span>
+      <span aria-hidden="true" className="flex flex-wrap items-center gap-1">
+        {plan.map((p) => {
+          const status = landed.get(`${p.engine}:${p.size}`);
+          const cls =
+            status === "quoted"
+              ? "bg-signal border-signal/60"
+              : status === "failed" || status === "no_route"
+                ? "bg-fail/70 border-fail-dim"
+                : "bg-transparent border-rule-strong";
+          return (
+            <span
+              key={`${p.engine}:${p.size}`}
+              title={`${formatUsd(p.size, 0)} · ${p.engine === "onchain-dex" ? "onchain DEX" : "aggregated/RFQ"}`}
+              className={`fade-up size-2.5 border transition-colors duration-150 ${cls}`}
+            />
+          );
+        })}
+      </span>
+      <span className="num ml-auto tabular-nums text-[11px] text-ink-faint">
+        {String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}
+      </span>
+    </div>
+  );
+}
+
 function SummaryCell({ label, value, tone }: { label: string; value: string; tone?: "pass" | "fail" | "signal" }) {
   const cls = tone === "pass" ? "text-pass" : tone === "fail" ? "text-fail" : tone === "signal" ? "text-signal-bright" : "text-ink";
   return (
@@ -131,7 +199,7 @@ function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario 
       <table className="ladder-table num w-full min-w-[960px] table-fixed text-left text-[11.5px]">
         <caption className="sr-only">Executable quote ladder, one row per sale size and lane</caption>
         <thead>
-          <tr className="border-b border-rule-strong">
+          <tr className="border-b border-rule-strong bg-panel">
             {COLUMNS.map((c) => (
               <th key={c.h} scope="col" title={c.title} className={`label px-3 py-2 font-medium ${c.w}`}>
                 {c.h}
@@ -144,7 +212,12 @@ function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario 
             const pass = r.status === "quoted" && (r.shortfallPct ?? Infinity) <= scenario.impactConstraintPct;
             const lane = r.engine === "onchain-dex" ? "dex" : r.router && r.router !== "metis" ? `rfq·${r.router}` : "agg";
             return (
-              <tr key={`${r.engine}-${r.sizeUsd}-${r.quoteAt}`} className={`border-b border-rule/70 ${pass ? "" : r.status === "quoted" ? "bg-fail/5" : ""}`}>
+              <tr
+                key={`${r.engine}-${r.sizeUsd}-${r.quoteAt}`}
+                className={`row-land border-b border-rule/70 transition-colors hover:bg-panel/60 ${
+                  pass ? "" : r.status === "quoted" ? "bg-fail/5" : ""
+                }`}
+              >
                 <td className="px-3 py-2 text-ink" title={`Quoted ${new Date(r.quoteAt).toLocaleTimeString()} · ${freshnessLabel(r.quoteAt, now)}`}>
                   {formatUsd(r.sizeUsd, 0)}
                   {/* fixed slot: the stale marker appears after 2m and must not move the table */}
@@ -157,10 +230,10 @@ function LadderTable({ rows, scenario }: { rows: QuoteRow[]; scenario: Scenario 
                 </td>
                 <td className="px-3 py-2 text-ink-dim">{r.referenceOutputUsd !== undefined ? formatUsd(r.referenceOutputUsd) : "—"}</td>
                 <td className="px-3 py-2 text-ink-dim">{r.outputUsd !== undefined ? formatUsd(r.outputUsd) : "—"}</td>
-                <td className={`px-3 py-2 ${r.status !== "quoted" ? "text-ink-faint" : pass ? "text-pass" : "text-fail"}`}>
+                <td className={`px-3 py-2 font-medium ${r.status !== "quoted" ? "text-ink-faint" : pass ? "text-pass" : "text-fail"}`}>
                   {r.shortfallPct !== undefined ? formatPct(r.shortfallPct) : "—"}
                   {r.shortfallUsd !== undefined && Number.isFinite(r.shortfallUsd) ? (
-                    <span className="ml-1 text-[9.5px] text-ink-mute">({formatUsd(r.shortfallUsd)})</span>
+                    <span className="ml-1 text-[9.5px] font-normal text-ink-mute">({formatUsd(r.shortfallUsd)})</span>
                   ) : null}
                 </td>
                 <td className="px-3 py-2 text-ink-mute" title="Provider metric — separate from computed execution cost">
@@ -214,19 +287,15 @@ const COLUMNS: { h: string; w: string; title?: string }[] = [
   { h: "vs constraint", w: "w-[94px]" },
 ];
 
-/** Reserves the chart’s height while the first quote is in flight. */
+/** Reserves the chart's height while the first quote is in flight. */
 function ChartSkeleton() {
   return (
-    <div role="status" aria-label="Waiting for the first quote" className="animate-pulse">
+    <div role="status" aria-label="Waiting for the first quote">
       <div className="flex items-center justify-between pb-1.5">
         <span className="label">depth profile · cost vs sale size</span>
         <span className="num text-[10px] text-ink-faint">awaiting quotes…</span>
       </div>
-      <div className="relative h-[220px] border border-rule bg-well sm:h-[300px]">
-        {[20, 40, 60, 80].map((p) => (
-          <div key={p} className="absolute right-0 left-0 border-t border-rule" style={{ top: `${p}%` }} />
-        ))}
-      </div>
+      <div className="scan plot-grid relative h-[260px] border border-rule bg-well sm:h-[340px]" />
     </div>
   );
 }
@@ -235,7 +304,7 @@ function DepthPlaceholder() {
   return (
     <svg viewBox="0 0 160 44" className="w-40 text-rule-strong" fill="none" aria-hidden="true">
       <path d="M0 12h70l14 20 12 8h64" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" />
-      <line x1="0" x2="160" y1="24" y2="24" stroke="#6b4f1f" strokeWidth="1" strokeDasharray="5 4" />
+      <line x1="0" x2="160" y1="24" y2="24" stroke="#6b4d1d" strokeWidth="1" strokeDasharray="5 4" />
     </svg>
   );
 }

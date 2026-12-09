@@ -219,10 +219,11 @@
     animation: row-land 960ms var(--ease-instrument) 1 both;
   }
 
-  /* A lane drawing itself in, as quotes stream. */
+  /* A lane drawing itself in, as quotes stream. Paths are normalized with
+   * pathLength=1 so one keyframe serves any geometry. */
   @keyframes lane-draw {
     from {
-      stroke-dashoffset: var(--lane-length, 600);
+      stroke-dashoffset: 1;
     }
     to {
       stroke-dashoffset: 0;
@@ -365,5 +366,9 @@
   .chart-well {
     fill: #fff !important;
     stroke: #bbb !important;
+  }
+  /* The graph-paper pattern is a screen texture; ink on paper needs none. */
+  .chart-grid {
+    display: none !important;
   }
 }

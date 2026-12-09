@@ -8,27 +8,34 @@
  * executable *shelf* holds near the reference; somewhere it breaks and drops
  * into the *cliff* past the constraint. That shape — shelf, edge, cliff — is
  * the entire decision, so it is drawn as the centrepiece rather than a chart.
+ *
+ * Region semantics (screen y grows downward; cost grows upward):
+ *   within-constraint  = below the constraint line  → amber, up to the
+ *                        observed capacity edge
+ *   beyond-constraint  = above the constraint line  → fail, faint
+ * The lane redraws with a sweep each time a quote lands — the reading is
+ * being taken, live.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { QuoteRow, Scenario } from "@/lib/types";
 
-const PAD = { l: 46, r: 22, t: 20, b: 34 };
+const PAD = { l: 48, r: 24, t: 24, b: 36 };
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 // token hexes (SVG cannot read Tailwind classes)
 const C = {
-  well: "#050709",
-  rule: "#1a2128",
-  ruleStrong: "#29333c",
-  ink: "#eaeef1",
-  inkDim: "#a7b1bb",
-  inkMute: "#7d8894",
-  inkFaint: "#59636d",
-  signal: "#eaa23c",
-  signalBright: "#f6c368",
-  pass: "#4cb488",
-  fail: "#e1616e",
-  route: "#6e9be0",
+  well: "#040608",
+  rule: "#1b232b",
+  ruleStrong: "#2c3742",
+  ink: "#edf1f4",
+  inkDim: "#b6bfc8",
+  inkMute: "#8b96a3",
+  inkFaint: "#66717f",
+  signal: "#f0a63e",
+  signalBright: "#ffc76e",
+  pass: "#4fc392",
+  fail: "#ec6873",
+  route: "#7aa7ec",
 };
 
 export function CapacityChart({
@@ -53,9 +60,10 @@ export function CapacityChart({
     return () => ro.disconnect();
   }, []);
   // The viewBox tracks the rendered width so SVG text stays at its true size
-  // instead of shrinking to ~3px on a phone.
+  // instead of shrinking to ~3px on a phone. The profile is the centrepiece:
+  // it earns a taller well than a sparkline.
   const W = width;
-  const H = Math.round(Math.min(336, Math.max(220, W * 0.41)));
+  const H = Math.round(Math.min(400, Math.max(260, W * 0.44)));
 
   const { quoted, lanes } = useMemo(() => {
     const quotedRows = rows.filter((r) => r.status === "quoted" && r.shortfallPct !== undefined);
@@ -101,7 +109,13 @@ export function CapacityChart({
         role="img"
         aria-label="Execution cost vs sale size. The shelf holds below your cost limit; the cliff is where the sale breaks."
       >
-        {/* plotting well */}
+        <defs>
+          <pattern id="dl-paper" width="28" height="28" patternUnits="userSpaceOnUse">
+            <path d="M28 0H0V28" fill="none" stroke={C.rule} strokeWidth="1" />
+          </pattern>
+        </defs>
+
+        {/* plotting well, with graph paper */}
         <rect
           className="chart-well"
           x={PAD.l}
@@ -111,24 +125,33 @@ export function CapacityChart({
           fill={C.well}
           stroke={C.rule}
         />
+        <rect
+          className="chart-grid"
+          x={PAD.l}
+          y={PAD.t}
+          width={W - PAD.l - PAD.r}
+          height={H - PAD.t - PAD.b}
+          fill="url(#dl-paper)"
+          opacity="0.5"
+        />
 
-        {/* executable shelf — the region that holds within constraint */}
+        {/* beyond-constraint region — above the constraint line */}
         <rect
           x={PAD.l}
           y={PAD.t}
-          width={Math.max(0, shelfX - PAD.l)}
+          width={W - PAD.l - PAD.r}
           height={Math.max(0, constraintY - PAD.t)}
-          fill={C.signal}
-          opacity="0.06"
+          fill={C.fail}
+          opacity="0.05"
         />
-        {/* the cliff — region past the constraint */}
+        {/* executable shelf — below the constraint, up to the capacity edge */}
         <rect
           x={PAD.l}
           y={constraintY}
-          width={Math.max(0, W - PAD.l - PAD.r)}
+          width={Math.max(0, shelfX - PAD.l)}
           height={Math.max(0, H - PAD.b - constraintY)}
-          fill={C.fail}
-          opacity="0.05"
+          fill={C.signal}
+          opacity="0.07"
         />
 
         {/* gridlines */}
@@ -193,14 +216,24 @@ export function CapacityChart({
           </g>
         ) : null}
 
-        {/* lanes */}
+        {/* lanes — keyed by point count so each landing restarts the sweep */}
         {lanes.map(([engine, laneRows]) => {
           const color = engine === "onchain-dex" ? C.signal : C.route;
           const sorted = [...laneRows].sort((a, b) => a.sizeUsd - b.sizeUsd);
           const path = sorted.map((r, i) => `${i === 0 ? "M" : "L"}${x(r.sizeUsd)},${y(r.shortfallPct!)}`).join(" ");
           return (
             <g key={engine}>
-              <path d={path} fill="none" stroke={color} strokeWidth="1.5" opacity="0.9" />
+              <path
+                key={`${engine}-${sorted.length}`}
+                d={path}
+                fill="none"
+                stroke={color}
+                strokeWidth="1.5"
+                opacity="0.9"
+                pathLength={1}
+                strokeDasharray={1}
+                className="lane-draw motion-reduce:animate-none"
+              />
               {sorted.map((r) => {
                 const pass = (r.shortfallPct ?? 0) <= scenario.impactConstraintPct;
                 return (
@@ -208,7 +241,7 @@ export function CapacityChart({
                     key={`${r.engine}-${r.sizeUsd}-${r.quoteAt}`}
                     cx={x(r.sizeUsd)}
                     cy={y(r.shortfallPct!)}
-                    r="3.6"
+                    r="3.8"
                     fill={pass ? color : C.fail}
                     stroke={C.well}
                     strokeWidth="1.5"
@@ -223,15 +256,15 @@ export function CapacityChart({
       </svg>
       <figcaption className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10.5px] text-ink-mute">
         <span className="flex items-center gap-1.5">
-          <span className="size-2 bg-signal" /> onchain DEX lane
+          <span aria-hidden="true" className="size-2 bg-signal" /> onchain DEX lane
         </span>
         {lanes.some(([e]) => e === "aggregated-rfq") ? (
           <span className="flex items-center gap-1.5">
-            <span className="size-2 bg-route" /> aggregated lane (may include RFQ)
+            <span aria-hidden="true" className="size-2 bg-route" /> aggregated lane (may include RFQ)
           </span>
         ) : null}
         <span className="flex items-center gap-1.5">
-          <span className="size-2 bg-fail" /> breaches your limit
+          <span aria-hidden="true" className="size-2 bg-fail" /> breaches your limit
         </span>
         <span className="text-ink-faint">shaded = passing range observed</span>
       </figcaption>
