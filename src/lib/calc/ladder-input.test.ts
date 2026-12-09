@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLadderInput, parseUsdAmount } from "./ladder-input";
+import { ladderToExposure, parseLadderInput, parseUsdAmount } from "./ladder-input";
 
 describe("parseLadderInput", () => {
   it("parses comma/space separated sizes", () => {
@@ -52,5 +52,21 @@ describe("parseUsdAmount", () => {
     expect(parseUsdAmount("5 0")).toBeNull();
     expect(parseUsdAmount("-5")).toBeNull();
     expect(parseUsdAmount("5b")).toBeNull();
+  });
+});
+
+describe("ladderToExposure", () => {
+  it("ends the ladder at the exposure", () => {
+    expect(ladderToExposure([100, 1000, 100_000], 250_000)).toEqual([100, 1000, 100_000, 250_000]);
+  });
+  it("drops sizes above the exposure and duplicates", () => {
+    expect(ladderToExposure([1000, 50_000, 100_000], 50_000)).toEqual([1000, 50_000]);
+  });
+  it("keeps the largest twelve", () => {
+    const ladder = Array.from({ length: 12 }, (_, i) => (i + 1) * 1000);
+    const out = ladderToExposure(ladder, 1_000_000);
+    expect(out).toHaveLength(12);
+    expect(out[0]).toBe(2000);
+    expect(out[11]).toBe(1_000_000);
   });
 });

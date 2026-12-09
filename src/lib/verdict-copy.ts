@@ -47,8 +47,8 @@ export function verdictCopy(input: {
     }
     case "capacity_unknown":
       return {
-        headline: `At least ${cap} sells within ${lim} — your ${exp} wasn’t reached.`,
-        detail: `Every tested size passed, so the true capacity is unknown. Extend the ladder to ${exp} to prove coverage.`,
+        headline: `At least ${cap} sells within ${lim}, but ${exp} was never tested.`,
+        detail: `Every size sounded passed, so capacity is higher than ${cap} by an amount nobody measured. Sound up to ${exp} to prove coverage.`,
       };
     case "capacity_insufficient":
       return {

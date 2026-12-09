@@ -1,0 +1,144 @@
+"use client";
+
+import type { AnalysisReport, CapacityResult, QuoteRow, Scenario } from "@/lib/types";
+import { DepthProfile } from "@/components/depth/depth-profile";
+import { formatUsd } from "@/lib/calc/amount";
+import { RunBar, soundingPlan } from "./run-bar";
+import { ReadingActions, Readouts, VerdictHead, debtLabel } from "./verdict";
+import { Findings } from "./findings";
+
+/**
+ * The reading: one plate that holds the answer — verdict, depth profile,
+ * the figures — then the findings beneath it. (Every sounding is listed
+ * full-width below the workbench; see SoundingsTable.) Before a
+ * run the plate shows the water unsounded, with the planned leads hanging
+ * from the top edge; during a run the soundings land on it one by one.
+ */
+export function Reading({
+  rows,
+  scenario,
+  report,
+  reportId,
+  streamCapacity,
+  running,
+  runStartedAt,
+  stale,
+  symbol,
+  onStop,
+  onRun,
+}: {
+  rows: QuoteRow[];
+  /** the scenario the soundings on the page were taken with */
+  scenario: Scenario;
+  report: AnalysisReport | null;
+  reportId: string | null;
+  streamCapacity: CapacityResult | null;
+  running: boolean;
+  runStartedAt: number | null;
+  stale: boolean;
+  symbol: string;
+  onStop: () => void;
+  onRun: (next: Scenario) => void;
+}) {
+  const capacity = report?.capacity ?? streamCapacity;
+  const state = running ? "running" : rows.length ? "done" : "idle";
+  const planned = soundingPlan(scenario, []).length;
+
+  return (
+    <section
+      id="reading"
+      aria-labelledby="reading-h"
+      aria-busy={running || undefined}
+      data-reading={report ? "report" : state}
+      className="scroll-mt-4 space-y-10"
+    >
+      <div>
+        {running ? (
+          <div className="mb-3">
+            <RunBar rows={rows} scenario={scenario} startedAt={runStartedAt} onStop={onStop} />
+          </div>
+        ) : null}
+
+        <div className="print-keep overflow-hidden rounded-xl border border-line bg-sheet">
+          <div className="px-5 pt-6 pb-5 sm:px-7">
+            {report ? (
+              <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+                <div className="min-w-0 flex-[1_1_28rem]">
+                  <VerdictHead report={report} stale={stale} onRun={onRun} />
+                </div>
+                <ReadingActions report={report} reportId={reportId} />
+              </div>
+            ) : (
+              <PendingHead state={state} planned={planned} symbol={symbol} scenario={scenario} />
+            )}
+          </div>
+
+          <div className="px-3 pb-4 sm:px-5">
+            <DepthProfile
+              rows={rows}
+              scenario={scenario}
+              capacityUsd={capacity?.maxObservedPassingUsd ?? null}
+              state={state}
+              title={`Depth profile for selling ${symbol} into ${debtLabel(scenario.debtMint)}`}
+            />
+          </div>
+
+          {report ? <Readouts report={report} /> : null}
+        </div>
+      </div>
+
+      {report ? <Findings findings={report.findings} /> : null}
+    </section>
+  );
+}
+
+function PendingHead({
+  state,
+  planned,
+  symbol,
+  scenario,
+}: {
+  state: "idle" | "running" | "done";
+  planned: number;
+  symbol: string;
+  scenario: Scenario;
+}) {
+  const debt = debtLabel(scenario.debtMint);
+  if (state === "running") {
+    return (
+      <>
+        <h2 id="reading-h" className="title-wide text-xl font-semibold text-ink sm:text-2xl">
+          Sounding the market
+        </h2>
+        <p className="mt-1.5 max-w-2xl text-base text-ink-2">
+          Each mark is a live quote for selling that much {symbol} into {debt}. The verdict is assembled when the last
+          one lands.
+        </p>
+      </>
+    );
+  }
+  if (state === "done") {
+    return (
+      <>
+        <h2 id="reading-h" className="title-wide text-xl font-semibold text-ink sm:text-2xl">
+          Soundings so far
+        </h2>
+        <p className="mt-1.5 max-w-2xl text-base text-ink-2">
+          The run didn’t finish, so there is no verdict. Run the preflight again for a complete reading.
+        </p>
+      </>
+    );
+  }
+  return (
+    <>
+      <h2 id="reading-h" className="title-wide text-xl font-semibold text-ink sm:text-2xl">
+        No reading yet
+      </h2>
+      <p className="mt-1.5 max-w-2xl text-base text-ink-2">
+        The preflight will quote a sale of {symbol} into {debt} at {planned} sizes, up to{" "}
+        <span className="tnum">{formatUsd(Math.max(...scenario.ladderUsd, 0), 0)}</span>, and draw where the cost
+        crosses your {scenario.impactConstraintPct}% limit.
+      </p>
+    </>
+  );
+}

@@ -66,7 +66,11 @@ export function Dossier({
 
       <MarketGroup market={m} loading={!report && marketLoading} error={report ? null : marketError} onRetry={onRetryMarket} fromReport={Boolean(report)} />
 
-      <HolderGroup concentration={h} note={report ? null : holdersNote} loading={!report && holdersLoading} />
+      <HolderGroup
+        concentration={h}
+        note={report ? (report.dataCompleteness.missing.find((m) => m.key === "holder-concentration")?.reason ?? null) : holdersNote}
+        loading={!report && holdersLoading}
+      />
 
       <SourcesGroup mint={mint} market={m} holders={h} report={report} />
     </aside>

@@ -48,3 +48,13 @@ export function parseUsdAmount(text: string): number | null {
   const value = Number(m[1]) * (m[2] === "k" ? 1_000 : m[2] === "m" ? 1_000_000 : 1);
   return Number.isFinite(value) ? value : null;
 }
+
+/**
+ * The ladder extended so its largest size is the exposure itself — the one
+ * sounding that can prove coverage. Sizes above the exposure are dropped and
+ * the 12-size limit keeps the largest sizes.
+ */
+export function ladderToExposure(ladder: number[], exposureUsd: number): number[] {
+  const sizes = [...new Set([...ladder.filter((s) => s < exposureUsd), exposureUsd])].sort((a, b) => a - b);
+  return sizes.slice(-MAX_SIZES);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatNumber, formatPct, formatUsd, humanAmount, rawAmount } from "./amount";
+import { formatCents, formatNumber, formatPct, formatUsd, humanAmount, rawAmount } from "./amount";
 import { rawForUsd, usdValueOf } from "./price";
 
 describe("rawAmount (USD → raw bigint via decimal strings)", () => {
@@ -79,5 +79,14 @@ describe("formatters", () => {
   it("formatPct keeps sign", () => {
     expect(formatPct(-0.387)).toBe("-0.39%");
     expect(formatPct(null)).toBe("—");
+  });
+});
+
+describe("formatCents", () => {
+  it("rounds to the cent and puts the sign before the symbol", () => {
+    expect(formatCents(1363.1749)).toBe("$1,363.17");
+    expect(formatCents(-0.18346976)).toBe("\u2212$0.18");
+    expect(formatCents(100)).toBe("$100.00");
+    expect(formatCents(Number.NaN)).toBe("\u2014");
   });
 });

@@ -20,7 +20,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Engine, QuoteRow } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { formatPct, formatUsd } from "@/lib/calc/amount";
+import { formatCents, formatPct, formatUsd } from "@/lib/calc/amount";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -235,12 +235,25 @@ export function DepthProfile({
       const text = fmtDepth(r.shortfallPct as number);
       const w = text.length * 6.4 + ((r.shortfallPct as number) > yMax ? 10 : 0);
       const flip = px + 6 + w > x1 - 2;
+      // too close to the top edge for a label above: hang it below instead
+      const below = !flip && py - 19 < y0 + 2;
+      // a flipped label level with a mark on the floor would cross the border: lift it
+      const lift = flip && py + 9 > y1;
       const box: Box = flip
-        ? { l: px - 9 - w, r: px - 9, t: py - 5, b: py + 7 }
-        : { l: px + 6, r: px + 6 + w, t: py - 19, b: py - 6 };
+        ? lift
+          ? { l: px - 9 - w, r: px - 9, t: py - 19, b: py - 6 }
+          : { l: px - 9 - w, r: px - 9, t: py - 5, b: py + 7 }
+        : below
+          ? { l: px + 6, r: px + 6 + w, t: py + 5, b: py + 18 }
+          : { l: px + 6, r: px + 6 + w, t: py - 19, b: py - 6 };
       if (hits(box)) continue;
       boxes.push(box);
-      out.set(key(r), flip ? { x: px - 9, y: py + 4, anchor: "end" } : { x: px + 6, y: py - 8, anchor: "start" });
+      out.set(
+        key(r),
+        flip
+          ? { x: px - 9, y: lift ? py - 8 : py + 4, anchor: "end" }
+          : { x: px + 6, y: below ? py + 16 : py - 8, anchor: "start" },
+      );
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -623,13 +636,13 @@ function SoundingCard({ row, limit, left, top, flip }: { row: QuoteRow; limit: n
       </div>
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
         <dt className="text-ink-3">Received</dt>
-        <dd className="text-right text-ink tnum">{row.outputUsd !== undefined ? usd2(row.outputUsd) : "—"}</dd>
+        <dd className="text-right text-ink tnum">{row.outputUsd !== undefined ? formatCents(row.outputUsd) : "—"}</dd>
         <dt className="text-ink-3">Execution cost</dt>
         <dd className={cn("text-right font-semibold tnum", pass ? "text-ink" : "text-hazard")}>{formatPct(row.shortfallPct)}</dd>
         {row.shortfallUsd !== undefined && Number.isFinite(row.shortfallUsd) ? (
           <>
             <dt className="text-ink-3">Cost in USD</dt>
-            <dd className="text-right text-ink-2 tnum">{usd2(row.shortfallUsd)}</dd>
+            <dd className="text-right text-ink-2 tnum">{formatCents(row.shortfallUsd)}</dd>
           </>
         ) : null}
         <dt className="text-ink-3">Against limit</dt>
@@ -641,11 +654,6 @@ function SoundingCard({ row, limit, left, top, flip }: { row: QuoteRow; limit: n
 }
 
 /* ---- helpers ---------------------------------------------------------------- */
-
-function usd2(n: number): string {
-  const s = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${n < 0 ? "−" : ""}$${s}`;
-}
 
 function key(r: QuoteRow) {
   return `${r.engine}:${r.sizeUsd}:${r.quoteAt}`;

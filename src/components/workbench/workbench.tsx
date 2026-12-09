@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import type { QuoteRow, Scenario } from "@/lib/types";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { ArrowLeftIcon, RetryIcon } from "@/components/ui/icons";
@@ -13,8 +11,9 @@ import { AssetSkeleton } from "./asset-skeleton";
 import { AssetHeader } from "./asset-header";
 import { Question } from "./question";
 import { Dossier } from "./dossier";
-import { LadderDisplay, soundingPlan } from "./ladder-display";
-import { ReportView, PrintHeader } from "./report-view";
+import { Reading } from "@/components/reading/reading";
+import { PrintHeader } from "@/components/reading/print-header";
+import { SoundingsTable } from "@/components/reading/soundings-table";
 import { usePreflight, type Problem } from "./use-preflight";
 
 export function Workbench({ mint: mintInput }: { mint: string }) {
@@ -60,20 +59,19 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
           ) : null}
           {p.runNotice && !running ? <Notice tone="caution" title={p.runNotice} /> : null}
 
-          <div id="reading" className="scroll-mt-6">
-            {running ? (
-              <RunBanner rows={rows} scenario={scenario} startedAt={p.runStartedAt} onStop={p.stop} />
-            ) : null}
-            <LadderDisplay
-              rows={rows}
-              scenario={displayScenario}
-              running={running}
-              report={report}
-              streamCapacity={p.streamCapacity}
-              runStartedAt={p.runStartedAt}
-            />
-            {phase === "report" && report ? <ReportView report={report} reportId={p.reportId} /> : null}
-          </div>
+          <Reading
+            rows={rows}
+            scenario={displayScenario}
+            report={report}
+            reportId={p.reportId}
+            streamCapacity={p.streamCapacity}
+            running={running}
+            runStartedAt={p.runStartedAt}
+            stale={p.scenarioStale}
+            symbol={symbol}
+            onStop={p.stop}
+            onRun={p.run}
+          />
         </div>
 
         <Dossier
@@ -88,6 +86,12 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
           report={report}
         />
       </div>
+
+      {rows.length ? (
+        <div className={cn(CONTAINER, "pb-16")}>
+          <SoundingsTable rows={rows} scenario={displayScenario} />
+        </div>
+      ) : null}
     </main>
   );
 }
@@ -133,61 +137,5 @@ function Unreadable({
         </div>
       </div>
     </main>
-  );
-}
-
-/**
- * RunBanner — the sounding, pinned. A run takes tens of seconds on the free
- * tier; the reader scrolls back through the dossier meanwhile. The run stays
- * visible at the top edge with its count, clock, and stop control — the
- * instrument never works invisibly.
- */
-function RunBanner({
-  rows,
-  scenario,
-  startedAt,
-  onStop,
-}: {
-  rows: QuoteRow[];
-  scenario: Scenario;
-  startedAt: number | null;
-  onStop: () => void;
-}) {
-  const [elapsed, setElapsed] = useState(0);
-  useEffect(() => {
-    if (startedAt == null) return;
-    const t = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
-    return () => clearInterval(t);
-  }, [startedAt]);
-  const plan = useMemo(() => soundingPlan(scenario, rows), [scenario, rows]);
-  const n = rows.length;
-  return (
-    <div className="sticky top-0 z-30 -mx-1 mb-1 flex items-center gap-3 border border-rule bg-panel/95 px-4 py-2 backdrop-blur-sm">
-      {/* live region for the count, separate from the interactive row */}
-      <span role="status" className="sr-only">
-        {`Sounding in progress — ${n} of ${plan.length} rungs landed`}
-      </span>
-      <span aria-hidden="true" className="size-1.5 animate-pulse bg-signal motion-reduce:animate-none" />
-      <span aria-hidden="true" className="label text-signal">
-        quoting
-      </span>
-      <span aria-hidden="true" className="num text-[12px] text-ink-dim">
-        {n} of {plan.length}
-        {n > plan.length ? " · refining" : ""}
-      </span>
-      <span aria-hidden="true" className="num tabular-nums text-[11px] text-ink-faint">
-        {String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}
-      </span>
-      <span aria-hidden="true" className="min-w-0 flex-1 truncate text-[11px] text-ink-mute">
-        {n > plan.length ? "refining the cliff — extra rungs landing" : "live quotes land below as they arrive"}
-      </span>
-      <button
-        type="button"
-        onClick={onStop}
-        className="label shrink-0 border border-rule-strong px-2 py-1 text-[10px] text-ink-mute transition-colors hover:border-fail/50 hover:text-fail"
-      >
-        stop run
-      </button>
-    </div>
   );
 }

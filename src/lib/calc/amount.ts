@@ -70,3 +70,10 @@ export function formatPct(n: number | null | undefined, digits = 2): string {
   const s = n.toLocaleString("en-US", { maximumFractionDigits: digits });
   return `${s}%`;
 }
+
+/** USD to the cent, sign before the symbol: "$1,363.17", "−$0.18". For money shown beside a sale. */
+export function formatCents(n: number | null | undefined): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+  const s = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${n < 0 ? "−" : ""}$${s}`;
+}
