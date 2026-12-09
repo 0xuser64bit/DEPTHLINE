@@ -255,7 +255,9 @@ function FinalReading({ report }: { report: AnalysisReport }) {
           <p className="num mt-3 border-l-2 border-signal-dim pl-3 text-[11px] leading-relaxed text-ink-mute">
             {verdict === "no_executable_route"
               ? "No routes were returned at any tested size — there is nothing to draw. Observed capacity: none."
-              : "Quote attempts failed upstream — capacity could not be measured. Re-run when the quote engine responds."}
+              : verdict === "capacity_insufficient"
+                ? "Every tested size breached your constraint — observed capacity: none at these settings. A larger cost limit or smaller exposure may clear; the ladder above shows each breach."
+                : "Quote attempts failed upstream — capacity could not be measured. Re-run when the quote engine responds."}
           </p>
         )}
       </div>
