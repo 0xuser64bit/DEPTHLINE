@@ -491,6 +491,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-32">
         <Spinner className="size-5" />
         <p className="text-[13px] text-ink-dim">Verifying mint onchain…</p>
+        <p className="num text-[10.5px] text-ink-faint">public RPC · this can take a few seconds</p>
       </div>
     );
   }
@@ -560,8 +561,8 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
             totalReserveUsd={market?.market.totalReserveUsd ?? null}
           />
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button size="lg" onClick={runLadder} disabled={running} className="min-w-[190px]">
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Button size="lg" onClick={runLadder} disabled={running} className="min-w-[210px]">
             {running ? <Spinner className="border-canvas/30 border-t-canvas" /> : null}
             {running ? "Quoting ladder…" : rows.length > 0 && phase === "ready" ? "Re-quote ladder" : "Quote liquidation ladder"}
           </Button>
@@ -571,7 +572,11 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
             </span>
           ) : null}
           {running ? (
-            <button type="button" onClick={() => abortRef.current?.abort()} className="label text-ink-mute hover:text-fail">
+            <button
+              type="button"
+              onClick={() => abortRef.current?.abort()}
+              className="label text-ink-mute transition-colors hover:text-fail"
+            >
               stop
             </button>
           ) : null}
@@ -656,12 +661,16 @@ function ProvenanceStrip({
 
   if (items.length === 0) return null;
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-rule pt-4">
-      <span className="label">provenance</span>
-      {items.map((p) => (
-        <ProvenanceBadge key={p.kind} provenance={p} />
-      ))}
-      <span className="text-[10.5px] text-ink-faint">sources in this view · hover a badge for endpoint and time</span>
+    <div className="mt-2 border-t border-rule pt-4">
+      <div className="label mb-2 flex items-baseline justify-between gap-3">
+        <span>provenance · sources in this view</span>
+        <span className="text-[9px] tracking-normal text-ink-faint normal-case">hover a badge for endpoint and time</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {items.map((p) => (
+          <ProvenanceBadge key={p.kind} provenance={p} />
+        ))}
+      </div>
     </div>
   );
 }

@@ -138,7 +138,7 @@ function ScenarioFormImpl({
               aria-pressed={active}
               title={p.note}
               onClick={() => patch({ exposureUsd: p.exposureUsd, impactConstraintPct: p.impactConstraintPct })}
-              className={`label border px-2 py-1 text-[10px] transition-colors disabled:opacity-40 ${
+              className={`label border px-2 py-1 transition-colors duration-150 disabled:opacity-40 ${
                 active
                   ? "border-signal/50 bg-signal/10 text-signal-bright"
                   : "border-rule-strong text-ink-mute hover:border-signal/40 hover:text-ink-dim"
@@ -226,7 +226,7 @@ function ScenarioFormImpl({
               type="button"
               onClick={resetLadder}
               disabled={disabled}
-              className="label shrink-0 border border-rule-strong px-3 text-[10px] text-ink-dim hover:border-signal/50 hover:text-signal disabled:opacity-40"
+              className="label shrink-0 border border-rule-strong px-3 transition-colors duration-150 hover:border-signal/50 hover:text-signal disabled:opacity-40"
             >
               fit to liquidity
             </button>

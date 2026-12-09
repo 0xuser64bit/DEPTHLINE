@@ -28,6 +28,17 @@ function IdentitySectionImpl({
   marketLoading: boolean;
   onRetryMarket: () => void;
 }) {
+  const [addrCopied, setAddrCopied] = useState(false);
+  const copyAddress = async () => {
+    try {
+      await navigator.clipboard.writeText(mint.address);
+      setAddrCopied(true);
+      setTimeout(() => setAddrCopied(false), 1500);
+    } catch {
+      /* clipboard unavailable — the address remains selectable */
+    }
+  };
+
   return (
     <section>
       <SectionHeader
@@ -60,12 +71,24 @@ function IdentitySectionImpl({
               <TokenIcon src={token?.icon} />
               <div className="min-w-0">
                 <div className="flex min-w-0 items-baseline gap-2">
-                  <h3 className="truncate text-[19px] font-medium tracking-tight text-ink">{token?.symbol ?? "unknown"}</h3>
+                  <h3 className="truncate text-[20px] font-semibold tracking-tight text-ink">{token?.symbol ?? "unknown"}</h3>
                   {token && token.name && token.name.toLowerCase() !== token.symbol.toLowerCase() ? (
                     <span className="truncate text-[12px] text-ink-dim">{token.name}</span>
                   ) : null}
                 </div>
-                <p className="addr mt-1 break-all text-[11px] text-ink-mute">{mint.address}</p>
+                <div className="mt-1 flex min-w-0 items-center gap-1.5">
+                  <p className="addr min-w-0 truncate text-[11px] text-ink-mute" title={mint.address}>
+                    {mint.address}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={copyAddress}
+                    className="label shrink-0 px-1 text-[9px] text-ink-faint transition-colors hover:text-signal"
+                    aria-label={addrCopied ? "Address copied" : "Copy mint address"}
+                  >
+                    {addrCopied ? "copied ✓" : "copy"}
+                  </button>
+                </div>
               </div>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
@@ -120,9 +143,9 @@ function IdentitySectionImpl({
               </button>
             </div>
           ) : !market ? (
-            <div className="space-y-2 p-4" role="status" aria-label="Loading market structure">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-8 animate-pulse bg-rule/50" />
+            <div className="space-y-3 p-4" role="status" aria-label="Loading market structure">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="scan h-7 border border-rule bg-well" />
               ))}
             </div>
           ) : (
@@ -283,11 +306,11 @@ function HolderSectionImpl({ concentration, note, loading }: { concentration: Co
       return (
         <div className="border border-rule p-4">
           <div className="flex items-center gap-2 text-[12px] text-ink-dim">
-            <Spinner className="size-3" /> Fetching holder snapshot…
+            <Spinner className="size-3" /> Sounding holder snapshot…
           </div>
-          <div className="mt-3 space-y-1.5">
+          <div className="mt-3 space-y-2">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-4 animate-pulse bg-rule/50" />
+              <div key={i} className="scan h-4 border border-rule bg-well" />
             ))}
           </div>
         </div>
