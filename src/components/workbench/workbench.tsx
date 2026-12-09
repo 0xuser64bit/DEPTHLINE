@@ -523,6 +523,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       </h1>
       {report ? <PrintHeader report={report} /> : null}
       <RememberPreflight mint={mintInput} symbol={identity.token?.symbol ?? null} name={identity.token?.name ?? null} />
+      {running ? <RunBanner rows={rows} scenario={scenario} startedAt={runStartedAt} onStop={() => abortRef.current?.abort()} /> : null}
       {reportNotice ? (
         <div role="status" className="border border-signal-dim bg-signal/5 px-4 py-2.5 text-[11.5px] text-signal-bright">
           {reportNotice}
@@ -617,6 +618,59 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
 
       <ProvenanceStrip identity={identity} market={market} holders={holders} report={report} />
     </main>
+  );
+}
+
+/**
+ * RunBanner — the sounding, pinned. A run takes tens of seconds on the free
+ * tier; the reader scrolls back through the dossier meanwhile. The run stays
+ * visible at the top edge with its count, clock, and stop control — the
+ * instrument never works invisibly.
+ */
+function RunBanner({
+  rows,
+  scenario,
+  startedAt,
+  onStop,
+}: {
+  rows: QuoteRow[];
+  scenario: Scenario;
+  startedAt: number | null;
+  onStop: () => void;
+}) {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (startedAt == null) return;
+    const t = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [startedAt]);
+  const target = scenario.ladderUsd.length * scenario.engines.length;
+  const n = rows.length;
+  return (
+    <div
+      role="status"
+      aria-label={`Sounding in progress — ${n} of ${target} quotes landed`}
+      className="sticky top-0 z-30 -mx-1 mb-1 flex items-center gap-3 border border-rule bg-panel/95 px-4 py-2 backdrop-blur-sm"
+    >
+      <span aria-hidden="true" className="size-1.5 animate-pulse bg-signal motion-reduce:animate-none" />
+      <span className="label text-signal">quoting</span>
+      <span className="num text-[12px] text-ink-dim">
+        {Math.min(n, target)} of {target}
+      </span>
+      <span className="num tabular-nums text-[11px] text-ink-faint">
+        {String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-[11px] text-ink-mute">
+        {n > target ? "refining the cliff — extra rungs landing" : "live quotes land below as they arrive"}
+      </span>
+      <button
+        type="button"
+        onClick={onStop}
+        className="label shrink-0 border border-rule-strong px-2 py-1 text-[10px] text-ink-mute transition-colors hover:border-fail/50 hover:text-fail"
+      >
+        stop run
+      </button>
+    </div>
   );
 }
 
