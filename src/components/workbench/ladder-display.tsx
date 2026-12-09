@@ -110,10 +110,22 @@ export function LadderDisplay({
 }
 
 /**
- * SoundingStrip — the run made visible. One ruled cell per planned rung
- * (ladder size × lane); a cell fills as its quote lands, amber for a
- * reading, red for a failure. The elapsed mono clock answers "is it stuck?"
- * at a glance.
+ * The run's rung plan: the configured ladder per lane, plus any refinement
+ * rungs the server bisected in around the cliff. Every rung sounded is a
+ * cell; the count never lies.
+ */
+export function soundingPlan(scenario: Scenario, rows: QuoteRow[]) {
+  const configured = scenario.ladderUsd;
+  const extra = rows.map((r) => r.sizeUsd).filter((s) => !configured.includes(s));
+  const sizes = [...new Set([...configured, ...extra])].sort((a, b) => a - b);
+  return scenario.engines.flatMap((e) => sizes.map((s) => ({ engine: e, size: s })));
+}
+
+/**
+ * SoundingStrip — the run made visible. One ruled cell per rung (ladder size
+ * × lane, refinement rungs included); a cell fills as its quote lands, amber
+ * for a reading, red for a failure. The elapsed mono clock answers "is it
+ * stuck?" at a glance.
  */
 function SoundingStrip({ rows, scenario, startedAt }: { rows: QuoteRow[]; scenario: Scenario; startedAt: number | null }) {
   const landed = useMemo(() => {
@@ -122,10 +134,7 @@ function SoundingStrip({ rows, scenario, startedAt }: { rows: QuoteRow[]; scenar
     return m;
   }, [rows]);
 
-  const plan = useMemo(() => {
-    const sizes = [...scenario.ladderUsd].sort((a, b) => a - b);
-    return scenario.engines.flatMap((e) => sizes.map((s) => ({ engine: e, size: s })));
-  }, [scenario.ladderUsd, scenario.engines]);
+  const plan = useMemo(() => soundingPlan(scenario, rows), [scenario, rows]);
 
   const done = rows.length;
   const [elapsed, setElapsed] = useState(0);
@@ -135,15 +144,18 @@ function SoundingStrip({ rows, scenario, startedAt }: { rows: QuoteRow[]; scenar
     return () => clearInterval(t);
   }, [startedAt]);
 
+  const refining = done > plan.length;
+
   return (
     <div
       role="status"
       className="flex flex-wrap items-center gap-x-4 gap-y-2 border border-rule bg-panel px-4 py-3"
-      aria-label={`Sounding in progress — ${done} of ${plan.length} quotes landed`}
+      aria-label={`Sounding in progress — ${done} of ${plan.length} rungs landed`}
     >
       <span className="label text-signal">sounding</span>
       <span className="num text-[12px] text-ink-dim">
         {done}/{plan.length}
+        {refining ? " · refining the cliff" : ""}
       </span>
       <span aria-hidden="true" className="flex flex-wrap items-center gap-1">
         {plan.map((p) => {
@@ -157,7 +169,7 @@ function SoundingStrip({ rows, scenario, startedAt }: { rows: QuoteRow[]; scenar
           return (
             <span
               key={`${p.engine}:${p.size}`}
-              title={`${formatUsd(p.size, 0)} · ${p.engine === "onchain-dex" ? "onchain DEX" : "aggregated/RFQ"}`}
+              title={`${formatUsd(p.size, 0)} · ${p.engine === "onchain-dex" ? "onchain DEX" : "aggregated/RFQ"}${status ? ` · ${status}` : ""}`}
               className={`fade-up size-2.5 border transition-colors duration-150 ${cls}`}
             />
           );

@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/controls";
 import { RememberPreflight } from "@/components/recents";
 import { ScenarioForm } from "./scenario-form";
 import { IdentitySection, HolderSection } from "./identity-section";
-import { LadderDisplay } from "./ladder-display";
+import { LadderDisplay, soundingPlan } from "./ladder-display";
 import { ReportView, PrintHeader } from "./report-view";
 
 type Phase = "loading" | "invalid" | "ready" | "running" | "report" | "error";
@@ -652,26 +652,27 @@ function RunBanner({
     const t = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
     return () => clearInterval(t);
   }, [startedAt]);
-  const target = scenario.ladderUsd.length * scenario.engines.length;
+  const plan = useMemo(() => soundingPlan(scenario, rows), [scenario, rows]);
   const n = rows.length;
   return (
     <div className="sticky top-0 z-30 -mx-1 mb-1 flex items-center gap-3 border border-rule bg-panel/95 px-4 py-2 backdrop-blur-sm">
       {/* live region for the count, separate from the interactive row */}
       <span role="status" className="sr-only">
-        {`Sounding in progress — ${n} of ${target} quotes landed`}
+        {`Sounding in progress — ${n} of ${plan.length} rungs landed`}
       </span>
       <span aria-hidden="true" className="size-1.5 animate-pulse bg-signal motion-reduce:animate-none" />
       <span aria-hidden="true" className="label text-signal">
         quoting
       </span>
       <span aria-hidden="true" className="num text-[12px] text-ink-dim">
-        {Math.min(n, target)} of {target}
+        {n} of {plan.length}
+        {n > plan.length ? " · refining" : ""}
       </span>
       <span aria-hidden="true" className="num tabular-nums text-[11px] text-ink-faint">
         {String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}
       </span>
       <span aria-hidden="true" className="min-w-0 flex-1 truncate text-[11px] text-ink-mute">
-        {n > target ? "refining the cliff — extra rungs landing" : "live quotes land below as they arrive"}
+        {n > plan.length ? "refining the cliff — extra rungs landing" : "live quotes land below as they arrive"}
       </span>
       <button
         type="button"
