@@ -249,8 +249,9 @@ export function ReadingActions({ report, reportId }: { report: AnalysisReport; r
   };
 
   return (
-    <div className="no-print">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="no-print w-full xs:w-auto">
+      {/* two by two on a phone, so no action is left alone on a second row */}
+      <div className="grid grid-cols-2 gap-2 xs:flex xs:flex-wrap xs:items-center">
         <Button size="sm" onClick={copyLink}>
           {status?.ok ? <CheckIcon className="text-cover" /> : <LinkIcon />}
           Copy link

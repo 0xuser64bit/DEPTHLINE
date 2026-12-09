@@ -66,7 +66,7 @@ export function SoundingsTable({ rows, scenario }: { rows: QuoteRow[]; scenario:
             <col />
           </colgroup>
           <thead>
-            <tr className="border-b border-line text-xs text-ink-3">
+            <tr className="text-xs text-ink-3">
               <Th sticky>Sale size</Th>
               {bothLanes ? <Th>Lane</Th> : null}
               <Th right>Reference value</Th>
@@ -90,7 +90,7 @@ export function SoundingsTable({ rows, scenario }: { rows: QuoteRow[]; scenario:
               const venues = [...new Set((r.legs ?? []).map((l) => l.label))];
               const bg = quoted && !pass ? OVER_BG : "bg-sheet";
               return (
-                <tr key={`${r.engine}-${r.sizeUsd}-${r.quoteAt}`} className={cn("border-b border-line last:border-b-0", bg)}>
+                <tr key={`${r.engine}-${r.sizeUsd}-${r.quoteAt}`} className={bg}>
                   <td className={cn("sticky left-0 z-[1] px-4 py-2.5 whitespace-nowrap", bg)}>
                     <span className="font-medium text-ink">{formatUsd(r.sizeUsd, 0)}</span>
                     {refined(r) ? (

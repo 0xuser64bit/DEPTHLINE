@@ -363,6 +363,37 @@
     stroke-linejoin: round;
   }
 
+  /* The soundings table keeps its borders on the cells (separate, not
+     collapsed): a pinned cell would otherwise paint over its row's border.
+     The pinned column carries a right edge so it reads as pinned. */
+  .soundings-table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .soundings-table :is(th, td) {
+    border-bottom: 1px solid var(--line);
+  }
+  .soundings-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  /* Pinned cells draw their dividers as inset shadows: a sticky cell's own
+     bottom border is not reliably painted where it meets the next row. */
+  .soundings-table .sticky {
+    border-bottom: 0;
+    box-shadow:
+      inset -1px 0 0 var(--line),
+      inset 0 -1px 0 var(--line);
+  }
+  .soundings-table tbody tr:last-child .sticky,
+  .soundings-table thead .sticky {
+    box-shadow: inset -1px 0 0 var(--line);
+  }
+  /* ...except the header cell, where the inset shadow is the one that
+     goes missing; it keeps its real border. */
+  .soundings-table thead .sticky {
+    border-bottom: 1px solid var(--line);
+  }
+
   /* Hydrographic annotation: charts letter water features in italic. */
   .hydro {
     font-style: italic;
