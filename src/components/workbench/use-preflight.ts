@@ -294,7 +294,10 @@ export function usePreflight(mintInput: string) {
                 : body.error?.code === "invalid_address"
                   ? "That isn’t a Solana mint address"
                   : "Couldn’t verify this mint",
-            detail: body.error?.message,
+            detail:
+              body.error?.code === "not_found"
+                ? "Solana has no token mint at this address. Check it was copied in full, and that it is the token’s mint rather than a wallet or a token account."
+                : body.error?.message,
             // A wrong/absent mint won't appear on retry; upstream failures might.
             retryable: body.error?.code !== "not_found" && body.error?.code !== "invalid_address",
           });

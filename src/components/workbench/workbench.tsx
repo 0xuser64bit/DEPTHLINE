@@ -131,7 +131,7 @@ function Unreadable({
         </div>
         <div className="mt-14 border-t border-line pt-8">
           <h2 className="text-base font-semibold text-ink">Check a different mint</h2>
-          <div className="mt-4">
+          <div className="mt-4 max-w-2xl">
             <MintSearch />
           </div>
         </div>
