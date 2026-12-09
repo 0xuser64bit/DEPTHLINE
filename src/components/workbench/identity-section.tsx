@@ -65,7 +65,7 @@ function IdentitySectionImpl({
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
         {/* ---- identity sheet ------------------------------------------- */}
-        <div className="border border-rule">
+        <div className="min-w-0 border border-rule">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-rule p-4">
             <div className="flex min-w-0 items-start gap-3">
               <TokenIcon src={token?.icon} />
@@ -83,7 +83,7 @@ function IdentitySectionImpl({
                   <button
                     type="button"
                     onClick={copyAddress}
-                    className="label shrink-0 px-1 text-[9px] text-ink-faint transition-colors hover:text-signal"
+                    className="label relative shrink-0 px-1 text-[9px] text-ink-faint transition-colors after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[''] hover:text-signal"
                     aria-label={addrCopied ? "Address copied" : "Copy mint address"}
                   >
                     {addrCopied ? "copied ✓" : "copy"}
@@ -130,7 +130,7 @@ function IdentitySectionImpl({
         </div>
 
         {/* ---- market structure ----------------------------------------- */}
-        <div className="border border-rule">
+        <div className="min-w-0 border border-rule">
           <div className="flex items-center justify-between border-b border-rule px-4 py-2.5">
             <span className="label">market structure</span>
             {!market && marketLoading ? <Spinner className="size-3" /> : null}
@@ -226,7 +226,7 @@ function SheetCell({
   const toneClass =
     tone === "pass" ? "text-pass" : tone === "fail" ? "text-fail" : tone === "signal" ? "text-signal-bright" : "text-ink";
   return (
-    <div className="bg-canvas p-3">
+    <div className="min-w-0 bg-canvas p-3">
       <div className="flex items-center justify-between gap-1.5">
         <span className="label min-w-0 truncate">{label}</span>
         {provenance ? <ProvenanceBadge provenance={provenance} /> : null}

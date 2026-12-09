@@ -272,19 +272,19 @@ function DepthDrawing() {
       ))}
 
       {/* axis labels */}
-      <text x="36" y="396" fontSize="9.5" fill="#66717f" fontFamily="var(--font-mono)">
+      <text x="36" y="396" fontSize="9.5" fill="#757f8d" fontFamily="var(--font-mono)">
         $1k
       </text>
-      <text x="384" y="396" textAnchor="end" fontSize="9.5" fill="#66717f" fontFamily="var(--font-mono)">
+      <text x="384" y="396" textAnchor="end" fontSize="9.5" fill="#757f8d" fontFamily="var(--font-mono)">
         sale size (log) → $1M
       </text>
-      <text x="30" y="383" textAnchor="end" fontSize="9.5" fill="#66717f" fontFamily="var(--font-mono)">
+      <text x="30" y="383" textAnchor="end" fontSize="9.5" fill="#757f8d" fontFamily="var(--font-mono)">
         0%
       </text>
-      <text x="30" y="192" textAnchor="end" fontSize="9.5" fill="#66717f" fontFamily="var(--font-mono)">
+      <text x="30" y="192" textAnchor="end" fontSize="9.5" fill="#757f8d" fontFamily="var(--font-mono)">
         5%
       </text>
-      <text x="30" y="39" textAnchor="end" fontSize="9.5" fill="#66717f" fontFamily="var(--font-mono)">
+      <text x="30" y="39" textAnchor="end" fontSize="9.5" fill="#757f8d" fontFamily="var(--font-mono)">
         9%
       </text>
     </svg>

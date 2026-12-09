@@ -30,7 +30,7 @@ const C = {
   ink: "#edf1f4",
   inkDim: "#b6bfc8",
   inkMute: "#8b96a3",
-  inkFaint: "#66717f",
+  inkFaint: "#757f8d",
   signal: "#f0a63e",
   signalBright: "#ffc76e",
   pass: "#4fc392",

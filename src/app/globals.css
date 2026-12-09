@@ -37,11 +37,12 @@
   --color-rule-bright: #41505c;
 
   /* ---- ink: text, four real steps --------------------------------------
-   * faint < mute < dim < ink, each pair separable, all AA where used. */
+   * faint < mute < dim < ink, each pair separable; faint clears 4.5:1 on
+   * every surface it rides (AA even at caption sizes). */
   --color-ink: #edf1f4;
   --color-ink-dim: #b6bfc8;
-  --color-ink-mute: #8b96a3; /* AA on panel and darker */
-  --color-ink-faint: #66717f; /* hairline captions; AA at rest, decorative at motion */
+  --color-ink-mute: #8b96a3; /* 6.3:1 on panel */
+  --color-ink-faint: #757f8d; /* 4.7:1 on panel — placeholders, captions */
 
   /* ---- signal: the measurement lane ------------------------------------ */
   --color-signal: #f0a63e;
