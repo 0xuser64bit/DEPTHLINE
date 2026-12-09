@@ -1,228 +1,404 @@
 @import "tailwindcss";
 
 /*
- * DEPTHLINE — design system.
+ * Depthline — design system.
  *
- * The product is a survey instrument: it sounds the market's depth and reports
- * where the executable shelf ends. The interface is built to match, not to
- * decorate: cool graphite surfaces, hairline rules as the structural device
- * (never floating cards), one disciplined signal colour for the measurement
- * lane, and pass/fail reserved strictly for evidence.
+ * The product sounds a market the way a hydrographer sounds a seabed. Its
+ * signature reading is a cross-section where water depth is execution cost:
+ * a shallow shelf where a sale clears cheaply, the shelf break, and deep
+ * water past the reader's limit. Everything here serves that one picture.
  *
- * Dark-only by design — a capital-at-risk tool read in dark rooms.
+ *   Day chart    cool white sheet, sea tints, chart magenta for hazards
+ *   Night chart  deep-sea navy with dimmed tints (the ECDIS night palette)
  *
- * Registers
- *   display   hero and verdict statements; Plex Sans 600, tight tracking
- *   station   section titles; Plex Sans 600 at 17px
- *   body      13.5px Plex Sans
- *   data      every measured value; Plex Mono, tabular
- *   label     field names; Plex Mono 10.5px uppercase, tracked
+ * Rules the palette keeps:
+ *   - Magenta means hazard. Nothing decorative is ever magenta.
+ *   - The shoal ramp (shoal-1 … shoal-5) encodes cost depth, and only that.
+ *   - Green and ochre are verdicts (covered / caution), never ornament.
+ *
+ * Type: Archivo, one variable family across its width axis. Expanded for
+ * titles (chart-title voice), normal for reading, italic for hydrographic
+ * annotations on the depth profile. Numbers are tabular. Mono is reserved
+ * for addresses and formulas — things you would copy.
  */
 
+/* Tailwind's default palette is removed so every colour in the product is a
+   token with a job. */
 @theme {
-  /* ---- surfaces: cool graphite, flat value steps, no glow ---------------
-   * Canvas and panel are a full step apart so structure reads even before
-   * the rules do; nested surfaces step within the panel, and the plotting
-   * well sits darker than everything — measurement happens in the deepest
-   * inset, like the water column the product is named for. */
-  --color-canvas: #07090b; /* page */
-  --color-panel: #0d1114; /* primary surface */
-  --color-panel-2: #12181d; /* nested surface */
-  --color-panel-3: #1a2128; /* raised inset */
-  --color-well: #040608; /* plotting well / deepest inset */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
 
-  /* ---- rules: the structural device ------------------------------------ */
-  --color-rule: #1b232b;
-  --color-rule-strong: #2c3742;
-  --color-rule-bright: #41505c;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
 
-  /* ---- ink: text, four real steps --------------------------------------
-   * faint < mute < dim < ink, each pair separable; faint clears 4.5:1 on
-   * every surface it rides (AA even at caption sizes). */
-  --color-ink: #edf1f4;
-  --color-ink-dim: #b6bfc8;
-  --color-ink-mute: #8b96a3; /* 6.3:1 on panel */
-  --color-ink-faint: #757f8d; /* 4.7:1 on panel — placeholders, captions */
+  /* 15px body. The scale steps by role, not by habit. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.05rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.55rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.65rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.95rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.35rem;
+  --text-4xl: 2.625rem;
+  --text-4xl--line-height: 1.08;
+  --text-5xl: 3.375rem;
+  --text-5xl--line-height: 1.04;
+  --text-6xl: 4.25rem;
+  --text-6xl--line-height: 1;
 
-  /* ---- signal: the measurement lane ------------------------------------ */
-  --color-signal: #f0a63e;
-  --color-signal-bright: #ffc76e;
-  --color-signal-dim: #6b4d1d;
+  /* Radii by role: tags are round, controls are soft, sheets are gentle.
+     The depth-profile plate is square — it is a chart, and charts have a
+     graduated neat line, not a rounded corner. */
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
-  /* ---- evidence: pass/fail, never decorative --------------------------- */
-  --color-pass: #4fc392;
-  --color-pass-dim: #1e4638;
-  --color-fail: #ec6873;
-  --color-fail-dim: #5a242e;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  /* ---- second lane: aggregated / RFQ ----------------------------------- */
-  --color-route: #7aa7ec;
-  --color-route-dim: #26394f;
-
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, "SF Mono", monospace;
-
-  /* square geometry — an instrument has edges, not pillows */
-  --radius-xs: 1px;
-
-  /* ---- motion vocabulary ------------------------------------------------
-   * Two durations, one easing. State changes answer in 140ms; arrivals
-   * (rows landing, lanes drawing) take 240ms. Everything is disabled under
-   * prefers-reduced-motion at the bottom of this file. */
-  --ease-instrument: cubic-bezier(0.16, 1, 0.3, 1);
+  --breakpoint-xs: 30rem;
 }
 
+/* Utilities read the live theme variables, so a theme switch is one
+   attribute change and no re-render. */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-sheet-2: var(--sheet-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-sea: var(--sea);
+  --color-sea-hover: var(--sea-hover);
+  --color-on-sea: var(--on-sea);
+  --color-sea-ink: var(--sea-ink);
+  --color-sea-wash: var(--sea-wash);
+  --color-shoal-1: var(--shoal-1);
+  --color-shoal-2: var(--shoal-2);
+  --color-shoal-3: var(--shoal-3);
+  --color-shoal-4: var(--shoal-4);
+  --color-shoal-5: var(--shoal-5);
+  --color-hazard: var(--hazard);
+  --color-hazard-wash: var(--hazard-wash);
+  --color-cover: var(--cover);
+  --color-cover-wash: var(--cover-wash);
+  --color-caution: var(--caution);
+  --color-caution-wash: var(--caution-wash);
+  --color-rfq: var(--rfq);
+  --color-sediment: var(--sediment);
+  --color-sediment-line: var(--sediment-line);
+  --color-focus: var(--focus);
+
+  --shadow-overlay: var(--overlay-shadow);
+}
+
+/* ---- Day chart --------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  --paper: #f3f5f6; /* page: sea fog, cool — never cream */
+  --sheet: #ffffff; /* raised sheet */
+  --sheet-2: #f7f9fa; /* inset within a sheet */
+
+  --ink: #0d1b2a; /* 17.4:1 on sheet */
+  --ink-2: #354455; /* 10:1 */
+  --ink-3: #536173; /* 6.2:1 — captions, field names */
+  --ink-4: #5f6c7d; /* 4.9:1 on paper — placeholders, faint marks */
+
+  --line: #dfe5e9;
+  --line-2: #c6d0d7;
+
+  --sea: #0f4c75; /* the one action colour */
+  --sea-hover: #0b3c5d;
+  --on-sea: #ffffff;
+  --sea-ink: #0e5a8a; /* links, selected text */
+  --sea-wash: #e6f0f6;
+
+  /* cost depth: shallow → deep */
+  --shoal-1: #eaf3f7;
+  --shoal-2: #d4e6ef;
+  --shoal-3: #b2d1e2;
+  --shoal-4: #86b4cd;
+  --shoal-5: #5a91b2;
+
+  --hazard: #ad1659; /* chart magenta */
+  --hazard-wash: #f9e6ef;
+  --cover: #0a7151;
+  --cover-wash: #e2f3ec;
+  --caution: #875800;
+  --caution-wash: #f8eedb;
+  --rfq: #6545b8;
+
+  --sediment: #e9e5dc; /* the ground beneath the depth line */
+  --sediment-line: #d5cfc2;
+
+  --focus: #1e6fd0;
+  --overlay-shadow: 0 1px 2px rgb(13 27 42 / 0.06), 0 12px 32px -8px rgb(13 27 42 / 0.18);
+}
+
+/* ---- Night chart ------------------------------------------------------- */
+/* Declared twice by design: once for an explicit choice, once for the OS
+   preference when no choice has been stored (and for a no-JS first paint). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #09121b;
+  --sheet: #0e1824;
+  --sheet-2: #132131;
+
+  --ink: #e6edf3;
+  --ink-2: #b5c2ce;
+  --ink-3: #8e9dac;
+  --ink-4: #7a8a9c;
+
+  --line: #1b2938;
+  --line-2: #29394b;
+
+  --sea: #5aaee3;
+  --sea-hover: #7cc0ec;
+  --on-sea: #06121c;
+  --sea-ink: #6cb8ea;
+  --sea-wash: #12283a;
+
+  --shoal-1: #0f1f2e;
+  --shoal-2: #122a3e;
+  --shoal-3: #173852;
+  --shoal-4: #1d4b6b;
+  --shoal-5: #276189;
+
+  --hazard: #f2669f;
+  --hazard-wash: #2e1424;
+  --cover: #43c79a;
+  --cover-wash: #0f2a24;
+  --caution: #e3ac4a;
+  --caution-wash: #2c2210;
+  --rfq: #a891f5;
+
+  --sediment: #131d29;
+  --sediment-line: #1f2c3b;
+
+  --focus: #7cc0ec;
+  --overlay-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --paper: #09121b;
+    --sheet: #0e1824;
+    --sheet-2: #132131;
+    --ink: #e6edf3;
+    --ink-2: #b5c2ce;
+    --ink-3: #8e9dac;
+    --ink-4: #7a8a9c;
+    --line: #1b2938;
+    --line-2: #29394b;
+    --sea: #5aaee3;
+    --sea-hover: #7cc0ec;
+    --on-sea: #06121c;
+    --sea-ink: #6cb8ea;
+    --sea-wash: #12283a;
+    --shoal-1: #0f1f2e;
+    --shoal-2: #122a3e;
+    --shoal-3: #173852;
+    --shoal-4: #1d4b6b;
+    --shoal-5: #276189;
+    --hazard: #f2669f;
+    --hazard-wash: #2e1424;
+    --cover: #43c79a;
+    --cover-wash: #0f2a24;
+    --caution: #e3ac4a;
+    --caution-wash: #2c2210;
+    --rfq: #a891f5;
+    --sediment: #131d29;
+    --sediment-line: #1f2c3b;
+    --focus: #7cc0ec;
+    --overlay-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  }
+}
+
+@custom-variant night (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /*
- * Everything below is authored INSIDE a cascade layer so Tailwind utilities
- * (which live in `@layer utilities`, declared last) can override it. Without
- * this, an unlayered `.label { color: … }` beats `text-signal`, `text-canvas`,
- * `text-[13px]` … and every utility that means to restyle a component class.
- * Tailwind v4 emits `@layer theme, base, components, utilities;`, so a rule in
- * `components` loses to one in `utilities` — the intended precedence.
+ * Base and component rules live INSIDE cascade layers so Tailwind utilities
+ * (declared last, in `utilities`) always win when a call site restyles one.
  */
 @layer base {
-  :root {
-    color-scheme: dark;
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   html,
   body {
-    height: 100%;
+    min-height: 100%;
   }
 
   body {
-    background: var(--color-canvas);
-    color: var(--color-ink);
+    background: var(--paper);
+    color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 13.5px;
-    line-height: 1.5;
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    font-feature-settings: "cv05" 1;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  label,
+  summary {
+    touch-action: manipulation;
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--color-signal) 30%, transparent);
-    color: var(--color-ink);
+    background: color-mix(in oklab, var(--sea) 22%, transparent);
   }
 
-  /* ---- focus: sharp, single-colour, always visible --------------------- */
-  *:focus-visible {
-    outline: 1.5px solid var(--color-signal);
+  /* Focus is instant and unmistakable — never faded in. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
-    border-radius: var(--radius-xs);
   }
 
-  /* One affordance for every control, including the raw buttons that are
-     not built on the Button component. */
   button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]) {
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
     cursor: pointer;
   }
   button:disabled {
     cursor: not-allowed;
   }
 
-  /* ---- station titles: one voice across landing, workbench, method ----- */
   h1,
   h2,
-  h3 {
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dd {
     text-wrap: pretty;
   }
 
-  p {
-    text-wrap: pretty;
+  input::placeholder {
+    color: var(--ink-4);
+    opacity: 1;
+  }
+
+  /* Native selects keep explicit colours so Windows dark mode does not
+     paint a light dropdown over a night sheet. */
+  select,
+  option {
+    background-color: var(--sheet);
+    color: var(--ink);
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior-y: none;
+    }
   }
 }
 
 @layer components {
-  /* ---- measurement voice: every datum is tabular mono ------------------ */
-  .num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.015em;
+  /* Every comparable number is tabular so columns and live counters never
+     shimmy as digits change. */
+  .tnum {
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
+  /* Addresses and formulas: the only mono in the product. */
   .addr {
     font-family: var(--font-mono);
-    font-size: 0.94em;
-    letter-spacing: 0;
+    font-size: 0.92em;
+    letter-spacing: -0.01em;
+    font-variant-ligatures: none;
   }
 
-  /* ---- labels: mono, tracked, uppercase — the field-name voice --------- */
-  .label {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-ink-mute);
+  /* The chart-title voice: Archivo opened up on its width axis. */
+  .title-wide {
+    font-stretch: 116%;
+    letter-spacing: -0.018em;
+  }
+  .title-xwide {
+    font-stretch: 125%;
+    letter-spacing: -0.024em;
+  }
+  .narrow {
+    font-stretch: 88%;
   }
 
-  /* ---- display register: the voice of the decision ----------------------
-   * Used for the landing thesis and the assessment's final reading. */
-  .display {
-    font-weight: 600;
-    letter-spacing: -0.022em;
-    line-height: 1.06;
-    text-wrap: balance;
+  /* Hydrographic annotation: charts letter water features in italic. */
+  .hydro {
+    font-style: italic;
+    font-stretch: 94%;
   }
 
-  /* ---- structure: frames, not cards ------------------------------------ */
-
-  /* Registration ticks — two corners marked like a survey drawing frame.
-   * Reserved for the primary (hero / signature) frame so they stay
-   * meaningful. */
-  .ticked::before,
-  .ticked::after {
-    content: "";
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    pointer-events: none;
+  .link {
+    color: var(--sea-ink);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in oklab, var(--sea-ink) 40%, transparent);
+    transition: text-decoration-color 150ms var(--ease-out);
   }
-  .ticked::before {
-    top: -1px;
-    left: -1px;
-    border-top: 1px solid var(--color-rule-bright);
-    border-left: 1px solid var(--color-rule-bright);
-  }
-  .ticked::after {
-    right: -1px;
-    bottom: -1px;
-    border-right: 1px solid var(--color-rule-bright);
-    border-bottom: 1px solid var(--color-rule-bright);
+  .link:hover {
+    text-decoration-color: currentColor;
   }
 
-  /* ---- plot grid: the instrument's graph paper --------------------------
-   * A hairline 1px grid, far below the ink threshold — present only where
-   * measurement happens (chart wells, the sounding strip). */
-  .plot-grid {
-    background-image:
-      linear-gradient(to right, var(--color-rule) 0 1px, transparent 1px 56px),
-      linear-gradient(to bottom, var(--color-rule) 0 1px, transparent 1px 56px);
-    background-position: -1px -1px;
-    opacity: 0.55;
+  /* Hatching for the ground beneath the depth line and for unsounded
+     ranges. A texture with a meaning, never a background flourish. */
+  .hatch {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--sediment-line) 0 1px,
+      transparent 1px 6px
+    );
+  }
+  .hatch-hazard {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      color-mix(in oklab, var(--hazard) 55%, transparent) 0 1px,
+      transparent 1px 5px
+    );
   }
 
-  /* ---- arrivals: a reading that just landed -----------------------------
-   * Applied when a streamed quote row lands: the value flashes once through
-   * the signal lane, then settles. Never loops. */
-  @keyframes row-land {
-    0% {
-      background-color: color-mix(in oklab, var(--color-signal) 12%, transparent);
-    }
-    100% {
-      background-color: transparent;
-    }
-  }
-  .row-land {
-    animation: row-land 960ms var(--ease-instrument) 1 both;
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
   }
 
-  /* A lane drawing itself in, as quotes stream. Paths are normalized with
-   * pathLength=1 so one keyframe serves any geometry. */
-  @keyframes lane-draw {
+  /* ---- motion -----------------------------------------------------------
+   * One orchestrated moment (the depth line drawing itself on the landing
+   * plate) and one live one (soundings landing during a run). Everything
+   * else is a 150ms state change. All of it stops under reduced motion. */
+  @keyframes line-draw {
     from {
       stroke-dashoffset: 1;
     }
@@ -230,55 +406,77 @@
       stroke-dashoffset: 0;
     }
   }
-  .lane-draw {
-    animation: lane-draw 640ms var(--ease-instrument) 1 both;
+  .line-draw {
+    stroke-dasharray: 1;
+    animation: line-draw 1400ms var(--ease-in-out) 200ms both;
   }
-  @keyframes fade-up {
+
+  @keyframes sounding-land {
+    0% {
+      transform: scale(0.2);
+      opacity: 0;
+    }
+    60% {
+      transform: scale(1.35);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  .sounding-land {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sounding-land 520ms var(--ease-out) both;
+  }
+
+  @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(4px);
+      transform: translateY(6px);
     }
     to {
       opacity: 1;
-      transform: translateY(0);
+      transform: none;
     }
   }
-  .fade-up {
-    animation: fade-up 240ms var(--ease-instrument) 1 both;
+  .rise {
+    animation: rise 320ms var(--ease-out) both;
   }
 
-  /* A measured sweep for skeletons — a reading being taken, not a blur. */
-  @keyframes scan {
-    0% {
-      transform: translateX(-100%);
-    }
+  @keyframes pulse-dot {
+    0%,
     100% {
-      transform: translateX(100%);
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
     }
   }
-  .scan {
-    position: relative;
-    overflow: hidden;
-  }
-  .scan::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent, var(--color-panel-3), transparent);
-    animation: scan 1.4s ease-in-out 1s infinite;
+  .pulse-dot {
+    animation: pulse-dot 1.2s var(--ease-in-out) infinite;
   }
 
-  /* ---- thin scrollbars ------------------------------------------------- */
-  .scroll-thin::-webkit-scrollbar {
-    height: 6px;
-    width: 6px;
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
   }
-  .scroll-thin::-webkit-scrollbar-thumb {
-    background: var(--color-rule-strong);
-    border-radius: 0;
-  }
-  .scroll-thin::-webkit-scrollbar-track {
-    background: transparent;
+  .skeleton {
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in oklab, var(--ink) 5%, transparent) 50%,
+        transparent 100%
+      )
+      0 0 / 200% 100%,
+      var(--sheet-2);
+    animation: shimmer 1.6s linear infinite;
+    border-radius: var(--radius-xs);
   }
 }
 
@@ -289,17 +487,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-spin,
-  .animate-pulse,
-  .row-land,
-  .lane-draw,
-  .fade-up,
-  .scan::after {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .pulse-dot,
+  .skeleton {
     animation: none !important;
   }
 }
 
-/* Elements shown only when printing the assessment as a document. */
+/* ---- Paper ------------------------------------------------------------------
+ * A printed reading is a governance-memo artifact. Print always uses the day
+ * chart, drops interactive chrome, and lets wide tables reflow. */
 .print-only {
   display: none;
 }
@@ -309,19 +512,39 @@
 }
 
 @media print {
-  /* The instrument is dark; a printed artifact must be legible ink-on-paper. */
-  body {
-    background: #fff !important;
-    color: #111 !important;
-    font-size: 10.5px;
-    line-height: 1.45;
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light;
+    --paper: #ffffff;
+    --sheet: #ffffff;
+    --sheet-2: #ffffff;
+    --ink: #0d1b2a;
+    --ink-2: #2a3747;
+    --ink-3: #46525f;
+    --ink-4: #5f6c7d;
+    --line: #d4dade;
+    --line-2: #b9c3ca;
+    --sea: #0f4c75;
+    --sea-ink: #0e5a8a;
+    --sea-wash: #eef4f8;
+    --shoal-1: #eef5f8;
+    --shoal-2: #dcebf2;
+    --shoal-3: #bfd9e7;
+    --shoal-4: #94bdd3;
+    --shoal-5: #6a9cba;
+    --hazard: #ad1659;
+    --hazard-wash: #fbeef4;
+    --cover: #0a7151;
+    --cover-wash: #eaf6f1;
+    --caution: #875800;
+    --caution-wash: #fbf3e4;
+    --rfq: #6545b8;
+    --sediment: #f1eee8;
+    --sediment-line: #ddd7cb;
   }
-  body * {
-    background: transparent !important;
-    color: #111 !important;
-    border-color: #c4c4c4 !important;
-    text-shadow: none !important;
-    box-shadow: none !important;
+  body {
+    font-size: 10.5pt;
+    line-height: 1.45;
   }
   .no-print {
     display: none !important;
@@ -329,47 +552,74 @@
   .print-only {
     display: block !important;
   }
-  /* keep the reading atomic across page breaks */
   figure,
   table,
-  article {
+  article,
+  .print-keep {
     break-inside: avoid;
   }
-  /* The on-screen ladder is a fixed 960px scroll region; paper has no
-     horizontal scroll. Let it reflow to the page width instead of clipping. */
-  .ladder-scroll {
-    overflow: visible !important;
-  }
-  .ladder-table {
-    width: 100% !important;
-    min-width: 0 !important;
-    table-layout: auto !important;
-    font-size: 8.5px !important;
-  }
-  .ladder-table th {
-    width: auto !important;
-  }
-  .ladder-table th,
-  .ladder-table td {
-    padding: 2px 4px !important;
-  }
-  .break-before {
+  .print-break {
     break-before: page;
   }
-  a[href]::after {
+  .soundings-scroll {
+    overflow: visible !important;
+  }
+  .soundings-table {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 8pt !important;
+  }
+  .soundings-table th,
+  .soundings-table td {
+    padding: 3px 5px !important;
+  }
+  .soundings-table .sticky {
+    position: static !important;
+  }
+  a[href^="http"]::after {
     content: "";
   }
-  /* signal colours survive to grayscale meaningfully; force ink for keys */
-  svg text {
-    fill: #444 !important;
+}
+
+/* ---- LEGACY BRIDGE (temporary) ---------------------------------------------
+ * Maps the previous instrument tokens onto the new chart palette so surfaces
+ * not yet migrated keep rendering during the redesign. Deleted once the last
+ * legacy component is gone. Do not use in new code. */
+@theme inline {
+  --color-canvas: var(--paper);
+  --color-panel: var(--sheet);
+  --color-panel-2: var(--sheet-2);
+  --color-panel-3: var(--sheet-2);
+  --color-well: var(--sheet-2);
+  --color-rule: var(--line);
+  --color-rule-strong: var(--line-2);
+  --color-rule-bright: var(--ink-4);
+  --color-ink-dim: var(--ink-2);
+  --color-ink-mute: var(--ink-3);
+  --color-ink-faint: var(--ink-4);
+  --color-signal: var(--sea);
+  --color-signal-bright: var(--sea-ink);
+  --color-signal-dim: var(--line-2);
+  --color-pass: var(--cover);
+  --color-pass-dim: var(--cover-wash);
+  --color-fail: var(--hazard);
+  --color-fail-dim: var(--hazard-wash);
+  --color-route: var(--rfq);
+  --color-route-dim: var(--line-2);
+}
+@layer components {
+  .num {
+    font-variant-numeric: tabular-nums;
   }
-  /* The plotting well is near-black on screen; on paper it is just a frame. */
-  .chart-well {
-    fill: #fff !important;
-    stroke: #bbb !important;
+  .label {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--ink-3);
   }
-  /* The graph-paper pattern is a screen texture; ink on paper needs none. */
-  .chart-grid {
-    display: none !important;
+  .display {
+    font-weight: 600;
+    font-stretch: 116%;
+    letter-spacing: -0.02em;
+    line-height: 1.06;
   }
 }

@@ -1,47 +1,50 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Archivo, Geist_Mono } from "next/font/google";
 import { env } from "@/lib/env";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 /**
- * Typography: one industrial superfamily, two registers.
- * Voice and headings use Plex Sans; every measured value, label, field name and
- * address uses Plex Mono. The mono is the instrument's hand — it carries the
- * product's identity far more than any display face could.
+ * Typography: Archivo carries the whole product across its width axis —
+ * expanded for titles, normal for reading, italic for chart annotations.
+ * Geist Mono appears only where a string is meant to be copied: mint
+ * addresses and formulas.
  */
-const sans = IBM_Plex_Sans({
+const archivo = Archivo({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-sans",
+  axes: ["wdth"],
+  style: ["normal", "italic"],
+  variable: "--font-archivo",
   display: "swap",
 });
 
-const mono = IBM_Plex_Mono({
+const mono = Geist_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-mono",
+  variable: "--font-geist-mono",
   display: "swap",
 });
 
-const TITLE = "DEPTHLINE — collateral preflight for Solana lending";
+const TITLE = "Depthline — collateral preflight for Solana lending";
 const DESCRIPTION =
-  "Paste a mint. Get live-quoted liquidation capacity at your exposure and cost limit — the largest sale that clears, where it breaks, and what stays uncovered.";
+  "Paste a Solana mint. Depthline quotes a live sale at every size up to your exposure, finds where the market stops paying, and shows how much stays uncovered.";
 
 export const viewport: Viewport = {
-  themeColor: "#07090b",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f3f5f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#09121b" },
+  ],
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.siteUrl),
-  applicationName: "DEPTHLINE",
+  applicationName: "Depthline",
   title: TITLE,
   description: DESCRIPTION,
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
     type: "website",
-    siteName: "DEPTHLINE",
+    siteName: "Depthline",
   },
   twitter: {
     card: "summary_large_image",
@@ -52,11 +55,20 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${sans.variable} ${mono.variable}`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${archivo.variable} ${mono.variable}`}
+      // The theme script sets data-theme before first paint.
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-dvh">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:border focus:border-signal focus:bg-panel focus:px-3 focus:py-2 focus:text-[12px] focus:text-signal"
+          className="sr-only rounded-md bg-sea px-3 py-2 text-sm font-medium text-on-sea focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70]"
         >
           Skip to content
         </a>
