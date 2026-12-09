@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Workbench } from "@/components/workbench/workbench";
-import { SiteHeader, CONTAINER } from "@/components/shell/site-header";
+import { SiteHeader } from "@/components/shell/site-header";
 import { SiteFooter } from "@/components/shell/site-footer";
 import { isValidSolanaAddress } from "@/lib/addr";
 
@@ -28,9 +28,7 @@ export default async function AnalyzePage({ params }: { params: Promise<{ mint: 
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <div className={`${CONTAINER} flex flex-1 flex-col pt-6 pb-14`}>
-        <Workbench mint={mint} />
-      </div>
+      <Workbench mint={mint} />
       <SiteFooter />
     </div>
   );

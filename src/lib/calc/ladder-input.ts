@@ -36,3 +36,15 @@ export function parseLadderInput(text: string): LadderParseResult {
   }
   return { sizes, error: null };
 }
+
+/**
+ * One USD amount as people type it: "50000", "$50,000", "50k", "1.5m".
+ * Returns null for anything else, so the caller can restore the last value.
+ */
+export function parseUsdAmount(text: string): number | null {
+  const cleaned = text.trim().replace(/[$,]/g, "").toLowerCase();
+  const m = /^(\d*\.?\d+)([km]?)$/.exec(cleaned);
+  if (!m) return null;
+  const value = Number(m[1]) * (m[2] === "k" ? 1_000 : m[2] === "m" ? 1_000_000 : 1);
+  return Number.isFinite(value) ? value : null;
+}

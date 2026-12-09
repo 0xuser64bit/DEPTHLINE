@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLadderInput } from "./ladder-input";
+import { parseLadderInput, parseUsdAmount } from "./ladder-input";
 
 describe("parseLadderInput", () => {
   it("parses comma/space separated sizes", () => {
@@ -35,5 +35,22 @@ describe("parseLadderInput", () => {
     const r = parseLadderInput(Array.from({ length: 13 }, (_, i) => String((i + 1) * 100)).join(","));
     expect(r.sizes).toBeNull();
     expect(r.error).toContain("12");
+  });
+});
+
+describe("parseUsdAmount", () => {
+  it("reads plain, grouped and suffixed amounts", () => {
+    expect(parseUsdAmount("50000")).toBe(50_000);
+    expect(parseUsdAmount("$50,000")).toBe(50_000);
+    expect(parseUsdAmount(" 50k ")).toBe(50_000);
+    expect(parseUsdAmount("1.5M")).toBe(1_500_000);
+    expect(parseUsdAmount("0.5")).toBe(0.5);
+  });
+  it("rejects anything that is not one amount", () => {
+    expect(parseUsdAmount("")).toBeNull();
+    expect(parseUsdAmount("abc")).toBeNull();
+    expect(parseUsdAmount("5 0")).toBeNull();
+    expect(parseUsdAmount("-5")).toBeNull();
+    expect(parseUsdAmount("5b")).toBeNull();
   });
 });

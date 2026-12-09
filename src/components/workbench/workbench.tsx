@@ -1,173 +1,137 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import type { AnalysisReport, Concentration, Provenance, QuoteRow, Scenario } from "@/lib/types";
-import { SectionHeader, Spinner, ErrorNote } from "@/components/ui/display";
-import { ProvenanceBadge } from "@/components/ui/badges";
-import { Button } from "@/components/ui/controls";
+import type { QuoteRow, Scenario } from "@/lib/types";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { ArrowLeftIcon, RetryIcon } from "@/components/ui/icons";
+import { CONTAINER } from "@/components/shell/site-header";
+import { MintSearch } from "@/components/mint-search";
 import { RememberPreflight } from "@/components/recents";
-import { ScenarioForm } from "./scenario-form";
-import { IdentitySection, HolderSection } from "./identity-section";
+import { cn } from "@/lib/cn";
+import { AssetSkeleton } from "./asset-skeleton";
+import { AssetHeader } from "./asset-header";
+import { Question } from "./question";
+import { Dossier } from "./dossier";
 import { LadderDisplay, soundingPlan } from "./ladder-display";
 import { ReportView, PrintHeader } from "./report-view";
-import { usePreflight, type IdentityPayload } from "./use-preflight";
+import { usePreflight, type Problem } from "./use-preflight";
 
 export function Workbench({ mint: mintInput }: { mint: string }) {
   const p = usePreflight(mintInput);
-  const {
-    addressValid,
-    phase,
-    phaseError,
-    retryIdentity,
-    identity,
-    marketError,
-    marketLoading,
-    retryMarket,
-    holders,
-    holdersNote,
-    holdersLoading,
-    reportNotice,
-    scenario,
-    setScenario,
-    scenarioStale,
-    runScenario,
-    rows,
-    runProgress,
-    runStartedAt,
-    runNotice,
-    runError,
-    streamCapacity,
-    report,
-    reportId,
-    run,
-    stop,
-  } = p;
-  const market = p.market ? { market: p.market } : null;
-  const runLadder = () => run();
-  const running = phase === "running";
+  const { phase, identity, scenario, report, running, rows } = p;
 
-  if (phase === "loading") {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-32">
-        <Spinner className="size-5" />
-        <p className="text-[13px] text-ink-dim">Verifying mint onchain…</p>
-        <p className="num text-[10.5px] text-ink-faint">public RPC · this can take a few seconds</p>
-      </div>
-    );
-  }
+  if (phase === "loading") return <AssetSkeleton />;
   if (phase === "invalid" || phase === "error") {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 py-28">
-        <div className="w-full max-w-md">
-          <ErrorNote title={phaseError?.title ?? "error"} detail={phaseError?.detail} />
-        </div>
-        <div className="flex items-center gap-5">
-          {addressValid && phaseError?.retryable ? (
-            <Button onClick={retryIdentity}>retry</Button>
-          ) : null}
-          <Link href="/" className="label text-signal hover:underline">
-            ← back to search
-          </Link>
-        </div>
-      </div>
-    );
+    return <Unreadable mint={mintInput} problem={p.phaseError} onRetry={p.addressValid ? p.retryIdentity : null} />;
   }
-  if (!identity || !scenario) return null;
+  if (!identity || !scenario) return <AssetSkeleton />;
 
-  const displayScenario = runScenario ?? scenario;
+  const symbol = identity.token?.symbol?.trim() || `${mintInput.slice(0, 4)}…${mintInput.slice(-4)}`;
+  const displayScenario = p.runScenario ?? scenario;
 
   return (
-    <main id="main" tabIndex={-1} className="flex flex-1 flex-col gap-7">
-      <h1 className="sr-only">
-        Collateral preflight — {identity.token?.symbol ?? identity.token?.name ?? mintInput}
-      </h1>
-      {report ? <PrintHeader report={report} /> : null}
+    <main id="main" tabIndex={-1} className="flex-1">
       <RememberPreflight mint={mintInput} symbol={identity.token?.symbol ?? null} name={identity.token?.name ?? null} />
-      {running ? <RunBanner rows={rows} scenario={scenario} startedAt={runStartedAt} onStop={stop} /> : null}
-      {reportNotice ? (
-        <div role="status" className="border border-signal-dim bg-signal/5 px-4 py-2.5 text-[11.5px] text-signal-bright">
-          {reportNotice}
-        </div>
-      ) : null}
+      {report ? <PrintHeader report={report} /> : null}
+      <AssetHeader mint={identity.mint} token={identity.token} referencePrice={identity.referencePrice} />
 
-      <IdentitySection
-        mint={identity.mint}
-        token={identity.token}
-        referencePrice={identity.referencePrice}
-        market={market?.market ?? null}
-        marketError={marketError}
-        marketLoading={marketLoading}
-        onRetryMarket={retryMarket}
-        holders={
-          phase !== "report" && (holders || holdersLoading || holdersNote) ? (
-            <HolderSection concentration={holders} note={holdersNote} loading={holdersLoading} />
-          ) : null
-        }
-      />
+      <div className={cn(CONTAINER, "grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_20.5rem] lg:gap-10 lg:py-10")}>
+        <div className="min-w-0 space-y-6">
+          {p.reportNotice ? <Notice tone="caution" title={p.reportNotice} /> : null}
 
-      <section>
-        <SectionHeader
-          index="02"
-          title="Liquidation scenario"
-          subtitle="Set the exposure to cover, the asset to sell into, and the execution cost you’ll accept at liquidation."
-        />
-        <div className="mt-4">
-          <ScenarioForm
+          <Question
             scenario={scenario}
-            onChange={setScenario}
-            disabled={running}
-            totalReserveUsd={market?.market.totalReserveUsd ?? null}
+            symbol={symbol}
+            totalReserveUsd={p.market?.totalReserveUsd ?? null}
+            running={running}
+            hasReading={rows.length > 0}
+            stale={p.scenarioStale}
+            progress={p.runProgress}
+            onChange={p.setScenario}
+            onRun={p.run}
+            onStop={p.stop}
           />
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button size="lg" onClick={runLadder} disabled={running} className="min-w-[210px]">
-            {running ? <Spinner className="border-canvas/30 border-t-canvas" /> : null}
-            {running ? "Quoting ladder…" : rows.length > 0 && phase === "ready" ? "Re-quote ladder" : "Quote liquidation ladder"}
-          </Button>
-          {running && runProgress ? (
-            <span className="num text-[12px] text-ink-dim" role="status">
-              {runProgress}
-            </span>
+
+          {p.runError && !running ? (
+            <Notice tone="hazard" title={p.runError.title}>
+              {p.runError.detail}
+            </Notice>
           ) : null}
-        </div>
-        {runNotice && !running ? (
-          <p role="status" className="num mt-2 text-[11.5px] text-signal">
-            {runNotice}
-          </p>
-        ) : null}
-        {runError && !running ? (
-          <div className="mt-3">
-            <ErrorNote title={runError.title} detail={runError.detail} />
+          {p.runNotice && !running ? <Notice tone="caution" title={p.runNotice} /> : null}
+
+          <div id="reading" className="scroll-mt-6">
+            {running ? (
+              <RunBanner rows={rows} scenario={scenario} startedAt={p.runStartedAt} onStop={p.stop} />
+            ) : null}
+            <LadderDisplay
+              rows={rows}
+              scenario={displayScenario}
+              running={running}
+              report={report}
+              streamCapacity={p.streamCapacity}
+              runStartedAt={p.runStartedAt}
+            />
+            {phase === "report" && report ? <ReportView report={report} reportId={p.reportId} /> : null}
           </div>
-        ) : null}
-      </section>
-
-      {scenarioStale ? (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-3 border border-signal-dim bg-signal/5 px-4 py-2.5">
-          <span className="text-[11.5px] text-ink-dim">
-            Scenario changed — readings below still use the previous settings.
-          </span>
-          <Button size="sm" onClick={runLadder} disabled={running}>
-            Re-quote with new settings
-          </Button>
         </div>
-      ) : null}
 
-      <div id="reading" className="scroll-mt-20">
-      <LadderDisplay
-        rows={rows}
-        scenario={displayScenario}
-        running={running}
-        report={report}
-        streamCapacity={streamCapacity}
-        runStartedAt={runStartedAt}
-      />
+        <Dossier
+          mint={identity.mint}
+          market={p.market}
+          marketLoading={p.marketLoading}
+          marketError={p.marketError}
+          onRetryMarket={p.retryMarket}
+          holders={p.holders}
+          holdersNote={p.holdersNote}
+          holdersLoading={p.holdersLoading}
+          report={report}
+        />
       </div>
+    </main>
+  );
+}
 
-      {phase === "report" && report ? <ReportView report={report} reportId={reportId} /> : null}
-
-      <ProvenanceStrip identity={identity} market={market} holders={holders} report={report} />
+/**
+ * The mint couldn't be read: say which way it failed, keep the address in
+ * view, and offer the two ways forward — retry (only when the failure was
+ * upstream) or check a different mint right here.
+ */
+function Unreadable({
+  mint,
+  problem,
+  onRetry,
+}: {
+  mint: string;
+  problem: Problem | null;
+  onRetry: (() => void) | null;
+}) {
+  return (
+    <main id="main" tabIndex={-1} className="flex-1">
+      <div className={cn(CONTAINER, "max-w-3xl py-16 sm:py-24")}>
+        <p className="hydro text-base text-ink-3">No soundings at this position</p>
+        <h1 className="title-wide mt-2 text-3xl font-semibold text-ink sm:text-4xl">{problem?.title ?? "This mint couldn’t be read"}</h1>
+        {problem?.detail ? <p className="mt-3 max-w-xl text-base text-ink-2">{problem.detail}</p> : null}
+        <p className="addr mt-4 text-sm break-all text-ink-3">{mint}</p>
+        <div className="mt-7 flex flex-wrap gap-3">
+          {onRetry && problem?.retryable ? (
+            <Button variant="primary" onClick={onRetry}>
+              <RetryIcon />
+              Try again
+            </Button>
+          ) : null}
+          <ButtonLink href="/">
+            <ArrowLeftIcon />
+            Back to home
+          </ButtonLink>
+        </div>
+        <div className="mt-14 border-t border-line pt-8">
+          <h2 className="text-base font-semibold text-ink">Check a different mint</h2>
+          <div className="mt-4">
+            <MintSearch />
+          </div>
+        </div>
+      </div>
     </main>
   );
 }
@@ -224,61 +188,6 @@ function RunBanner({
       >
         stop run
       </button>
-    </div>
-  );
-}
-
-/**
- * ProvenanceStrip — the source classes actually present in this view, each
- * with its real endpoint and retrieval time. The previous strip rendered
- * hard-coded example badges (helius / analyst / free-key at epoch 0), which
- * claimed sources this deployment may never have used.
- */
-function ProvenanceStrip({
-  identity,
-  market,
-  holders,
-  report,
-}: {
-  identity: IdentityPayload | null;
-  market: { market: import("@/lib/types").MarketQuality } | null;
-  holders: Concentration | null;
-  report: AnalysisReport | null;
-}) {
-  const items: Provenance[] = [];
-  const seen = new Set<Provenance["kind"]>();
-  const add = (p: Provenance | null | undefined) => {
-    if (!p || seen.has(p.kind)) return;
-    seen.add(p.kind);
-    items.push(p);
-  };
-  add(identity?.mint.provenance);
-  add(identity?.token?.provenance);
-  if (identity?.referencePrice) {
-    add({
-      kind: "jupiter",
-      endpoint: "/price/v3",
-      plan: identity.referencePrice.plan ?? "keyless",
-      retrievedAt: identity.referencePrice.retrievedAt,
-    });
-  }
-  add(market?.market.pools[0]?.provenance);
-  add(market?.market.volatility.provenance);
-  add(holders?.provenance);
-  for (const finding of report?.findings ?? []) for (const evidence of finding.evidence) add(evidence.provenance);
-
-  if (items.length === 0) return null;
-  return (
-    <div className="mt-2 border-t border-rule pt-4">
-      <div className="label mb-2 flex items-baseline justify-between gap-3">
-        <span>provenance · sources in this view</span>
-        <span className="text-[9px] tracking-normal text-ink-faint normal-case">hover a badge for endpoint and time</span>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {items.map((p) => (
-          <ProvenanceBadge key={p.kind} provenance={p} />
-        ))}
-      </div>
     </div>
   );
 }
