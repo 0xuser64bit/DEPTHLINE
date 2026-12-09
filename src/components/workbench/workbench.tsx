@@ -589,15 +589,6 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
               {runProgress}
             </span>
           ) : null}
-          {running ? (
-            <button
-              type="button"
-              onClick={() => abortRef.current?.abort()}
-              className="label text-ink-mute transition-colors hover:text-fail"
-            >
-              stop
-            </button>
-          ) : null}
         </div>
         {runNotice && !running ? (
           <p role="status" className="num mt-2 text-[11.5px] text-signal">
