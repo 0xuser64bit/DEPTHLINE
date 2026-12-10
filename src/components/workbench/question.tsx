@@ -521,7 +521,12 @@ function LanesField({
 
 function settingsSummary(s: Scenario): string {
   const sizes = [...s.ladderUsd].sort((a, b) => a - b);
-  const range = sizes.length ? `${sizes.length} sizes, ${axisUsd(sizes[0])} to ${axisUsd(sizes[sizes.length - 1])}` : "No sizes";
+  const range =
+    sizes.length > 1
+      ? `${sizes.length} sizes, ${axisUsd(sizes[0])} to ${axisUsd(sizes[sizes.length - 1])}`
+      : sizes.length
+        ? `1 size, ${axisUsd(sizes[0])}`
+        : "No sizes";
   const lanes = s.engines.length === 2 ? "both lanes" : s.engines[0] === "aggregated-rfq" ? "aggregated lane" : "onchain DEX";
   return `${range}, ${lanes}, ${s.slippageBps / 100}% slippage`;
 }

@@ -3,7 +3,8 @@
 import type { AnalysisReport, CapacityResult, QuoteRow, Scenario } from "@/lib/types";
 import { DepthProfile } from "@/components/depth/depth-profile";
 import { formatUsd } from "@/lib/calc/amount";
-import { RunBar, soundingPlan } from "./run-bar";
+import { RunBar } from "./run-bar";
+import { plural } from "@/lib/plural";
 import { ReadingActions, Readouts, VerdictHead, debtLabel, reportCopy } from "./verdict";
 import { Findings } from "./findings";
 
@@ -42,7 +43,6 @@ export function Reading({
 }) {
   const capacity = report?.capacity ?? streamCapacity;
   const state = running ? "running" : rows.length ? "done" : "idle";
-  const planned = soundingPlan(scenario, []).length;
 
   return (
     <section
@@ -67,7 +67,7 @@ export function Reading({
                 <ReadingActions report={report} reportId={reportId} />
               </div>
             ) : (
-              <PendingHead state={state} planned={planned} symbol={symbol} scenario={scenario} />
+              <PendingHead state={state} symbol={symbol} scenario={scenario} />
             )}
           </div>
 
@@ -98,12 +98,10 @@ export function Reading({
 
 function PendingHead({
   state,
-  planned,
   symbol,
   scenario,
 }: {
   state: "idle" | "running" | "done";
-  planned: number;
   symbol: string;
   scenario: Scenario;
 }) {
@@ -139,7 +137,8 @@ function PendingHead({
         No reading yet
       </h2>
       <p className="mt-1.5 max-w-2xl text-base text-ink-2">
-        The preflight will quote a sale of {symbol} into {debt} at {planned} sizes, up to{" "}
+        The preflight will quote a sale of {symbol} into {debt} at {plural(scenario.ladderUsd.length, "size")}
+        {scenario.engines.length > 1 ? " on both lanes" : ""}, up to{" "}
         <span className="tnum">{formatUsd(Math.max(...scenario.ladderUsd, 0), 0)}</span>, and draw where the cost
         crosses your {scenario.impactConstraintPct}% limit.
       </p>

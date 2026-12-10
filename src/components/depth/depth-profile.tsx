@@ -21,6 +21,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import type { Engine, QuoteRow } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { formatCents, formatPct, formatUsd } from "@/lib/calc/amount";
+import { plural } from "@/lib/plural";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -480,11 +481,11 @@ export function DepthProfile({
                       Unsounded
                     </tspan>
                     <tspan x={(x0 + x1) / 2} dy="1.3em">
-                      {model.plannedSizes.length * scenario.engines.length} soundings planned
+                      {plural(model.plannedSizes.length * scenario.engines.length, "sounding")} planned
                     </tspan>
                   </>
                 ) : (
-                  <>Unsounded — run the preflight to take {model.plannedSizes.length * scenario.engines.length} soundings</>
+                  <>Unsounded — run the preflight to take {plural(model.plannedSizes.length * scenario.engines.length, "sounding")}</>
                 )}
               </text>
             ) : null}
@@ -753,12 +754,16 @@ function summarize({
   }
   const first = seabed[0];
   const last = seabed[seabed.length - 1];
-  return `${seabed.length} soundings from ${formatUsd(first.sizeUsd, 0)} (${formatPct(first.shortfallPct)} cost) to ${formatUsd(
-    last.sizeUsd,
-    0,
-  )} (${formatPct(last.shortfallPct)}). Limit ${scenario.impactConstraintPct}%. ${
+  const span =
+    seabed.length === 1
+      ? `1 sounding, at ${formatUsd(first.sizeUsd, 0)} (${formatPct(first.shortfallPct)} cost).`
+      : `${seabed.length} soundings from ${formatUsd(first.sizeUsd, 0)} (${formatPct(first.shortfallPct)} cost) to ${formatUsd(
+          last.sizeUsd,
+          0,
+        )} (${formatPct(last.shortfallPct)}).`;
+  return `${span} Limit ${scenario.impactConstraintPct}%. ${
     capacityUsd ? `Largest passing sale ${formatUsd(capacityUsd, 0)}.` : "No sale passed the limit."
-  }${failed ? ` ${failed} sizes returned no quote.` : ""}`;
+  }${failed ? ` ${plural(failed, "size")} returned no quote.` : ""}`;
 }
 
 /** 1-2-5 log graduations; decades are "major" (labelled). */

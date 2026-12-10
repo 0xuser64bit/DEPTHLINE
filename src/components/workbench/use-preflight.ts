@@ -16,6 +16,7 @@ import type {
 import { defaultLadder } from "@/lib/calc/capacity";
 import { ladderEvents, ladderStartProblem, responseProblem } from "@/lib/ladder-stream";
 import { rawQuotesFromRows } from "@/lib/raw-quotes";
+import { plural } from "@/lib/plural";
 import { decodeReportFragment, encodeReportFragment, parseScenarioParams, scenarioToSearchParams } from "@/lib/share";
 
 /**
@@ -529,9 +530,11 @@ export function usePreflight(mintInput: string) {
           return;
         }
         if (streamError) {
-          setRunNotice(`The quote stream stopped after ${collected.length} soundings. The reading reflects partial data.`);
+          setRunNotice(`The quote stream stopped after ${plural(collected.length, "sounding")}. The reading reflects partial data.`);
         } else if (broken) {
-          setRunNotice(`The quote stream was interrupted after ${collected.length} soundings. The reading reflects partial data.`);
+          setRunNotice(
+            `The quote stream was interrupted after ${plural(collected.length, "sounding")}. The reading reflects partial data.`,
+          );
         } else if (!sawCapacity) {
           if (collected.length === 0) {
             setPhase("ready");
@@ -539,7 +542,7 @@ export function usePreflight(mintInput: string) {
             return;
           }
           setRunNotice(
-            `The quote stream ended before the ladder finished (${collected.length} soundings). The reading reflects partial data.`,
+            `The quote stream ended before the ladder finished (${plural(collected.length, "sounding")}). The reading reflects partial data.`,
           );
         }
 

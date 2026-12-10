@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ExternalIcon, RetryIcon } from "@/components/ui/icons";
 import { Spinner } from "@/components/ui/notice";
 import { cn } from "@/lib/cn";
+import { plural } from "@/lib/plural";
 
 /**
  * The dossier: what is known about the asset before (and alongside) the
@@ -204,7 +205,8 @@ function MarketGroup({
           </ul>
           {market.pools.length > top.length ? (
             <p className="mt-2.5 text-xs text-ink-3">
-              {truncated ? "More than" : "And"} {market.pools.length - top.length} more pools
+              {truncated ? "At least " : ""}
+              {plural(market.pools.length - top.length, "more pool")}
             </p>
           ) : null}
         </div>
