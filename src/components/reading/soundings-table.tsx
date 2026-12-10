@@ -57,10 +57,10 @@ export function SoundingsTable({ rows, scenario }: { rows: QuoteRow[]; scenario:
           <colgroup>
             <col className="w-[8.5rem]" />
             {bothLanes ? <col className="w-[7.5rem]" /> : null}
-            <col className="w-[7.5rem]" />
-            <col className="w-[7.5rem]" />
             <col className="w-[10rem]" />
             <col className="w-[6rem]" />
+            <col className="w-[7.5rem]" />
+            <col className="w-[7.5rem]" />
             <col className="w-[6.5rem]" />
             <col className="w-[7.5rem]" />
             <col />
@@ -69,10 +69,10 @@ export function SoundingsTable({ rows, scenario }: { rows: QuoteRow[]; scenario:
             <tr className="text-xs text-ink-3">
               <Th sticky>Sale size</Th>
               {bothLanes ? <Th>Lane</Th> : null}
-              <Th right>Reference value</Th>
-              <Th right>Received</Th>
               <Th right>Execution cost</Th>
               <Th>Limit</Th>
+              <Th right>Reference value</Th>
+              <Th right>Received</Th>
               <Th right title="Jupiter’s own price-impact metric. Shown for reference, never added to execution cost.">
                 Jupiter impact
               </Th>
@@ -120,8 +120,6 @@ export function SoundingsTable({ rows, scenario }: { rows: QuoteRow[]; scenario:
                       </span>
                     </td>
                   ) : null}
-                  <td className="px-4 py-2.5 text-right text-ink-2">{formatCents(r.referenceOutputUsd)}</td>
-                  <td className="px-4 py-2.5 text-right text-ink-2">{formatCents(r.outputUsd)}</td>
                   <td className="px-4 py-2.5 text-right whitespace-nowrap">
                     {quoted ? (
                       <>
@@ -145,6 +143,8 @@ export function SoundingsTable({ rows, scenario }: { rows: QuoteRow[]; scenario:
                       <Tag tone="hazard">Over</Tag>
                     )}
                   </td>
+                  <td className="px-4 py-2.5 text-right text-ink-2">{formatCents(r.referenceOutputUsd)}</td>
+                  <td className="px-4 py-2.5 text-right text-ink-2">{formatCents(r.outputUsd)}</td>
                   <td className="px-4 py-2.5 text-right text-ink-3">
                     {r.apiPriceImpactPct != null ? formatPctFixed(r.apiPriceImpactPct * 100) : "—"}
                   </td>

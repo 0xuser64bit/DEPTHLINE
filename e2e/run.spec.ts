@@ -23,6 +23,22 @@ test.describe("a preflight run", () => {
     await expect(verdict).toHaveText("All $50,000 sells within your 5% limit.");
   });
 
+  test("on a phone the soundings table opens on what each size costs", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "only a phone clips the table");
+    await mockProviders(page);
+    await page.goto(`/analyze/${JUP}`);
+    await runButton(page).click();
+    await expect(page.locator("#reading-h")).toHaveText("All $50,000 sells within your 5% limit.");
+
+    const table = page.getByRole("region", { name: "Soundings table, scrolls sideways" });
+    await table.scrollIntoViewIfNeeded();
+    // the size is pinned; the cost of selling it is the next thing in view, not a sideways scroll away
+    await expect(table.getByRole("columnheader", { name: "Execution cost" })).toBeInViewport({ ratio: 1 });
+    const cost = table.getByRole("row").nth(1).getByRole("cell").nth(1);
+    await expect(cost).toBeInViewport({ ratio: 1 });
+    await expect(cost).toContainText("0.11%");
+  });
+
   test("Stop keeps the soundings that landed and says no verdict was formed", async ({ page }) => {
     await mockProviders(page, { ladder: [recordedRun(400)] });
     await page.goto(`/analyze/${JUP}`);
