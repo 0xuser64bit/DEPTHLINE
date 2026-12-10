@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
 
   const slot = acquireLadderSlot(clientIp(req));
   if (!slot) {
-    return errorResponse("too_many_runs", "Too many concurrent runs for your address — retry shortly.", 429);
+    return errorResponse("too_many_runs", "Two runs from your network are already going. Wait for one to finish, then run again.", 429);
   }
 
   // Wrap setup so every early return releases the slot (previously 404s

@@ -14,7 +14,7 @@ import type {
   TokenIdentity,
 } from "@/lib/types";
 import { defaultLadder } from "@/lib/calc/capacity";
-import { ladderEvents } from "@/lib/ladder-stream";
+import { ladderEvents, ladderStartProblem } from "@/lib/ladder-stream";
 import { rawQuotesFromRows } from "@/lib/raw-quotes";
 import { decodeReportFragment, encodeReportFragment, parseScenarioParams, scenarioToSearchParams } from "@/lib/share";
 
@@ -458,17 +458,7 @@ export function usePreflight(mintInput: string) {
           setPhase("ready");
           // 4xx: the request was refused (busy, invalid); 5xx: it failed on
           // the way and may clear on a second try.
-          setRunError({
-            title:
-              res.status === 429
-                ? "Too many runs at once"
-                : res.status >= 500
-                  ? "The quote run couldn’t start"
-                  : "The quote run was rejected",
-            detail:
-              (errBody?.error?.message ?? `HTTP ${res.status}`) +
-              (res.status >= 500 && !/try again|retry/i.test(errBody?.error?.message ?? "") ? " Try again in a moment." : ""),
-          });
+          setRunError(ladderStartProblem(res.status, errBody?.error?.message));
           return;
         }
 

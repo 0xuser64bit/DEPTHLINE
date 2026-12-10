@@ -40,3 +40,33 @@ export async function* ladderEvents(stream: ReadableStream<Uint8Array>): AsyncGe
     reader.releaseLock();
   }
 }
+
+/**
+ * What the reader sees when /api/ladder answers with an error before the
+ * stream starts. The route's own JSON message is preferred; a bare status
+ * (a platform timeout page, a proxy error) gets a sentence instead of
+ * "HTTP 504".
+ */
+export function ladderStartProblem(status: number, message?: string | null): { title: string; detail: string } {
+  const title =
+    status === 429
+      ? "Too many runs at once"
+      : status >= 500
+        ? "The quote run couldn’t start"
+        : "The quote run was rejected";
+  let detail = message?.trim() || "";
+  if (!detail) {
+    detail =
+      status === 429
+        ? "Another run is still going. Wait for it to finish, then run again."
+        : status === 502 || status === 503 || status === 504
+          ? `The server didn’t answer in time (HTTP ${status}).`
+          : status >= 500
+            ? `The server hit an error (HTTP ${status}).`
+            : `The server refused the request (HTTP ${status}).`;
+  }
+  if (status >= 500 && !/try again|retry|run again/i.test(detail)) {
+    detail = `${/[.!?…]$/.test(detail) ? detail : `${detail}.`} Try again in a moment.`;
+  }
+  return { title, detail };
+}
