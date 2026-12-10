@@ -33,4 +33,26 @@ test.describe("the landing", () => {
     await expect(page.getByRole("heading", { name: "Pick up where you left off" })).toBeVisible();
     await expect(page.getByRole("link", { name: /JUP\s+just now/ })).toHaveAttribute("href", `/analyze/${JUP}`);
   });
+
+  test("damaged local history never breaks the page", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        "depthline.recent.v1",
+        JSON.stringify([
+          { mint: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", symbol: { evil: true }, name: 7, at: 1 },
+          { mint: "../../api/quote", symbol: "X", name: null, at: Date.now() },
+          null,
+          "junk",
+          { mint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", symbol: "JUP", name: "Jupiter", at: Date.now() },
+        ]),
+      );
+    });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prove it can be sold before you lend against it.");
+    const recent = page.getByRole("list").first().getByRole("link");
+    // only well-formed entries are offered, and none links off the analyze route
+    for (const href of await recent.evaluateAll((as) => as.map((a) => a.getAttribute("href")))) {
+      expect(href).toMatch(/^\/analyze\/[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+    }
+  });
 });

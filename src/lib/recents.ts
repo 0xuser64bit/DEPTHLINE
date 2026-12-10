@@ -1,3 +1,5 @@
+import { isValidSolanaAddress } from "@/lib/addr";
+
 /**
  * Recent preflights — a small local memory so a curator can return to the
  * assets they were screening without re-typing mints. Purely client-side and
@@ -27,14 +29,31 @@ export function readRecents(): RecentEntry[] {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
+    const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter((e): e is RecentEntry => e && typeof e.mint === "string" && typeof e.at === "number")
-      .slice(0, MAX);
+    return parsed.flatMap(toEntry).slice(0, MAX);
   } catch {
     return [];
   }
+}
+
+/**
+ * Storage is outside the app's control (another version, an extension, a
+ * hand edit): an entry is rendered and linked only once every field has the
+ * shape the page expects, so a damaged one is dropped rather than crashing
+ * the landing or linking somewhere other than a preflight.
+ */
+function toEntry(e: unknown): RecentEntry[] {
+  if (!e || typeof e !== "object") return [];
+  const { mint, symbol, name, at } = e as Record<string, unknown>;
+  if (typeof mint !== "string" || !isValidSolanaAddress(mint)) return [];
+  if (typeof at !== "number" || !Number.isFinite(at)) return [];
+  return [{ mint, symbol: text(symbol), name: text(name), at }];
+}
+
+/** A label worth showing, or null (an empty symbol falls back to the address). */
+function text(v: unknown): string | null {
+  return typeof v === "string" && v.trim() ? v.trim() : null;
 }
 
 /* ---- useSyncExternalStore bridge (cached snapshot for referential stability) */
