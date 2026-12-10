@@ -229,8 +229,25 @@ export function DepthProfile({
     }
     const lastPass = [...seabed].reverse().find((r) => (r.shortfallPct as number) <= c) ?? null;
     const priority = [lastPass, firstBreach].filter(Boolean) as QuoteRow[];
-    const order = [...priority, ...seabed.filter((r) => !priority.includes(r))];
-    for (const r of order) {
+    const rest = seabed.filter((r) => !priority.includes(r));
+
+    // The limit is named at the left edge, where the profile is usually
+    // shallowest. A thin book can start right at the limit, so the name
+    // takes the first free place among left-above, right-above, left-below,
+    // after the two soundings that carry the reading and clear of every mark.
+    const marks: Box[] = seabed.map((r) => {
+      const px = x(r.sizeUsd);
+      const py = Math.min(y(r.shortfallPct as number), y1);
+      return { l: px - 5, r: px + 5, t: py - 5, b: py + 5 };
+    });
+    const limitW = `${c}% limit`.length * 6.6;
+    const limitAt = (place: "left" | "right" | "below") => {
+      const l = place === "right" ? x1 - 8 - limitW : x0 + 8;
+      return place === "below"
+        ? { box: { l, r: l + limitW, t: limitY + 4, b: limitY + 18 }, x: l, y: limitY + 16, anchor: "start" as const }
+        : { box: { l, r: l + limitW, t: limitY - 19, b: limitY - 4 }, x: place === "right" ? x1 - 8 : l, y: limitY - 7, anchor: (place === "right" ? "end" : "start") as "start" | "end" };
+    };
+    const place = (r: QuoteRow) => {
       const px = x(r.sizeUsd);
       const py = Math.min(y(r.shortfallPct as number), y1);
       const text = fmtDepth(r.shortfallPct as number);
@@ -247,7 +264,7 @@ export function DepthProfile({
         : below
           ? { l: px + 6, r: px + 6 + w, t: py + 5, b: py + 18 }
           : { l: px + 6, r: px + 6 + w, t: py - 19, b: py - 6 };
-      if (hits(box)) continue;
+      if (hits(box)) return;
       boxes.push(box);
       out.set(
         key(r),
@@ -255,8 +272,16 @@ export function DepthProfile({
           ? { x: px - 9, y: lift ? py - 8 : py + 4, anchor: "end" }
           : { x: px + 6, y: below ? py + 16 : py - 8, anchor: "start" },
       );
-    }
-    return out;
+    };
+    priority.forEach(place);
+    // "below" would sit on the landing's "Past your limit" annotation
+    const candidates = (annotate ? ["left", "right"] : ["left", "right", "below"]) as ("left" | "right" | "below")[];
+    const limit =
+      candidates.map(limitAt).find((o) => !hits(o.box) && !marks.some((m) => o.box.l < m.r && o.box.r > m.l && o.box.t < m.b && o.box.b > m.t)) ??
+      limitAt("left");
+    boxes.push(limit.box);
+    rest.forEach(place);
+    return { points: out, limit };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seabed, W, H, xMin, xMax, yMin, yMax, annotate, firstBreach, c]);
 
@@ -442,9 +467,8 @@ export function DepthProfile({
 
           {/* ---- hydrographic annotations (italic) -------------------------- */}
           <g className="hydro">
-            {/* the limit is named at the left edge, where the profile is
-                shallowest and least likely to cross it */}
-            <text x={x0 + 8} y={limitY - 7} className="halo fill-hazard text-[12px] font-medium">
+            {/* placed clear of the soundings (see labels) */}
+            <text x={labels.limit.x} y={labels.limit.y} textAnchor={labels.limit.anchor} className="halo fill-hazard text-[12px] font-medium">
               {c}% limit
             </text>
             {state === "idle" && !rows.length ? (
@@ -517,11 +541,11 @@ export function DepthProfile({
                       strokeWidth="1.5"
                     />
                   )}
-                  {isPrimary && labels.has(key(r)) ? (
+                  {isPrimary && labels.points.has(key(r)) ? (
                     <text
-                      x={labels.get(key(r))!.x}
-                      y={labels.get(key(r))!.y}
-                      textAnchor={labels.get(key(r))!.anchor}
+                      x={labels.points.get(key(r))!.x}
+                      y={labels.points.get(key(r))!.y}
+                      textAnchor={labels.points.get(key(r))!.anchor}
                       className={cn("halo hydro text-[11.5px] tnum", pass ? "fill-ink-2" : "fill-hazard")}
                     >
                       {clipped ? `↓ ${fmtDepth(r.shortfallPct as number)}` : fmtDepth(r.shortfallPct as number)}
