@@ -54,19 +54,32 @@ export function ladderStartProblem(status: number, message?: string | null): { t
       : status >= 500
         ? "The quote run couldn’t start"
         : "The quote run was rejected";
+  return {
+    title,
+    detail:
+      message?.trim() || status !== 429
+        ? responseProblem(status, message)
+        : "Another run is still going. Wait for it to finish, then run again.",
+  };
+}
+
+/**
+ * One sentence for an API response that failed: the route's own message
+ * when it sent one, otherwise what the status means. Server-side failures
+ * may clear, so they end with the retry hint (never twice).
+ */
+export function responseProblem(status: number, message?: string | null): string {
   let detail = message?.trim() || "";
   if (!detail) {
     detail =
-      status === 429
-        ? "Another run is still going. Wait for it to finish, then run again."
-        : status === 502 || status === 503 || status === 504
-          ? `The server didn’t answer in time (HTTP ${status}).`
-          : status >= 500
-            ? `The server hit an error (HTTP ${status}).`
-            : `The server refused the request (HTTP ${status}).`;
+      status === 502 || status === 503 || status === 504
+        ? `The server didn’t answer in time (HTTP ${status}).`
+        : status >= 500
+          ? `The server hit an error (HTTP ${status}).`
+          : `The server refused the request (HTTP ${status}).`;
   }
   if (status >= 500 && !/try again|retry|run again/i.test(detail)) {
     detail = `${/[.!?…]$/.test(detail) ? detail : `${detail}.`} Try again in a moment.`;
   }
-  return { title, detail };
+  return detail;
 }

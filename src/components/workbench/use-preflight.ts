@@ -14,7 +14,7 @@ import type {
   TokenIdentity,
 } from "@/lib/types";
 import { defaultLadder } from "@/lib/calc/capacity";
-import { ladderEvents, ladderStartProblem } from "@/lib/ladder-stream";
+import { ladderEvents, ladderStartProblem, responseProblem } from "@/lib/ladder-stream";
 import { rawQuotesFromRows } from "@/lib/raw-quotes";
 import { decodeReportFragment, encodeReportFragment, parseScenarioParams, scenarioToSearchParams } from "@/lib/share";
 
@@ -91,6 +91,11 @@ async function fetchWithTimeout(url: string, ms: number, caller?: AbortSignal, i
     clearTimeout(timer);
     caller?.removeEventListener("abort", onAbort);
   }
+}
+
+/** A fetch or stream read ended by its AbortController (Stop, a timeout, leaving the page). */
+function isAbort(err: unknown): boolean {
+  return (err as { name?: unknown } | null)?.name === "AbortError";
 }
 
 export function sameScenario(a: Scenario, b: Scenario): boolean {
@@ -178,7 +183,7 @@ export function usePreflight(mintInput: string) {
       } catch (err) {
         if (alive && !ctrl.signal.aborted) {
           setMarketError(
-            err instanceof Error && err.name === "AbortError"
+            isAbort(err)
               ? "The market data request timed out."
               : "The market data request failed.",
           );
@@ -227,7 +232,7 @@ export function usePreflight(mintInput: string) {
       } catch (err) {
         next = {
           data: null,
-          note: err instanceof Error && err.name === "AbortError" ? "Holder lookup timed out." : "Holder lookup failed.",
+          note: isAbort(err) ? "Holder lookup timed out." : "Holder lookup failed.",
         };
       }
       if (alive && !ctrl.signal.aborted) {
@@ -310,8 +315,14 @@ export function usePreflight(mintInput: string) {
 
       try {
         const res = await fetchWithTimeout(`/api/mint/${mintInput}`, 30_000);
-        const body = await res.json();
+        // a platform error page is HTML, not the route's JSON
+        const body = await res.json().catch(() => null);
         if (!alive) return;
+        if (!body) {
+          setPhase("error");
+          setPhaseError({ title: "Couldn’t verify this mint", detail: responseProblem(res.status), retryable: true });
+          return;
+        }
         if (!body.ok) {
           marketAbortRef.current?.abort();
           setPhase("invalid");
@@ -352,13 +363,14 @@ export function usePreflight(mintInput: string) {
         setPhaseError({
           title: "Couldn’t reach the analysis service",
           detail:
-            err instanceof Error && err.name === "AbortError"
+            isAbort(err)
               ? "Verification timed out. Try again."
               : err instanceof TypeError
                 ? "The network is unavailable. Check your connection and try again."
-                : String(err),
+                : "Something unexpected stopped it. Try again.",
           retryable: true,
         });
+        if (!isAbort(err) && !(err instanceof TypeError)) console.error(err);
       }
     })();
 
@@ -472,32 +484,51 @@ export function usePreflight(mintInput: string) {
         // stream was cut (e.g. the function hit maxDuration) and the rows are
         // not a finished ladder.
         let sawCapacity = false;
+        // A connection dropped mid-run, or a line that arrived damaged: the
+        // soundings that landed are still real, so the run continues as a
+        // stream cut short rather than as a failure.
+        let broken = false;
 
-        for await (const event of ladderEvents(res.body)) {
-          if (event.type === "row") {
-            collected.push(event.row);
-            setRows([...collected]);
-          } else if (event.type === "price") {
-            streamPrices = [event.collateral, event.debt];
-            if (event.debt.decimals !== undefined) debtDecimals = event.debt.decimals;
-          } else if (event.type === "mints") {
-            debtDecimals = event.debt.decimals;
-          } else if (event.type === "capacity") {
-            sawCapacity = true;
-            setStreamCapacity(event.capacity);
-          } else if (event.type === "report") {
-            streamed = { id: event.id, report: event.report };
-          } else if (event.type === "error") {
-            streamError = { code: event.code, message: event.message };
+        try {
+          for await (const event of ladderEvents(res.body)) {
+            if (event.type === "row") {
+              collected.push(event.row);
+              setRows([...collected]);
+            } else if (event.type === "price") {
+              streamPrices = [event.collateral, event.debt];
+              if (event.debt.decimals !== undefined) debtDecimals = event.debt.decimals;
+            } else if (event.type === "mints") {
+              debtDecimals = event.debt.decimals;
+            } else if (event.type === "capacity") {
+              sawCapacity = true;
+              setStreamCapacity(event.capacity);
+            } else if (event.type === "report") {
+              streamed = { id: event.id, report: event.report };
+            } else if (event.type === "error") {
+              streamError = { code: event.code, message: event.message };
+            }
           }
+        } catch (err) {
+          if (isAbort(err)) throw err;
+          broken = true;
         }
         if (streamError && collected.length === 0) {
           setPhase("ready");
           setRunError({ title: "The quote engine is unavailable", detail: streamError.message });
           return;
         }
+        if (broken && collected.length === 0) {
+          setPhase("ready");
+          setRunError({
+            title: "The quote stream was interrupted",
+            detail: "It broke off before any quote landed. Run the preflight again.",
+          });
+          return;
+        }
         if (streamError) {
           setRunNotice(`The quote stream stopped after ${collected.length} soundings. The reading reflects partial data.`);
+        } else if (broken) {
+          setRunNotice(`The quote stream was interrupted after ${collected.length} soundings. The reading reflects partial data.`);
         } else if (!sawCapacity) {
           if (collected.length === 0) {
             setPhase("ready");
@@ -527,10 +558,16 @@ export function usePreflight(mintInput: string) {
             }),
             signal: ctrl.signal,
           });
-          const reportBody = await reportRes.json();
-          if (!reportBody.ok) {
+          // a platform error page is HTML, not the route's JSON
+          const reportBody = await reportRes.json().catch(() => null);
+          if (!reportBody?.ok) {
             setPhase("ready");
-            setRunError({ title: "Couldn’t assemble the reading", detail: reportBody.error?.message });
+            // there is no reading for a "partial data" note to qualify
+            setRunNotice(null);
+            setRunError({
+              title: "Couldn’t assemble the reading",
+              detail: responseProblem(reportRes.status, reportBody?.error?.message),
+            });
             return;
           }
           streamed = { id: reportBody.data.id as string, report: reportBody.data.report as AnalysisReport };
@@ -555,17 +592,19 @@ export function usePreflight(mintInput: string) {
           }
         });
       } catch (err) {
-        if ((err as Error).name === "AbortError") {
-          setPhase("ready");
+        setPhase("ready");
+        if (isAbort(err)) {
           setRunNotice("Run stopped. The soundings shown are partial and no reading was assembled.");
           return;
         }
-        setPhase("ready");
-        setRunError({
-          title: "The run failed",
-          detail:
-            err instanceof TypeError ? "The network is unavailable. Check your connection and try again." : String(err),
-        });
+        if (err instanceof TypeError) {
+          setRunError({ title: "The run failed", detail: "The network is unavailable. Check your connection and try again." });
+          return;
+        }
+        // Not a failure the page anticipates: say so plainly, and keep the
+        // detail for whoever opens the console.
+        console.error(err);
+        setRunError({ title: "The run failed", detail: "Something unexpected stopped it. Run the preflight again." });
       }
     },
     [scenario, identity, market, holders, token],

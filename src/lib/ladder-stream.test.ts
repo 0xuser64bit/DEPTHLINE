@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ladderEvents, ladderStartProblem, type LadderEvent } from "./ladder-stream";
+import { ladderEvents, ladderStartProblem, responseProblem, type LadderEvent } from "./ladder-stream";
 
 function streamOf(chunks: string[]): ReadableStream<Uint8Array> {
   const enc = new TextEncoder();
@@ -63,5 +63,19 @@ describe("ladderStartProblem", () => {
     const p = ladderStartProblem(400, "Invalid scenario.");
     expect(p.title).toBe("The quote run was rejected");
     expect(p.detail).toBe("Invalid scenario.");
+  });
+});
+
+describe("responseProblem", () => {
+  it("says what a status means when the response carried no message", () => {
+    expect(responseProblem(502)).toBe("The server didn’t answer in time (HTTP 502). Try again in a moment.");
+    expect(responseProblem(400)).toBe("The server refused the request (HTTP 400).");
+  });
+
+  it("keeps the route's message, adding the retry hint only to server failures", () => {
+    expect(responseProblem(404, "Collateral mint doesn’t exist onchain.")).toBe("Collateral mint doesn’t exist onchain.");
+    expect(responseProblem(502, "No reference price for one or both assets.")).toBe(
+      "No reference price for one or both assets. Try again in a moment.",
+    );
   });
 });

@@ -122,4 +122,43 @@ test.describe("a run that goes wrong", () => {
     await expect(page.locator("#reading-h")).toHaveText(/sells within/);
     expect(posted!.rawQuotes).toHaveLength(3);
   });
+
+  test("a damaged line in the stream is an interruption, not a SyntaxError", async ({ page }) => {
+    const run = recordedRun(20);
+    // mints, meta, price and two quotes land; then a line arrives cut in half
+    if ("events" in run) run.events.splice(5, 0, { line: '{"type":"row","row":' });
+    await mockProviders(page, { ladder: [run, { events: [{ line: "<html>" }] }] });
+    let posted: { rawQuotes: unknown[] } | null = null;
+    await page.route("**/api/report", async (route) => {
+      posted = route.request().postDataJSON();
+      await route.fulfill({ json: { ok: true, data: { id: reading.id, report: reading.report } } });
+    });
+    await page.goto(`/analyze/${JUP}`);
+    await runButton(page).click();
+    await expect(page.getByText("The quote stream was interrupted after 2 soundings. The reading reflects partial data.")).toBeVisible();
+    await expect(page.locator("#reading-h")).toHaveText(/sells within/);
+    expect(posted!.rawQuotes).toHaveLength(2);
+
+    // broken before any quote: nothing to assemble, and it says so
+    await runButton(page).click();
+    const alert = page.getByRole("main").getByRole("alert");
+    await expect(alert).toContainText("The quote stream was interrupted");
+    await expect(alert).toContainText("It broke off before any quote landed. Run the preflight again.");
+    await expect(runButton(page)).toBeEnabled();
+  });
+
+  test("a cut stream whose reading can't be assembled says so in words", async ({ page }) => {
+    await mockProviders(page, { ladder: [cutRun(2)] });
+    await page.route("**/api/report", (route) =>
+      route.fulfill({ status: 504, contentType: "text/html", body: "<html>504 Gateway Timeout</html>" }),
+    );
+    await page.goto(`/analyze/${JUP}`);
+    await runButton(page).click();
+    const alert = page.getByRole("main").getByRole("alert");
+    await expect(alert).toContainText("Couldn’t assemble the reading");
+    await expect(alert).toContainText("The server didn’t answer in time (HTTP 504). Try again in a moment.");
+    // the soundings that did land stay on the page, and nothing speaks of a reading
+    await expect(page.getByRole("heading", { name: "Soundings so far" })).toBeVisible();
+    await expect(page.getByText("The reading reflects partial data", { exact: false })).toHaveCount(0);
+  });
 });

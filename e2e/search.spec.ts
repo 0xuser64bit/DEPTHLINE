@@ -1,4 +1,15 @@
 import { JUP, expect, mockProviders, test } from "./support";
+import type { Page } from "@playwright/test";
+
+/** Press the shortcut until the palette is open: its listener is attached at hydration. */
+async function openPalette(page: Page, key = "ControlOrMeta+k") {
+  const dialog = page.getByRole("dialog", { name: "Search preflights" });
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await page.keyboard.press(key);
+    await expect(dialog).toBeVisible({ timeout: 500 });
+  }).toPass();
+  return dialog;
+}
 
 test.describe("the search palette", () => {
   test.skip(({ isMobile }) => isMobile, "keyboard shortcuts are a desktop affordance");
@@ -7,9 +18,7 @@ test.describe("the search palette", () => {
     await page.goto("/method");
     const trigger = page.getByRole("button", { name: /Search or paste a mint/ });
     await trigger.focus();
-    await page.keyboard.press("ControlOrMeta+k");
-    const dialog = page.getByRole("dialog", { name: "Search preflights" });
-    await expect(dialog).toBeVisible();
+    const dialog = await openPalette(page);
     const input = dialog.getByRole("combobox");
     await expect(input).toBeFocused();
     await page.keyboard.press("Tab");
@@ -23,8 +32,8 @@ test.describe("the search palette", () => {
   test("a pasted mint runs from the palette", async ({ page }) => {
     await mockProviders(page);
     await page.goto("/method");
-    await page.keyboard.press("/");
-    await page.getByRole("combobox").fill(JUP);
+    const dialog = await openPalette(page, "/");
+    await dialog.getByRole("combobox").fill(JUP);
     await expect(page.getByRole("option", { name: /Run a preflight on this mint/ })).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(`/analyze/${JUP}`);
@@ -33,8 +42,8 @@ test.describe("the search palette", () => {
 
   test("arrow keys move the active option and Enter opens it", async ({ page }) => {
     await page.goto("/");
-    await page.keyboard.press("ControlOrMeta+k");
-    await page.getByRole("combobox").fill("method");
+    const dialog = await openPalette(page);
+    await dialog.getByRole("combobox").fill("method");
     await expect(page.getByRole("option", { name: /Method reference/ })).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/method");

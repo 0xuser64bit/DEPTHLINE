@@ -14,19 +14,33 @@ test.describe("opening an asset", () => {
   });
 
   test("a provider outage offers a retry that recovers", async ({ page }) => {
-    let calls = 0;
+    // down until the reader retries (a flag, not a call count: development
+    // mode runs every effect twice)
+    let down = true;
     await mockProviders(page);
-    await page.route("**/api/mint/**", (route) => {
-      calls += 1;
-      return calls === 1
+    await page.route("**/api/mint/**", (route) =>
+      down
         ? route.fulfill({ status: 502, json: { ok: false, error: { code: "upstream_unavailable", message: "Solana RPC didn’t answer." } } })
-        : route.fulfill({ json: { ok: true, data: fixture.mint } });
-    });
+        : route.fulfill({ json: { ok: true, data: fixture.mint } }),
+    );
     await page.goto(`/analyze/${JUP}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Couldn’t verify this mint");
+    await expect(page.getByText("Solana RPC didn’t answer.")).toBeVisible();
+    down = false;
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("JUP");
     await expect(runButton(page)).toBeEnabled();
+  });
+
+  test("a gateway error page is read as an outage, not as a parse error", async ({ page }) => {
+    await mockProviders(page);
+    await page.route("**/api/mint/**", (route) =>
+      route.fulfill({ status: 504, contentType: "text/html", body: "<html>504 Gateway Timeout</html>" }),
+    );
+    await page.goto(`/analyze/${JUP}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Couldn’t verify this mint");
+    await expect(page.getByText("The server didn’t answer in time (HTTP 504). Try again in a moment.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 
   test("a dropped connection says so and offers a retry", async ({ page }) => {
@@ -53,21 +67,21 @@ test.describe("opening an asset", () => {
   });
 
   test("a rate-limited market read retries on its own", async ({ page }) => {
-    let calls = 0;
+    let limited = true;
     await mockProviders(page);
-    await page.route("**/api/market/**", (route) => {
-      calls += 1;
-      return calls === 1
+    await page.route("**/api/market/**", (route) =>
+      limited
         ? route.fulfill({
             status: 429,
             json: { ok: false, error: { code: "rate_limited", message: "CoinGecko’s per-minute budget is spent.", retryAfterS: 2 } },
           })
-        : route.fulfill({ json: { ok: true, data: fixture.market } });
-    });
+        : route.fulfill({ json: { ok: true, data: fixture.market } }),
+    );
     await page.goto(`/analyze/${JUP}`);
     await expect(page.getByText(/Retrying on its own in \d s\./)).toBeVisible();
+    // the budget clears; no click is needed to pick it up
+    limited = false;
     await expect(page.getByRole("complementary").getByText("Pool reserves")).toBeVisible({ timeout: 6_000 });
-    expect(calls).toBe(2);
   });
 
   test("a damaged shared link opens the live asset and says so", async ({ page }) => {
