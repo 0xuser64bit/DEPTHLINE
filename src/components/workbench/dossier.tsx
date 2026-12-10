@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { AnalysisReport, Concentration, MarketQuality, MintVerification, Provenance } from "@/lib/types";
 import { formatNumber, formatPct, formatUsd, humanAmount } from "@/lib/calc/amount";
 import { SOURCE_LABEL, SourceGlyph, SourceMark, Tag, sourceDetail } from "@/components/ui/tag";
@@ -22,6 +23,7 @@ export function Dossier({
   market,
   marketLoading,
   marketError,
+  marketRetryAt,
   onRetryMarket,
   holders,
   holdersNote,
@@ -32,6 +34,8 @@ export function Dossier({
   market: MarketQuality | null;
   marketLoading: boolean;
   marketError: string | null;
+  /** when a rate-limited read will be retried on its own */
+  marketRetryAt: number | null;
   onRetryMarket: () => void;
   holders: Concentration | null;
   holdersNote: string | null;
@@ -67,7 +71,14 @@ export function Dossier({
         </Facts>
       </Group>
 
-      <MarketGroup market={m} loading={!report && marketLoading} error={report ? null : marketError} onRetry={onRetryMarket} fromReport={Boolean(report)} />
+      <MarketGroup
+        market={m}
+        loading={!report && marketLoading}
+        error={report ? null : marketError}
+        retryAt={report ? null : marketRetryAt}
+        onRetry={onRetryMarket}
+        fromReport={Boolean(report)}
+      />
 
       <HolderGroup
         concentration={h}
@@ -86,12 +97,14 @@ function MarketGroup({
   market,
   loading,
   error,
+  retryAt,
   onRetry,
   fromReport,
 }: {
   market: MarketQuality | null;
   loading: boolean;
   error: string | null;
+  retryAt: number | null;
   onRetry: () => void;
   fromReport: boolean;
 }) {
@@ -113,11 +126,12 @@ function MarketGroup({
             <p className="text-sm text-ink-2">
               {error ?? (fromReport ? "The reading was taken without market data." : "Market data is unavailable.")}
             </p>
+            {retryAt !== null ? <RetryCountdown at={retryAt} /> : null}
             <p className="mt-1 text-sm text-ink-3">The preflight can still run: capacity comes from live quotes.</p>
             {error ? (
               <Button size="sm" className="mt-3" onClick={onRetry}>
                 <RetryIcon />
-                Try again
+                {retryAt !== null ? "Try now" : "Try again"}
               </Button>
             ) : null}
           </div>
@@ -192,6 +206,21 @@ function MarketGroup({
       ) : null}
       <p className="mt-4 text-xs text-ink-3">Reserves show where liquidity sits, not how much of it executes. The reading measures that.</p>
     </Group>
+  );
+}
+
+/** "Retrying in 23 s", counting down to a scheduled retry. */
+function RetryCountdown({ at }: { at: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [at]);
+  const s = Math.max(0, Math.ceil((at - now) / 1000));
+  return (
+    <p className="mt-1 text-sm text-ink-2 tnum">
+      {s > 0 ? `Retrying on its own in ${s} s.` : "Retrying…"}
+    </p>
   );
 }
 

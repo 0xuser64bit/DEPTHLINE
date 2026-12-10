@@ -67,6 +67,9 @@ export interface Problem {
   next?: { href: string; label: string };
 }
 
+/** Rate-limited market reads retried without a click before the button is left to the reader. */
+const MAX_AUTO_RETRIES = 4;
+
 const NOT_A_MINT_TITLE: Record<string, string> = {
   "token-account": "This is a token account, not a mint",
   wallet: "This is a wallet, not a mint",
@@ -145,6 +148,9 @@ export function usePreflight(mintInput: string) {
 
   // ---- market structure ----------------------------------------------------
   const [marketAttempt, setMarketAttempt] = useState(0);
+  // When a rate-limited market read is retried on its own (null: not scheduled).
+  const [marketRetryAt, setMarketRetryAt] = useState<number | null>(null);
+  const autoRetries = useRef(0);
   useEffect(() => {
     if (!addressValid) return;
     let alive = true;
@@ -157,8 +163,16 @@ export function usePreflight(mintInput: string) {
         if (!alive || ctrl.signal.aborted) return;
         if (!body.ok) {
           setMarketError(body.error?.message ?? "Market data unavailable.");
+          // The keyless mirror's per-minute budget clears on its own: come
+          // back when the server says it will, a few times, without a click.
+          const wait = Number(body.error?.retryAfterS);
+          if (body.error?.code === "rate_limited" && Number.isFinite(wait) && autoRetries.current < MAX_AUTO_RETRIES) {
+            autoRetries.current += 1;
+            setMarketRetryAt(Date.now() + Math.max(1, wait) * 1000);
+          }
           return;
         }
+        autoRetries.current = 0;
         setMarket(body.data as MarketPayload);
         setMarketError(null);
       } catch (err) {
@@ -180,10 +194,17 @@ export function usePreflight(mintInput: string) {
   }, [mintInput, marketAttempt, addressValid]);
 
   const retryMarket = useCallback(() => {
+    setMarketRetryAt(null);
     setMarketLoading(true);
     setMarketError(null);
     setMarketAttempt((n) => n + 1);
   }, []);
+
+  useEffect(() => {
+    if (marketRetryAt === null) return;
+    const t = setTimeout(retryMarket, Math.max(0, marketRetryAt - Date.now()));
+    return () => clearTimeout(t);
+  }, [marketRetryAt, retryMarket]);
 
   // Holder fallback starts only once identity is resolved and no shared
   // report is loaded: with a keyed RPC its two reads share the RPC gate with
@@ -216,8 +237,10 @@ export function usePreflight(mintInput: string) {
 
   const holders = richer(holderRoute.data, market?.concentration ?? null);
   const holdersNote = holders ? null : (holderRoute.note ?? market?.concentrationNote ?? null);
-  // Either source may still produce a reading: wait for both before saying none exists.
-  const holdersLoading = !holders && (!holderRoute.settled || marketLoading);
+  // Either source may still produce a reading (the market read carries
+  // CoinGecko's distribution, and may be waiting out a rate limit): wait for
+  // both before saying none exists.
+  const holdersLoading = !holders && (!holderRoute.settled || marketLoading || marketRetryAt !== null);
 
   // The market read carries CoinGecko's honeypot check; fold it into the
   // identity it describes (the identity read leaves CoinGecko to it).
@@ -342,6 +365,7 @@ export function usePreflight(mintInput: string) {
   const retryIdentity = useCallback(() => {
     setPhase("loading");
     setPhaseError(null);
+    setMarketRetryAt(null);
     setMarketLoading(true);
     setMarketError(null);
     setMarketAttempt((n) => n + 1);
@@ -563,6 +587,7 @@ export function usePreflight(mintInput: string) {
     token,
     market: market?.market ?? null,
     marketError,
+    marketRetryAt,
     marketLoading,
     retryMarket,
     holders,

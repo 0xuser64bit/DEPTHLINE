@@ -78,6 +78,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
           market={p.market}
           marketLoading={p.marketLoading}
           marketError={p.marketError}
+          marketRetryAt={p.marketRetryAt}
           onRetryMarket={p.retryMarket}
           holders={p.holders}
           holdersNote={p.holdersNote}
