@@ -13,6 +13,12 @@ const BASE: Scenario = {
 };
 
 describe("scenario query sync", () => {
+  it("never takes a debt asset equal to the collateral from the URL", () => {
+    const usdc = { ...BASE, collateralMint: BASE.debtMint, debtMint: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB" };
+    const parsed = parseScenarioParams(new URLSearchParams(`exposure=1000&debt=${BASE.debtMint}`), usdc);
+    expect(parsed?.debtMint).toBe(usdc.debtMint);
+  });
+
   it("round-trips a scenario through search params", () => {
     const round = parseScenarioParams(scenarioToSearchParams(BASE), BASE);
     expect(round).toEqual(BASE);

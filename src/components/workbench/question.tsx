@@ -90,7 +90,7 @@ export function Question({
               className={cn(INLINE_FIELD, "cursor-pointer appearance-none pr-8")}
             >
               {DEBT_ASSETS.map((a) => (
-                <option key={a.mint} value={a.mint}>
+                <option key={a.mint} value={a.mint} disabled={a.mint === scenario.collateralMint}>
                   {a.label === "SOL (wrapped)" ? "SOL" : a.label}
                 </option>
               ))}

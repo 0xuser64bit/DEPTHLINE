@@ -101,7 +101,7 @@ export function parseScenarioParams(params: URLSearchParams, base: Scenario): Sc
   // display; otherwise the form's select would show a different asset than the
   // scenario executed against (and an unsupported mint fails schema validation).
   const debtRaw = params.get("debt");
-  const debtMint = debtRaw && isSupportedDebtMint(debtRaw) ? debtRaw : base.debtMint;
+  const debtMint = debtRaw && isSupportedDebtMint(debtRaw) && debtRaw !== base.collateralMint ? debtRaw : base.debtMint;
   return {
     ...base,
     exposureUsd: num("exposure", base.exposureUsd, 1, 1_000_000_000),

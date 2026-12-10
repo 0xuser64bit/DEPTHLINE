@@ -40,6 +40,11 @@ export function isSupportedDebtMint(mint: string): boolean {
   return DEBT_ASSETS.some((d) => d.mint === mint);
 }
 
+/** The asset a sale of `collateral` receives by default: USDC, unless the collateral is USDC. */
+export function defaultDebtFor(collateral: string): string {
+  return (DEBT_ASSETS.find((d) => d.mint !== collateral) ?? DEBT_ASSETS[0]).mint;
+}
+
 export function tokenProgramName(programId: string): string {
   if (programId === TOKEN_PROGRAM) return "spl-token";
   if (programId === TOKEN_2022_PROGRAM) return "token-2022";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { USDC_MINT, isValidSolanaAddress } from "@/lib/addr";
+import { defaultDebtFor, isValidSolanaAddress } from "@/lib/addr";
 import type {
   AnalysisReport,
   CapacityResult,
@@ -358,7 +358,7 @@ export function usePreflight(mintInput: string) {
     if (!identity) return null;
     return {
       collateralMint: mintInput,
-      debtMint: USDC_MINT,
+      debtMint: defaultDebtFor(mintInput),
       exposureUsd: 50_000,
       impactConstraintPct: 5,
       ladderUsd: defaultLadder(market?.market.totalReserveUsd ?? null),

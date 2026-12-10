@@ -12,6 +12,12 @@ export const SolanaAddress = z
 
 export const EngineSchema = z.enum(["onchain-dex", "aggregated-rfq"]);
 
+/** Selling a token into itself has no price impact to measure. */
+function distinctMints(s: { collateralMint: string; debtMint: string }) {
+  return s.collateralMint !== s.debtMint;
+}
+const SAME_MINT = { message: "The collateral and the asset the sale receives must be different tokens.", path: ["debtMint"] };
+
 export const ScenarioSchema = z.object({
   collateralMint: SolanaAddress,
   debtMint: SolanaAddress,
@@ -20,14 +26,14 @@ export const ScenarioSchema = z.object({
   ladderUsd: z.array(z.number().positive().max(1_000_000_000)).min(1).max(12),
   slippageBps: z.number().int().min(1).max(1000),
   engines: z.array(EngineSchema).min(1).max(2),
-});
+}).refine(distinctMints, SAME_MINT);
 export const QuoteRequestSchema = z.object({
   collateralMint: SolanaAddress,
   debtMint: SolanaAddress,
   sizeUsd: z.number().positive().max(1_000_000_000),
   slippageBps: z.number().int().min(1).max(1000),
   engine: EngineSchema,
-});
+}).refine(distinctMints, SAME_MINT);
 
 // ---- decoded share-link reports -------------------------------------------
 // Fragment links are untrusted input: anything in the URL can be crafted, so a
