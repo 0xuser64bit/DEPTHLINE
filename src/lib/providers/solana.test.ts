@@ -57,6 +57,46 @@ describe("solana adapter (fixtures)", () => {
     expect(m!.provenance.kind).toBe("onchain");
   });
 
+  // Recorded shapes (publicnode, Dec 2026): a wallet's data is raw base64,
+  // a program parses as "program", a token account as "account". Each is
+  // an answer ("not a mint"), not an upstream failure.
+  it.each([
+    [
+      "a wallet",
+      { owner: "11111111111111111111111111111111", executable: false, data: ["", "base64"] },
+      { kind: "wallet" },
+    ],
+    [
+      "a program",
+      {
+        owner: "BPFLoaderUpgradeab1e11111111111111111111111",
+        executable: true,
+        data: { parsed: { info: { programData: "3gvYRKWyXRR9xKWe1ZjPhLY5ZJRN7KDB4rFZFGoJfFk2" }, type: "program" }, program: "bpf-upgradeable-loader" },
+      },
+      { kind: "program" },
+    ],
+    [
+      "a token account",
+      {
+        owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        executable: false,
+        data: {
+          parsed: {
+            type: "account",
+            info: { mint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", owner: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM", state: "initialized" },
+          },
+          program: "spl-token",
+        },
+      },
+      { kind: "token-account", mint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" },
+    ],
+  ])("tells %s apart from a mint", async (_name, value, expected) => {
+    stubFetch(() => json(rpcOk({ value })));
+    const { inspectAccount, verifyMint } = await import("./solana");
+    expect(await inspectAccount("4Nd1mBQtrMJVYVfKf2PJy9NZ8Z1AtmR7unpCq8ig6qf4")).toEqual(expected);
+    expect(await verifyMint("4Nd1mBQtrMJVYVfKf2PJy9NZ8Z1AtmR7unpCq8ig6qf4")).toBeNull();
+  });
+
   it("returns null for a nonexistent account", async () => {
     stubFetch(() => json(rpcOk({ value: null })));
     const { verifyMint } = await import("./solana");

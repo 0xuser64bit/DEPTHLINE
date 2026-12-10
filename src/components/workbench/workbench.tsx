@@ -2,7 +2,7 @@
 
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { ArrowLeftIcon, RetryIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, ChevronRightIcon, RetryIcon } from "@/components/ui/icons";
 import { CONTAINER } from "@/components/shell/site-header";
 import { MintSearch } from "@/components/mint-search";
 import { RememberPreflight } from "@/components/recents";
@@ -117,6 +117,12 @@ function Unreadable({
         {problem?.detail ? <p className="mt-3 max-w-xl text-base text-ink-2">{problem.detail}</p> : null}
         <p className="addr mt-4 text-sm break-all text-ink-3">{mint}</p>
         <div className="mt-7 flex flex-wrap gap-3">
+          {problem?.next ? (
+            <ButtonLink variant="primary" href={problem.next.href}>
+              {problem.next.label}
+              <ChevronRightIcon size={16} />
+            </ButtonLink>
+          ) : null}
           {onRetry && problem?.retryable ? (
             <Button variant="primary" onClick={onRetry}>
               <RetryIcon />

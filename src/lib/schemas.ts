@@ -214,25 +214,38 @@ export const RpcResponse = z.object({
   error: z.object({ code: z.number(), message: z.string() }).optional(),
 });
 
-export const MintAccountInfo = z.object({
+/**
+ * getAccountInfo (jsonParsed) for any address. Only the envelope is
+ * required: a wallet's data is raw ["", "base64"] and a program's parses to
+ * something else entirely, and both are answers ("not a mint"), not
+ * malformed responses. The data is read with the shapes below.
+ */
+export const AccountInfo = z.object({
   value: z
     .object({
       owner: z.string(),
-      data: z.object({
-        parsed: z.object({
-          type: z.string(),
-          info: z.object({
-            decimals: z.number(),
-            supply: z.string(),
-            mintAuthority: z.string().nullable().optional(),
-            freezeAuthority: z.string().nullable().optional(),
-            isInitialized: z.boolean(),
-          }),
-        }),
-      }),
+      executable: z.boolean().optional(),
+      data: z.unknown(),
     })
     .nullable()
     .optional(),
+});
+
+export const ParsedMintData = z.object({
+  parsed: z.object({
+    type: z.literal("mint"),
+    info: z.object({
+      decimals: z.number(),
+      supply: z.string(),
+      mintAuthority: z.string().nullable().optional(),
+      freezeAuthority: z.string().nullable().optional(),
+      isInitialized: z.boolean(),
+    }),
+  }),
+});
+
+export const ParsedTokenAccountData = z.object({
+  parsed: z.object({ type: z.literal("account"), info: z.object({ mint: z.string() }) }),
 });
 
 export const LargestAccounts = z.object({

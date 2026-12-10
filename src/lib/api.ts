@@ -68,9 +68,16 @@ export function guard(req: NextRequest): NextResponse | null {
   return null;
 }
 
-export function errorResponse(code: string, message: string, status: number, details?: unknown) {
+/** `fields` are part of the public error (unlike `details`, which production strips). */
+export function errorResponse(
+  code: string,
+  message: string,
+  status: number,
+  details?: unknown,
+  fields?: Record<string, string>,
+) {
   return NextResponse.json(
-    { ok: false, error: { code, message, details: safeDetails(details) } },
+    { ok: false, error: { code, message, ...fields, details: safeDetails(details) } },
     { status, headers: NO_STORE },
   );
 }

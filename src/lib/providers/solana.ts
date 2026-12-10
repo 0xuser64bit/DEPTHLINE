@@ -14,7 +14,7 @@ import { env } from "@/lib/env";
 import { log } from "@/lib/log";
 import { tokenProgramName } from "@/lib/addr";
 import type { HolderAccount, MintVerification, Provenance } from "@/lib/types";
-import { LargestAccounts, MintAccountInfo, RpcResponse } from "@/lib/schemas";
+import { AccountInfo, LargestAccounts, ParsedMintData, ParsedTokenAccountData, RpcResponse } from "@/lib/schemas";
 import { cacheGetWithMeta, cacheSet, cached } from "@/lib/cache";
 import { Gate } from "./gate";
 import { ProviderError } from "./http";
@@ -158,33 +158,72 @@ async function rpcCall<T extends z.ZodTypeAny>(
   });
 }
 
+const SYSTEM_PROGRAM = "11111111111111111111111111111111";
+
+/** What an address holds, for telling a reader what they pasted. */
+export type AccountKind =
+  | { kind: "mint"; mint: MintVerification }
+  | { kind: "missing" }
+  /** a token account (a holder's balance); `mint` is the token it holds */
+  | { kind: "token-account"; mint: string }
+  | { kind: "wallet" }
+  | { kind: "program" }
+  | { kind: "other" };
+
 /**
- * Verify a mint account; returns null when the account does not exist.
- * Cached 60s (value + provenance timestamp): decimals/authorities are
- * effectively immutable, supply is display-only within the freshness
- * window, and every caller (mint page, quote, ladder, report) reuses it.
+ * Read an address and say what it is. Cached 60s (value + provenance
+ * timestamp): decimals/authorities are effectively immutable, supply is
+ * display-only within the freshness window, and every caller (mint page,
+ * quote, ladder, report) reuses it.
  */
-export async function verifyMint(address: string): Promise<MintVerification | null> {
-  return cached(`solana:mint:${address}`, 60_000, async () => {
-    const result = await rpcCall("getAccountInfo", [address, { encoding: "jsonParsed" }], MintAccountInfo);
+export async function inspectAccount(address: string): Promise<AccountKind> {
+  return cached(`solana:account:${address}`, 60_000, async (): Promise<AccountKind> => {
+    const result = await rpcCall("getAccountInfo", [address, { encoding: "jsonParsed" }], AccountInfo);
     const value = result.value;
-    if (!value) return null;
-    const info = value.data.parsed.info;
-    if (!info || value.data.parsed.type !== "mint") {
-      return null;
+    if (!value) return { kind: "missing" };
+    // Data that says it is a mint or a token account must parse as one; a
+    // malformed answer is an upstream fault, never "not a mint".
+    const type = parsedType(value.data);
+    if (type === "mint") {
+      const mint = ParsedMintData.safeParse(value.data);
+      if (!mint.success) throw new ProviderError("rpc:getAccountInfo → response schema mismatch", undefined, mint.error.issues);
+      const info = mint.data.parsed.info;
+      return {
+        kind: "mint",
+        mint: {
+          address,
+          exists: true,
+          program: tokenProgramName(value.owner),
+          decimals: info.decimals,
+          supplyRaw: info.supply,
+          mintAuthority: info.mintAuthority ?? null,
+          freezeAuthority: info.freezeAuthority ?? null,
+          isInitialized: info.isInitialized,
+          provenance: rpcProvenance(),
+        } satisfies MintVerification,
+      };
     }
-    return {
-      address,
-      exists: true,
-      program: tokenProgramName(value.owner),
-      decimals: info.decimals,
-      supplyRaw: info.supply,
-      mintAuthority: info.mintAuthority ?? null,
-      freezeAuthority: info.freezeAuthority ?? null,
-      isInitialized: info.isInitialized,
-      provenance: rpcProvenance(),
-    } satisfies MintVerification;
+    if (type === "account") {
+      const account = ParsedTokenAccountData.safeParse(value.data);
+      if (!account.success) throw new ProviderError("rpc:getAccountInfo → response schema mismatch", undefined, account.error.issues);
+      return { kind: "token-account", mint: account.data.parsed.info.mint };
+    }
+    if (value.executable) return { kind: "program" };
+    if (value.owner === SYSTEM_PROGRAM) return { kind: "wallet" };
+    return { kind: "other" };
   });
+}
+
+function parsedType(data: unknown): unknown {
+  if (!data || typeof data !== "object" || !("parsed" in data)) return undefined;
+  const parsed = (data as { parsed: unknown }).parsed;
+  return parsed && typeof parsed === "object" && "type" in parsed ? (parsed as { type: unknown }).type : undefined;
+}
+
+/** Verify a mint account; null when the address holds no mint. */
+export async function verifyMint(address: string): Promise<MintVerification | null> {
+  const account = await inspectAccount(address);
+  return account.kind === "mint" ? account.mint : null;
 }
 
 const UINT_RE = /^\d+$/;

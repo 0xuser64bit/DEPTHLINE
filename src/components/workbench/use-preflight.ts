@@ -63,7 +63,15 @@ export interface Problem {
   title: string;
   detail?: string;
   retryable?: boolean;
+  /** where the reader most likely meant to go (a token account's mint) */
+  next?: { href: string; label: string };
 }
+
+const NOT_A_MINT_TITLE: Record<string, string> = {
+  "token-account": "This is a token account, not a mint",
+  wallet: "This is a wallet, not a mint",
+  program: "This is a program, not a mint",
+};
 
 /** Fetch with an overall timeout plus any caller signal; whichever fires first wins. */
 async function fetchWithTimeout(url: string, ms: number, caller?: AbortSignal, init?: RequestInit): Promise<Response> {
@@ -276,20 +284,33 @@ export function usePreflight(mintInput: string) {
         if (!body.ok) {
           marketAbortRef.current?.abort();
           setPhase("invalid");
-          setPhaseError({
-            title:
-              body.error?.code === "not_found"
-                ? "No mint at this address"
-                : body.error?.code === "invalid_address"
-                  ? "That isn’t a Solana mint address"
-                  : "Couldn’t verify this mint",
-            detail:
-              body.error?.code === "not_found"
-                ? "Solana has no token mint at this address. Check it was copied in full, and that it is the token’s mint rather than a wallet or a token account."
-                : body.error?.message,
-            // A wrong/absent mint won't appear on retry; upstream failures might.
-            retryable: body.error?.code !== "not_found" && body.error?.code !== "invalid_address",
-          });
+          const code: string | undefined = body.error?.code;
+          const kind: string | undefined = body.error?.kind;
+          const heldMint: string | undefined = body.error?.mint;
+          setPhaseError(
+            code === "not_a_mint"
+              ? {
+                  title: NOT_A_MINT_TITLE[kind ?? ""] ?? "No mint at this address",
+                  detail:
+                    kind === "token-account" && heldMint
+                      ? "It holds one holder’s balance of a token. The preflight reads the token itself, by its mint address."
+                      : `${body.error.message} The preflight needs the token’s mint address, which a block explorer shows on the token’s page.`,
+                  next:
+                    kind === "token-account" && heldMint && isValidSolanaAddress(heldMint)
+                      ? { href: `/analyze/${heldMint}`, label: "Preflight the token it holds" }
+                      : undefined,
+                }
+              : code === "not_found"
+                ? {
+                    title: "No mint at this address",
+                    detail:
+                      "Solana has no account at this address. Check it was copied in full, and that it is the token’s mint rather than a wallet or a token account.",
+                  }
+                : code === "invalid_address"
+                  ? { title: "That isn’t a Solana mint address", detail: body.error?.message }
+                  : // Upstream failures may clear on retry; a wrong address won't.
+                    { title: "Couldn’t verify this mint", detail: body.error?.message, retryable: true },
+          );
           return;
         }
         setIdentity(body.data as IdentityPayload);
