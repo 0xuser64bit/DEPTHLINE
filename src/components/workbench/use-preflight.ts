@@ -421,7 +421,19 @@ export function usePreflight(mintInput: string) {
         if (!res.ok || !res.body) {
           const errBody = await res.json().catch(() => null);
           setPhase("ready");
-          setRunError({ title: "The quote run was rejected", detail: errBody?.error?.message ?? `HTTP ${res.status}` });
+          // 4xx: the request was refused (busy, invalid); 5xx: it failed on
+          // the way and may clear on a second try.
+          setRunError({
+            title:
+              res.status === 429
+                ? "Too many runs at once"
+                : res.status >= 500
+                  ? "The quote run couldn’t start"
+                  : "The quote run was rejected",
+            detail:
+              (errBody?.error?.message ?? `HTTP ${res.status}`) +
+              (res.status >= 500 && !/try again|retry/i.test(errBody?.error?.message ?? "") ? " Try again in a moment." : ""),
+          });
           return;
         }
 
