@@ -57,6 +57,11 @@ export async function coingeckoConcentration(mint: string): Promise<Concentratio
   return concentrationFromAccounts(cg.accounts, "coingecko-holders", cgProvenance(cg.retrievedAt));
 }
 
+function lowerFirst(s: string): string {
+  // "CoinGecko" keeps its capital
+  return s.startsWith("CoinGecko") ? s : s.charAt(0).toLowerCase() + s.slice(1);
+}
+
 /** Why no account-level holder list exists, in the reader's terms. */
 export function accountLevelGap(): string {
   const cg = coingeckoTier() === "analyst" ? "CoinGecko returned no top holders" : "CoinGecko’s holder list needs an Analyst key";
@@ -88,8 +93,15 @@ export async function fetchConcentration(
   }
 
   if (opts.distribution !== false) {
-    const dist = distributionConcentration(await tokenInfo(mint).catch(() => null));
+    const info = await tokenInfo(mint).catch(() => undefined);
+    const dist = distributionConcentration(info ?? null);
     if (dist) return { concentration: dist, note: null };
+    if (info === undefined) {
+      return {
+        concentration: null,
+        note: `No holder data is available: CoinGecko’s distribution couldn’t be read just now (its keyless service may be rate-limited), ${lowerFirst(accountLevelGap())}`,
+      };
+    }
   }
   return { concentration: null, note: `No holder data is available: ${accountLevelGap()}` };
 }

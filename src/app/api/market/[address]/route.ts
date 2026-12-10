@@ -34,10 +34,11 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
     // deepest pool's address. Info and Analyst holders are independent —
     // started now, awaited after.
     const marketPromise = fetchMarketQuality(address, wantOhlcv);
-    const infoPromise = tokenInfo(address).catch(() => null);
+    // undefined: the read failed (keyless rate limit, outage); null: none
+    const infoPromise = tokenInfo(address).catch(() => undefined);
     const holdersPromise = wantHolders ? coingeckoConcentration(address) : Promise.resolve(null);
     const [market, info, cgHolders] = await Promise.all([marketPromise, infoPromise, holdersPromise]);
-    const concentration = wantHolders ? (cgHolders ?? distributionConcentration(info)) : null;
+    const concentration = wantHolders ? (cgHolders ?? distributionConcentration(info ?? null)) : null;
 
     return okResponse({
       market,
@@ -45,7 +46,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
         ? { honeypot: info.honeypot, gtScore: info.gtScore, coingeckoId: info.coingeckoId, provenance: info.provenance }
         : null,
       concentration,
-      concentrationNote: wantHolders && !concentration ? "CoinGecko reported no holder data for this token." : null,
+      concentrationNote:
+        wantHolders && !concentration
+          ? info === undefined
+            ? "CoinGecko’s holder data couldn’t be read just now (its keyless service may be rate-limited). Retry shortly."
+            : "CoinGecko reported no holder data for this token."
+          : null,
     });
   } catch (err) {
     log.error("market route failed", { address, error: err instanceof Error ? err.message : String(err) });
