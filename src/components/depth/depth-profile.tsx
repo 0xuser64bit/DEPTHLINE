@@ -75,6 +75,7 @@ export function DepthProfile({
 
   const narrow = width < 560;
   const W = width;
+  // Mirrored by the wrapper's CSS height: change both together.
   const H = Math.round(Math.min(compact ? 360 : 470, Math.max(narrow ? 300 : 340, W * (compact ? 0.4 : 0.46))));
   const PAD = { l: narrow ? 38 : 46, r: narrow ? 10 : 16, t: 46, b: 30 };
   const x0 = PAD.l + G;
@@ -270,10 +271,20 @@ export function DepthProfile({
   const ariaSummary = summarize({ state, seabed, capacityUsd, scenario, failed: model.failed.length });
 
   return (
-    <figure className={cn("w-full", className)}>
+    <figure className={cn("@container w-full", className)}>
+      {/* The plot's height follows its width (H below). It is reserved in
+          CSS from the container's width, so the server render, drawn before
+          the width is measured, already takes the box it will have and
+          nothing beneath it moves when the page hydrates. */}
       <div
         ref={wrapRef}
-        className={cn("relative w-full rounded-xs focus-visible:outline-offset-4", interactive && "cursor-crosshair")}
+        className={cn(
+          "relative w-full rounded-xs focus-visible:outline-offset-4",
+          compact
+            ? "h-[clamp(300px,40cqw,360px)] @min-[560px]:h-[clamp(340px,40cqw,360px)]"
+            : "h-[clamp(300px,46cqw,470px)] @min-[560px]:h-[clamp(340px,46cqw,470px)]",
+          interactive && "cursor-crosshair",
+        )}
         tabIndex={interactive ? 0 : undefined}
         role={interactive ? "group" : undefined}
         aria-label={interactive ? `${title}. ${ariaSummary} Use the arrow keys to read each sounding.` : undefined}
@@ -282,7 +293,7 @@ export function DepthProfile({
       >
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="block h-auto w-full select-none"
+          className="block size-full select-none"
           role="img"
           aria-label={`${title}. ${ariaSummary}`}
         >
