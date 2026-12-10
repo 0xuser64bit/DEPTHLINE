@@ -208,9 +208,12 @@ export function usePreflight(mintInput: string) {
 
   // Holder fallback starts only once identity is resolved and no shared
   // report is loaded: with a keyed RPC its two reads share the RPC gate with
-  // mint verification, and the dossier comes first.
+  // mint verification, and the dossier comes first. It is read once per
+  // identity: a reading opening or closing (every Run again) must not
+  // re-read it.
+  const holdersReadFor = useRef<IdentityPayload | null>(null);
   useEffect(() => {
-    if (!addressValid || !identity || report) return;
+    if (!addressValid || !identity || report || holdersReadFor.current === identity) return;
     let alive = true;
     const ctrl = new AbortController();
     (async () => {
@@ -227,7 +230,10 @@ export function usePreflight(mintInput: string) {
           note: err instanceof Error && err.name === "AbortError" ? "Holder lookup timed out." : "Holder lookup failed.",
         };
       }
-      if (alive && !ctrl.signal.aborted) setHolderRoute({ ...next, settled: true });
+      if (alive && !ctrl.signal.aborted) {
+        holdersReadFor.current = identity;
+        setHolderRoute({ ...next, settled: true });
+      }
     })();
     return () => {
       alive = false;
