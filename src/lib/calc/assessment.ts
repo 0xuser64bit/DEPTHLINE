@@ -137,7 +137,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       findings.push({
         id: "capacity.routes",
         severity: "info",
-        title: `Routes span ${routeLabels.size} venues`,
+        title: `Routes span ${routeLabels.size} ${routeLabels.size === 1 ? "venue" : "venues"}`,
         body: `Routes used: ${[...routeLabels].join(", ")}.${rfqPresent ? " The aggregated lane may include RFQ market-maker inventory (router ≠ metis) — labelled separately, never counted as pool liquidity." : ""}`,
         evidence: [{ label: "quote legs", provenance: { kind: "derived", spec: "CALCULATIONS.md §3" } }],
       });
@@ -234,12 +234,16 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
 
   // ---- market quality ---------------------------------------------------------
   if (market) {
+    const poolsTruncated = market.dataGaps.includes("pool-list-truncated-to-first-page");
     if (market.totalReserveUsd > 0) {
       findings.push({
         id: "market.reserve-vs-executable",
         severity: "info",
-        title: `Reserve liquidity ${formatUsd(market.totalReserveUsd, 0)} across ${market.pools.length} pools`,
-        body: "Pool reserves are TVL, not a sale price. The ladder above is the executable measure — reserves routinely overstate what’s sellable at size.",
+        // A full first page of pools means more exist: the total is a floor.
+        title: poolsTruncated
+          ? `Reserve liquidity at least ${formatUsd(market.totalReserveUsd, 0)}, across ${market.pools.length}+ pools`
+          : `Reserve liquidity ${formatUsd(market.totalReserveUsd, 0)} across ${market.pools.length} ${market.pools.length === 1 ? "pool" : "pools"}`,
+        body: `Pool reserves are TVL, not a sale price. The ladder above is the executable measure — reserves routinely overstate what’s sellable at size.${poolsTruncated ? " Only the largest pools were listed; smaller ones are not in this total." : ""}`,
         evidence: [
           { label: "pool discovery", provenance: market.pools[0]?.provenance ?? { kind: "unavailable", reason: "no pools" } },
         ],
@@ -301,7 +305,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
             debtPrice.source === "jupiter-price-v3"
               ? ({ kind: "jupiter", endpoint: "/price/v3", plan: debtPrice.plan ?? "keyless", retrievedAt: debtPrice.retrievedAt } as Provenance)
               : ({ kind: "coingecko", endpoint: "/onchain/.../tokens/{mint}", plan: "analyst", retrievedAt: debtPrice.retrievedAt } as Provenance),
-          value: `$${debtPrice.usdPrice}`,
+          value: `$${debtPrice.usdPrice.toFixed(4)}`,
         },
       ],
     });

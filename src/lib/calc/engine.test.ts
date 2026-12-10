@@ -328,6 +328,46 @@ describe("assessment verdicts", () => {
     expect(peg.title).toContain("0.9880");
     expect(peg.severity).toBe("caution");
   });
+
+  it("the peg evidence shows a rounded price, not a raw float", () => {
+    const usdc = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+    const debtRef: ReferencePrice = { mint: usdc, usdPrice: 0.9998059550843676, source: "jupiter-price-v3", retrievedAt: 1 };
+    const f = assess({
+      ...base,
+      scenario: { ...scenario, debtMint: usdc },
+      prices: [COLL_REF, debtRef],
+      capacity: buildCapacity([healthy(1000, 1)], 25_000, 5),
+    });
+    expect(f.findings.find((x) => x.id === "peg.debt")!.evidence[0].value).toBe("$0.9998");
+  });
+
+  it("names one venue and one pool in the singular, and a full pool page as a floor", () => {
+    const pool = (reserveUsd: number): PoolSummary => ({
+      address: `P${reserveUsd}`,
+      dex: "orca",
+      baseMint: "C",
+      quoteMint: "unknown",
+      reserveUsd,
+      volumeUsd24h: 0,
+      priceUsd: 0.005,
+      provenance: { kind: "coingecko", endpoint: "/onchain/networks/solana/tokens/{mint}/pools", plan: "keyless-mirror", retrievedAt: 1 },
+    });
+    const market = (pools: PoolSummary[], dataGaps: string[] = []) => ({
+      pools,
+      totalReserveUsd: totalReserveUsd(pools),
+      volumeUsd24h: 0,
+      volatility: parkinsonVolatility(null, 30),
+      dataGaps,
+    });
+    const capacity = buildCapacity([healthy(1000, 1, 1)], 25_000, 5);
+    const one = assess({ ...base, market: market([pool(50_000)]), capacity }).findings;
+    expect(one.find((x) => x.id === "capacity.routes")!.title).toMatch(/1 venue$/);
+    expect(one.find((x) => x.id === "market.reserve-vs-executable")!.title).toBe("Reserve liquidity $50,000 across 1 pool");
+
+    const many = Array.from({ length: 20 }, (_, i) => pool(10_000 + i));
+    const full = assess({ ...base, market: market(many, ["pool-list-truncated-to-first-page"]), capacity }).findings;
+    expect(full.find((x) => x.id === "market.reserve-vs-executable")!.title).toMatch(/^Reserve liquidity at least \$[\d,]+, across 20\+ pools$/);
+  });
 });
 
 describe("ladder defaults", () => {

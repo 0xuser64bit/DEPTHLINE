@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { AnalysisReport, QuoteRow } from "@/lib/types";
+import type { AnalysisReport, QuoteRow, Scenario } from "@/lib/types";
 import { DEBT_ASSETS } from "@/lib/addr";
 import { encodeReportFragment } from "@/lib/share";
 import { ladderCsv } from "@/lib/export";
@@ -131,8 +131,7 @@ export function Readouts({ report }: { report: AnalysisReport }) {
   const { capacity, scenario, verdict } = report;
   const cap = capacity.maxObservedPassingUsd;
   const cliff = cliffUsd(report);
-  const quoted = capacity.rows.filter((r) => r.status === "quoted").length;
-  const failed = capacity.rows.length - quoted;
+  const soundings = soundingsReadout(capacity.rows, scenario);
   const untested = verdict === "capacity_unknown";
   const rest = cap !== null ? Math.max(0, scenario.exposureUsd - cap) : scenario.exposureUsd;
 
@@ -159,12 +158,39 @@ export function Readouts({ report }: { report: AnalysisReport }) {
       />
       <Readout
         term="Soundings"
-        value={`${quoted} of ${capacity.rows.length}`}
-        note={failed ? `${failed} returned no quote.` : "Every quote landed."}
+        value={soundings.value}
+        note={soundings.note}
         className="border-l max-lg:border-t"
       />
     </dl>
   );
+}
+
+/**
+ * Quotes that landed, out of every rung the run set out to sound. A
+ * configured rung with no row was never sounded: the run ended early (a
+ * dropped connection, or the server stopping after repeated failures), and
+ * the count must not read as complete.
+ */
+export function soundingsReadout(rows: QuoteRow[], scenario: Scenario): { value: string; note: string } {
+  const quoted = rows.filter((r) => r.status === "quoted").length;
+  const failed = rows.length - quoted;
+  const sounded = new Set(rows.map((r) => `${r.engine}:${r.sizeUsd}`));
+  const unsounded = scenario.engines.reduce(
+    (n, e) => n + scenario.ladderUsd.filter((s) => !sounded.has(`${e}:${s}`)).length,
+    0,
+  );
+  return {
+    value: `${quoted} of ${rows.length + unsounded}`,
+    note:
+      failed && unsounded
+        ? `${failed} returned no quote; ${unsounded} never sounded.`
+        : failed
+          ? `${failed} returned no quote.`
+          : unsounded
+            ? `${unsounded} never sounded: the run ended early.`
+            : "Every quote landed.",
+  };
 }
 
 function Readout({
