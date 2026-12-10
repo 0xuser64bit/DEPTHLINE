@@ -327,9 +327,16 @@ export function usePreflight(mintInput: string) {
     setHolderRoute({ data: null, note: null, settled: false });
   }, []);
 
-  const defaultScenario = useMemo<Scenario | null>(() => {
+  // The URL's scenario is read once, as the page opens. Afterwards the URL
+  // only mirrors state and is never read back: re-reading it let the
+  // mirror's own write (made before market data arrived) override the
+  // ladder fitted to the observed liquidity.
+  const [urlParams] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search)));
+
+  /** What the page asks when the reader has changed nothing. */
+  const baseScenario = useMemo<Scenario | null>(() => {
     if (!identity) return null;
-    const base: Scenario = {
+    return {
       collateralMint: mintInput,
       debtMint: USDC_MINT,
       exposureUsd: 50_000,
@@ -338,23 +345,26 @@ export function usePreflight(mintInput: string) {
       slippageBps: 50,
       engines: ["onchain-dex"],
     };
-    // A scenario carried in the URL (shared or refreshed) takes precedence.
-    const fromUrl =
-      typeof window !== "undefined" ? parseScenarioParams(new URLSearchParams(window.location.search), base) : null;
-    return fromUrl ?? base;
   }, [identity, market, mintInput]);
+  // A scenario carried in the URL (shared or refreshed) takes precedence;
+  // fields it leaves out follow the defaults, the fitted ladder included.
+  const defaultScenario = useMemo(
+    () => (baseScenario && urlParams ? (parseScenarioParams(urlParams, baseScenario) ?? baseScenario) : baseScenario),
+    [baseScenario, urlParams],
+  );
   const scenario = scenarioOverride ?? defaultScenario;
   const scenarioStale = Boolean(scenario && runScenario && !sameScenario(scenario, runScenario));
 
-  // Mirror the scenario into the URL (replaceState — no history spam) so a
-  // configured scenario is shareable and survives a refresh. Skipped while a
-  // report is loaded, whose own link already encodes the state.
+  // Mirror a changed scenario into the URL (replaceState — no history spam)
+  // so it is shareable and survives a refresh; an unchanged one leaves the
+  // address clean. Skipped while a reading is open: a shared one's link
+  // lives in the fragment, which a rewrite would drop.
   useEffect(() => {
-    if (!scenario || phase === "report") return;
-    const params = scenarioToSearchParams(scenario);
-    const url = `${window.location.pathname}?${params.toString()}`;
-    window.history.replaceState(null, "", url);
-  }, [scenario, phase]);
+    if (!scenario || !baseScenario || phase === "report") return;
+    const { pathname, search } = window.location;
+    const query = sameScenario(scenario, baseScenario) ? "" : `?${scenarioToSearchParams(scenario).toString()}`;
+    if (search !== query) window.history.replaceState(null, "", `${pathname}${query}`);
+  }, [scenario, baseScenario, phase]);
 
   // ---- ladder run (NDJSON stream) -------------------------------------------
   /**
