@@ -1,0 +1,100 @@
+import { JUP, cutRun, exposureField, expect, fixture, limitField, mockProviders, recordedRun, runButton, test } from "./support";
+
+const reading = fixture.ladder.at(-1) as { type: "report"; id: string; report: { capacity: { rows: unknown[] } } };
+
+test.describe("a preflight run", () => {
+  test("streams soundings, lands a verdict, and keeps it across a reload", async ({ page }) => {
+    await mockProviders(page);
+    await page.goto(`/analyze/${JUP}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("JUP");
+    await expect(page.getByRole("heading", { name: "No reading yet" })).toBeVisible();
+
+    await runButton(page).click();
+    await expect(page.getByRole("button", { name: "Stop" })).toBeFocused();
+    const verdict = page.locator("#reading-h");
+    await expect(verdict).toHaveText("All $50,000 sells within your 5% limit.");
+    // focus follows the run to its answer
+    await expect(verdict).toBeFocused();
+    await expect(page.getByRole("table")).toContainText("$250,000");
+    await expect(runButton(page)).toHaveText("Run again");
+    await expect(page).toHaveURL(/#r1\./);
+
+    await page.reload();
+    await expect(verdict).toHaveText("All $50,000 sells within your 5% limit.");
+  });
+
+  test("Stop keeps the soundings that landed and says no verdict was formed", async ({ page }) => {
+    await mockProviders(page, { ladder: [recordedRun(400)] });
+    await page.goto(`/analyze/${JUP}`);
+    await runButton(page).click();
+    await expect(page.getByText(/^Sounding [1-9] of \d+$/)).toBeVisible();
+    await page.getByRole("button", { name: "Stop" }).click();
+    await expect(page.getByText("Run stopped. The soundings shown are partial and no reading was assembled.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Soundings so far" })).toBeFocused();
+    await expect(runButton(page)).toBeEnabled();
+  });
+
+  test("a question changed after the run marks the reading as answering the old one", async ({ page }) => {
+    await mockProviders(page);
+    await page.goto(`/analyze/${JUP}`);
+    await runButton(page).click();
+    await expect(page.locator("#reading-h")).toHaveText(/sells within/);
+
+    await limitField(page).fill("2");
+    await limitField(page).press("Tab");
+    await expect(runButton(page)).toHaveText("Run with these settings");
+    await expect(page.getByText("The reading below answers your previous question.")).toBeVisible();
+  });
+
+  test("Enter in a number commits it and runs with it", async ({ page }) => {
+    await mockProviders(page);
+    await page.goto(`/analyze/${JUP}`);
+    await exposureField(page).fill("25k");
+    await exposureField(page).press("Enter");
+    await expect(page.locator("#reading-h")).toBeVisible();
+    const sent = await page.evaluate(() => window.__ladderRequests[0]);
+    expect(sent.exposureUsd).toBe(25_000);
+  });
+});
+
+test.describe("a run that goes wrong", () => {
+  test("a refused start says why in a sentence", async ({ page }) => {
+    await mockProviders(page, {
+      ladder: [
+        {
+          status: 429,
+          body: JSON.stringify({ ok: false, error: { code: "too_many_runs", message: "Two runs from your network are already going." } }),
+        },
+      ],
+    });
+    await page.goto(`/analyze/${JUP}`);
+    await runButton(page).click();
+    const alert = page.getByRole("main").getByRole("alert");
+    await expect(alert).toContainText("Too many runs at once");
+    await expect(alert).toContainText("Two runs from your network are already going.");
+    await expect(runButton(page)).toBeEnabled();
+  });
+
+  test("a gateway timeout page is not shown as a parse error", async ({ page }) => {
+    await mockProviders(page, { ladder: [{ status: 504, body: "<html>504 Gateway Timeout</html>", contentType: "text/html" }] });
+    await page.goto(`/analyze/${JUP}`);
+    await runButton(page).click();
+    const alert = page.getByRole("main").getByRole("alert");
+    await expect(alert).toContainText("The quote run couldn’t start");
+    await expect(alert).toContainText("The server didn’t answer in time (HTTP 504). Try again in a moment.");
+  });
+
+  test("a stream cut short is assembled from the soundings that landed", async ({ page }) => {
+    await mockProviders(page, { ladder: [cutRun(3)] });
+    let posted: { rawQuotes: unknown[] } | null = null;
+    await page.route("**/api/report", async (route) => {
+      posted = route.request().postDataJSON();
+      await route.fulfill({ json: { ok: true, data: { id: reading.id, report: reading.report } } });
+    });
+    await page.goto(`/analyze/${JUP}`);
+    await runButton(page).click();
+    await expect(page.getByText(/The quote stream ended before the ladder finished \(3 soundings\)/)).toBeVisible();
+    await expect(page.locator("#reading-h")).toHaveText(/sells within/);
+    expect(posted!.rawQuotes).toHaveLength(3);
+  });
+});

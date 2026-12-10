@@ -1,0 +1,1811 @@
+{
+ "mint": {
+  "mint": {
+   "address": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+   "exists": true,
+   "program": "spl-token",
+   "decimals": 6,
+   "supplyRaw": "6861485334013623",
+   "mintAuthority": null,
+   "freezeAuthority": null,
+   "isInitialized": true,
+   "provenance": {
+    "kind": "onchain",
+    "source": "public-rpc",
+    "retrievedAt": 1796924790020
+   }
+  },
+  "token": {
+   "address": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+   "symbol": "JUP",
+   "name": "Jupiter",
+   "icon": "https://static.datapi.jup.ag/token-icons/12254fdd34fa9a0ad62075bd3872df61e28584f9519fe00c744b71b514d4c3d7.webp",
+   "organicScore": 97.19044478812432,
+   "organicScoreLabel": "high",
+   "provenance": {
+    "kind": "jupiter",
+    "endpoint": "/tokens/v2/search",
+    "plan": "keyless",
+    "retrievedAt": 1796924789982
+   }
+  },
+  "referencePrice": {
+   "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+   "usdPrice": 0.19824868841992832,
+   "source": "jupiter-price-v3",
+   "endpoint": "/tokens/v2/search",
+   "plan": "keyless",
+   "retrievedAt": 1796924789982,
+   "blockId": "479888549",
+   "decimals": 6
+  }
+ },
+ "market": {
+  "market": {
+   "pools": [
+    {
+     "address": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+     "dex": "meteora",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 1368129.5054,
+     "volumeUsd24h": 979565.04118073,
+     "priceUsd": 0.197498978,
+     "createdAt": 1710817903000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz",
+     "dex": "orca",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 416557.2468,
+     "volumeUsd24h": 1551994.5649933,
+     "priceUsd": 0.1979854243,
+     "createdAt": 1777593603000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "2QrWsSWrGvoAqkDC5XSGqjS752RWLaopqAaGrbugSxBL",
+     "dex": "meteora",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 297103.3406,
+     "volumeUsd24h": 62944.9412093741,
+     "priceUsd": 0.1995049713,
+     "createdAt": 1710817903000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "HfgjZDmexhFVD28Vkb1NbQwWeXP3uDcVTLPjSGHmRHhL",
+     "dex": "meteora",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 178208.3064,
+     "volumeUsd24h": 161631.037594429,
+     "priceUsd": 0.1986412122,
+     "createdAt": 1716847920000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "HdsFGjjY46twFKjqHqUyT2bnRS4XCo1HaExts5CSNprU",
+     "dex": "meteora",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 161981.1441,
+     "volumeUsd24h": 71573.383615039,
+     "priceUsd": 0.1988042726,
+     "createdAt": 1713957120000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "6cDtJkcJKFEsGDhptmgvy3XtbwyRqnW3GoGcmnwVzJ7U",
+     "dex": "meteora",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 157258.0654,
+     "volumeUsd24h": 33167.1391394471,
+     "priceUsd": 0.200732489,
+     "createdAt": 1710817903000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "3xNGdc58axYtrJ64STQz5TrdQWVtWHLR888iRBbWZnEe",
+     "dex": "meteora",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 115127.8877,
+     "volumeUsd24h": 28385.8065134179,
+     "priceUsd": 0.1703353769,
+     "createdAt": 1761396180000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "AUgbdzNob9S8MiVHm4Qruqz3VsZGoqtMZnSzv45juDbL",
+     "dex": "meteora",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 77622.311,
+     "volumeUsd24h": 1877.7174853005,
+     "priceUsd": 0.1984768161,
+     "createdAt": 1710817903000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW",
+     "dex": "zerofi",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 57256.7696,
+     "volumeUsd24h": 181819.78873068,
+     "priceUsd": 0.1980228332,
+     "createdAt": 1781569535000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "EZVkeboWeXygtq8LMyENHyXdF5wpYrtExRNH9UwB1qYw",
+     "dex": "raydium-clmm",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 38753.8333,
+     "volumeUsd24h": 94213.2477952484,
+     "priceUsd": 0.1980104506,
+     "createdAt": 1707357875000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "4Ui9QdDNuUaAGqCPcDSp191QrixLzQiLxJ1Gnqvz3szP",
+     "dex": "orca",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 33594.7924,
+     "volumeUsd24h": 84202.8964158094,
+     "priceUsd": 0.1972579343,
+     "createdAt": 1777593603000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "3v2am7LrJD3Vc3XN6b6gH8whQqXbR3u2La3N4BdCzxu3",
+     "dex": "raydium-clmm",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 31141.5572,
+     "volumeUsd24h": 1079.4398948828,
+     "priceUsd": 0.2008118642,
+     "createdAt": 1707357875000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "EoFtFBgdBXzKeqZc5dtYGvnKicWEvfEZGTZQM9eFTJ6b",
+     "dex": "meteora",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 30701.6509,
+     "volumeUsd24h": 2466.2338054779,
+     "priceUsd": 0.1724672049,
+     "createdAt": 1761624120000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "BdFK8v9bVSe9pSXSdGZfL4pzjRpeSyfrkePGiM1cZEdt",
+     "dex": "raydium",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 25356.4141,
+     "volumeUsd24h": 768.2885872774,
+     "priceUsd": 0.0000714442544,
+     "createdAt": 1788689813000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "Hk25q7zys179Awoyaa15DVT8DmLECwyha1F8Drp3r9Bj",
+     "dex": "meteora",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 16300.263,
+     "volumeUsd24h": 1504.2566377195,
+     "priceUsd": 0.1695412989,
+     "createdAt": 1761164314000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "Eio6hAieGTAmKgfvbEfbnXke6o5kfEd74tqHm2Z9SFjf",
+     "dex": "meteora",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 15798.3174,
+     "volumeUsd24h": 58674.8224836504,
+     "priceUsd": 0.1987482856,
+     "createdAt": 1777593603000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "9ZpFyuMaHjSbM8feuarrWf4VZN2gmLxtwEc3e471n1KN",
+     "dex": "raydium-clmm",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 13746.6029,
+     "volumeUsd24h": 7187.7404129341,
+     "priceUsd": 0.1981960717,
+     "createdAt": 1708718401000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "BhQEFZCRnWKQ21LEt4DUby7fKynfmLVJcNjfHNqjEF61",
+     "dex": "meteora",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 12410.4771,
+     "volumeUsd24h": 9302.5576939979,
+     "priceUsd": 0.1989960396,
+     "createdAt": 1716304920000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "7qt1qBnQ5CNNpMH1no6jYAzuyazP5QWXsUZB7dot5kga",
+     "dex": "meteora",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 9384.381,
+     "volumeUsd24h": 2811.9412289889,
+     "priceUsd": 0.1988675582,
+     "createdAt": 1777593672000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    },
+    {
+     "address": "6sT1fW2omQZxvUVnfrqSULdrauZ7tGDgdBcZcZF3Fu73",
+     "dex": "meteora",
+     "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "quoteMint": "unknown",
+     "reserveUsd": 7892.6412,
+     "volumeUsd24h": 9233.2543771238,
+     "priceUsd": 1.0018238486,
+     "createdAt": 1720289031000,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791159
+     }
+    }
+   ],
+   "totalReserveUsd": 3064325.5075000003,
+   "volumeUsd24h": 3344404.099794829,
+   "volatility": {
+    "annualizedParkinson": 1.143276657050554,
+    "windowDays": 30,
+    "candleCount": 90,
+    "provenance": {
+     "kind": "derived",
+     "spec": "CALCULATIONS.md §5 parkinson-volatility"
+    }
+   },
+   "dataGaps": [
+    "pool-list-truncated-to-first-page"
+   ]
+  },
+  "token": {
+   "honeypot": null,
+   "gtScore": 89.6103896103896,
+   "coingeckoId": "jupiter-exchange-solana",
+   "provenance": {
+    "kind": "coingecko",
+    "endpoint": "/onchain/networks/solana/tokens/{mint}/info",
+    "plan": "keyless-mirror",
+    "retrievedAt": 1796924791467
+   }
+  },
+  "concentration": {
+   "accounts": [],
+   "top5SharePct": null,
+   "top10SharePct": 64.7005,
+   "basis": "coingecko-distribution",
+   "holderCount": 824806,
+   "provenance": {
+    "kind": "coingecko",
+    "endpoint": "/onchain/networks/solana/tokens/{mint}/info",
+    "plan": "keyless-mirror",
+    "retrievedAt": 1796924791467
+   }
+  },
+  "concentrationNote": null
+ },
+ "holders": {
+  "concentration": null,
+  "note": "No holder data is available: CoinGecko’s holder list needs an Analyst key, and an onchain snapshot needs a Helius key or a private RPC (public RPCs refuse it)."
+ },
+ "ladder": [
+  {
+   "type": "mints",
+   "collateral": {
+    "address": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "exists": true,
+    "program": "spl-token",
+    "decimals": 6,
+    "supplyRaw": "6861485334013623",
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "isInitialized": true,
+    "provenance": {
+     "kind": "onchain",
+     "source": "public-rpc",
+     "retrievedAt": 1796924790020
+    }
+   },
+   "debt": {
+    "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "exists": true,
+    "program": "spl-token",
+    "decimals": 6,
+    "supplyRaw": "8400869423929168",
+    "mintAuthority": "BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG",
+    "freezeAuthority": "7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar",
+    "isInitialized": true,
+    "provenance": {
+     "kind": "onchain",
+     "source": "public-rpc",
+     "retrievedAt": 1796924798508
+    }
+   }
+  },
+  {
+   "type": "meta",
+   "startedAt": 1796924798509,
+   "sizes": [
+    1000,
+    5000,
+    10000,
+    25000,
+    50000,
+    100000,
+    250000
+   ],
+   "engines": [
+    "onchain-dex"
+   ]
+  },
+  {
+   "type": "price",
+   "collateral": {
+    "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "usdPrice": 0.1986596561181633,
+    "decimals": 6,
+    "source": "jupiter-price-v3",
+    "plan": "keyless",
+    "retrievedAt": 1796924798393,
+    "blockId": "479888625"
+   },
+   "debt": {
+    "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "usdPrice": 0.999759202130338,
+    "decimals": 6,
+    "source": "jupiter-price-v3",
+    "plan": "keyless",
+    "retrievedAt": 1796924798393,
+    "blockId": "479888642"
+   }
+  },
+  {
+   "type": "row",
+   "row": {
+    "sizeUsd": 1000,
+    "engine": "onchain-dex",
+    "status": "quoted",
+    "inputRaw": "5033734677",
+    "quoteAt": 1796924800264,
+    "inputUsd": 999.999999922894,
+    "outRaw": "999179520",
+    "outputUsd": 998.9389197001741,
+    "referenceOutputUsd": 999.999999922894,
+    "shortfallUsd": 1.061080222719852,
+    "shortfallPct": 0.10610802228016676,
+    "apiPriceImpactPct": 0.0010610802228015284,
+    "worstCaseOutputRaw": "994183623",
+    "worstCaseUsd": 993.9442257015287,
+    "legs": [
+     {
+      "label": "Whirlpool",
+      "percent": 71.51
+     },
+     {
+      "label": "Scorch",
+      "percent": 23.63
+     },
+     {
+      "label": "Raydium CLMM",
+      "percent": 4.86
+     },
+     {
+      "label": "BisonFi",
+      "percent": 100
+     }
+    ]
+   }
+  },
+  {
+   "type": "row",
+   "row": {
+    "sizeUsd": 5000,
+    "engine": "onchain-dex",
+    "status": "quoted",
+    "inputRaw": "25168673387",
+    "quoteAt": 1796924802102,
+    "inputUsd": 5000.000000011788,
+    "outRaw": "4993296261",
+    "outputUsd": 4992.093885897761,
+    "referenceOutputUsd": 5000.000000011788,
+    "shortfallUsd": 7.906114114027332,
+    "shortfallPct": 0.15812228228017386,
+    "apiPriceImpactPct": 0,
+    "worstCaseOutputRaw": "4968329780",
+    "worstCaseUsd": 4967.1334167731975,
+    "legs": [
+     {
+      "label": "Scorch",
+      "percent": 62.93
+     },
+     {
+      "label": "Whirlpool",
+      "percent": 37.07
+     },
+     {
+      "label": "BisonFi",
+      "percent": 100
+     }
+    ]
+   }
+  },
+  {
+   "type": "row",
+   "row": {
+    "sizeUsd": 10000,
+    "engine": "onchain-dex",
+    "status": "quoted",
+    "inputRaw": "50337346774",
+    "quoteAt": 1796924804244,
+    "inputUsd": 10000.000000023576,
+    "outRaw": "9979390674",
+    "outputUsd": 9976.987657985175,
+    "referenceOutputUsd": 10000.000000023576,
+    "shortfallUsd": 23.012342038400675,
+    "shortfallPct": 0.2301234203834642,
+    "apiPriceImpactPct": 0.00022988315938301997,
+    "worstCaseOutputRaw": "9929493721",
+    "worstCaseUsd": 9927.10272006516,
+    "legs": [
+     {
+      "label": "Scorch",
+      "percent": 56.65
+     },
+     {
+      "label": "Whirlpool",
+      "percent": 43.35
+     },
+     {
+      "label": "BisonFi",
+      "percent": 100
+     }
+    ]
+   }
+  },
+  {
+   "type": "row",
+   "row": {
+    "sizeUsd": 25000,
+    "engine": "onchain-dex",
+    "status": "quoted",
+    "inputRaw": "125843366935",
+    "quoteAt": 1796924806443,
+    "inputUsd": 25000.000000058943,
+    "outRaw": "24895132976",
+    "outputUsd": 24889.138281014428,
+    "referenceOutputUsd": 25000.000000058943,
+    "shortfallUsd": 110.86171904451476,
+    "shortfallPct": 0.4434468761770135,
+    "apiPriceImpactPct": 0.0023675465868141154,
+    "worstCaseOutputRaw": "24770657312",
+    "worstCaseUsd": 24764.692590489143,
+    "legs": [
+     {
+      "label": "Scorch",
+      "percent": 63.22
+     },
+     {
+      "label": "Whirlpool",
+      "percent": 36.78
+     },
+     {
+      "label": "BisonFi",
+      "percent": 100
+     }
+    ]
+   }
+  },
+  {
+   "type": "row",
+   "row": {
+    "sizeUsd": 50000,
+    "engine": "onchain-dex",
+    "status": "quoted",
+    "inputRaw": "251686733869",
+    "quoteAt": 1796924808553,
+    "inputUsd": 49999.99999991922,
+    "outRaw": "49703710854",
+    "outputUsd": 49691.74230631206,
+    "referenceOutputUsd": 49999.99999991922,
+    "shortfallUsd": 308.2576936071637,
+    "shortfallPct": 0.6165153872153234,
+    "apiPriceImpactPct": 0.0051024343175216655,
+    "worstCaseOutputRaw": "49455192300",
+    "worstCaseUsd": 49443.28359505044,
+    "legs": [
+     {
+      "label": "Scorch",
+      "percent": 39.17
+     },
+     {
+      "label": "Meteora DLMM",
+      "percent": 41.78
+     },
+     {
+      "label": "Whirlpool",
+      "percent": 19.05
+     },
+     {
+      "label": "BisonFi",
+      "percent": 68.61
+     },
+     {
+      "label": "Whirlpool",
+      "percent": 31.39
+     }
+    ]
+   }
+  },
+  {
+   "type": "row",
+   "row": {
+    "sizeUsd": 100000,
+    "engine": "onchain-dex",
+    "status": "quoted",
+    "inputRaw": "503373467739",
+    "quoteAt": 1796924810597,
+    "inputUsd": 100000.00000003711,
+    "outRaw": "98879210059",
+    "outputUsd": 98855.40015586393,
+    "referenceOutputUsd": 100000.00000003711,
+    "shortfallUsd": 1144.599844173179,
+    "shortfallPct": 1.1445998441727543,
+    "apiPriceImpactPct": 0.010388925757711252,
+    "worstCaseOutputRaw": "98384814009",
+    "worstCaseUsd": 98361.12315537954,
+    "legs": [
+     {
+      "label": "Meteora DLMM",
+      "percent": 42
+     },
+     {
+      "label": "Scorch",
+      "percent": 36.06
+     },
+     {
+      "label": "Whirlpool",
+      "percent": 21.94
+     },
+     {
+      "label": "BisonFi",
+      "percent": 100
+     }
+    ]
+   }
+  },
+  {
+   "type": "row",
+   "row": {
+    "sizeUsd": 250000,
+    "engine": "onchain-dex",
+    "status": "quoted",
+    "inputRaw": "1258433669350",
+    "quoteAt": 1796924812708,
+    "inputUsd": 250000.00000058944,
+    "outRaw": "243538777532",
+    "outputUsd": 243480.13391319022,
+    "referenceOutputUsd": 250000.00000058944,
+    "shortfallUsd": 6519.866087399219,
+    "shortfallPct": 2.6079464349535386,
+    "apiPriceImpactPct": 0.025089779601924357,
+    "worstCaseOutputRaw": "242321083645",
+    "worstCaseUsd": 242262.73324428409,
+    "legs": [
+     {
+      "label": "Meteora DLMM",
+      "percent": 53.35
+     },
+     {
+      "label": "Scorch",
+      "percent": 23.83
+     },
+     {
+      "label": "Whirlpool",
+      "percent": 22.82
+     },
+     {
+      "label": "BisonFi",
+      "percent": 69.98
+     },
+     {
+      "label": "Whirlpool",
+      "percent": 30.02
+     }
+    ]
+   }
+  },
+  {
+   "type": "capacity",
+   "capacity": {
+    "rows": [
+     {
+      "sizeUsd": 1000,
+      "engine": "onchain-dex",
+      "status": "quoted",
+      "inputRaw": "5033734677",
+      "quoteAt": 1796924800264,
+      "inputUsd": 999.999999922894,
+      "outRaw": "999179520",
+      "outputUsd": 998.9389197001741,
+      "referenceOutputUsd": 999.999999922894,
+      "shortfallUsd": 1.061080222719852,
+      "shortfallPct": 0.10610802228016676,
+      "apiPriceImpactPct": 0.0010610802228015284,
+      "worstCaseOutputRaw": "994183623",
+      "worstCaseUsd": 993.9442257015287,
+      "legs": [
+       {
+        "label": "Whirlpool",
+        "percent": 71.51
+       },
+       {
+        "label": "Scorch",
+        "percent": 23.63
+       },
+       {
+        "label": "Raydium CLMM",
+        "percent": 4.86
+       },
+       {
+        "label": "BisonFi",
+        "percent": 100
+       }
+      ]
+     },
+     {
+      "sizeUsd": 5000,
+      "engine": "onchain-dex",
+      "status": "quoted",
+      "inputRaw": "25168673387",
+      "quoteAt": 1796924802102,
+      "inputUsd": 5000.000000011788,
+      "outRaw": "4993296261",
+      "outputUsd": 4992.093885897761,
+      "referenceOutputUsd": 5000.000000011788,
+      "shortfallUsd": 7.906114114027332,
+      "shortfallPct": 0.15812228228017386,
+      "apiPriceImpactPct": 0,
+      "worstCaseOutputRaw": "4968329780",
+      "worstCaseUsd": 4967.1334167731975,
+      "legs": [
+       {
+        "label": "Scorch",
+        "percent": 62.93
+       },
+       {
+        "label": "Whirlpool",
+        "percent": 37.07
+       },
+       {
+        "label": "BisonFi",
+        "percent": 100
+       }
+      ]
+     },
+     {
+      "sizeUsd": 10000,
+      "engine": "onchain-dex",
+      "status": "quoted",
+      "inputRaw": "50337346774",
+      "quoteAt": 1796924804244,
+      "inputUsd": 10000.000000023576,
+      "outRaw": "9979390674",
+      "outputUsd": 9976.987657985175,
+      "referenceOutputUsd": 10000.000000023576,
+      "shortfallUsd": 23.012342038400675,
+      "shortfallPct": 0.2301234203834642,
+      "apiPriceImpactPct": 0.00022988315938301997,
+      "worstCaseOutputRaw": "9929493721",
+      "worstCaseUsd": 9927.10272006516,
+      "legs": [
+       {
+        "label": "Scorch",
+        "percent": 56.65
+       },
+       {
+        "label": "Whirlpool",
+        "percent": 43.35
+       },
+       {
+        "label": "BisonFi",
+        "percent": 100
+       }
+      ]
+     },
+     {
+      "sizeUsd": 25000,
+      "engine": "onchain-dex",
+      "status": "quoted",
+      "inputRaw": "125843366935",
+      "quoteAt": 1796924806443,
+      "inputUsd": 25000.000000058943,
+      "outRaw": "24895132976",
+      "outputUsd": 24889.138281014428,
+      "referenceOutputUsd": 25000.000000058943,
+      "shortfallUsd": 110.86171904451476,
+      "shortfallPct": 0.4434468761770135,
+      "apiPriceImpactPct": 0.0023675465868141154,
+      "worstCaseOutputRaw": "24770657312",
+      "worstCaseUsd": 24764.692590489143,
+      "legs": [
+       {
+        "label": "Scorch",
+        "percent": 63.22
+       },
+       {
+        "label": "Whirlpool",
+        "percent": 36.78
+       },
+       {
+        "label": "BisonFi",
+        "percent": 100
+       }
+      ]
+     },
+     {
+      "sizeUsd": 50000,
+      "engine": "onchain-dex",
+      "status": "quoted",
+      "inputRaw": "251686733869",
+      "quoteAt": 1796924808553,
+      "inputUsd": 49999.99999991922,
+      "outRaw": "49703710854",
+      "outputUsd": 49691.74230631206,
+      "referenceOutputUsd": 49999.99999991922,
+      "shortfallUsd": 308.2576936071637,
+      "shortfallPct": 0.6165153872153234,
+      "apiPriceImpactPct": 0.0051024343175216655,
+      "worstCaseOutputRaw": "49455192300",
+      "worstCaseUsd": 49443.28359505044,
+      "legs": [
+       {
+        "label": "Scorch",
+        "percent": 39.17
+       },
+       {
+        "label": "Meteora DLMM",
+        "percent": 41.78
+       },
+       {
+        "label": "Whirlpool",
+        "percent": 19.05
+       },
+       {
+        "label": "BisonFi",
+        "percent": 68.61
+       },
+       {
+        "label": "Whirlpool",
+        "percent": 31.39
+       }
+      ]
+     },
+     {
+      "sizeUsd": 100000,
+      "engine": "onchain-dex",
+      "status": "quoted",
+      "inputRaw": "503373467739",
+      "quoteAt": 1796924810597,
+      "inputUsd": 100000.00000003711,
+      "outRaw": "98879210059",
+      "outputUsd": 98855.40015586393,
+      "referenceOutputUsd": 100000.00000003711,
+      "shortfallUsd": 1144.599844173179,
+      "shortfallPct": 1.1445998441727543,
+      "apiPriceImpactPct": 0.010388925757711252,
+      "worstCaseOutputRaw": "98384814009",
+      "worstCaseUsd": 98361.12315537954,
+      "legs": [
+       {
+        "label": "Meteora DLMM",
+        "percent": 42
+       },
+       {
+        "label": "Scorch",
+        "percent": 36.06
+       },
+       {
+        "label": "Whirlpool",
+        "percent": 21.94
+       },
+       {
+        "label": "BisonFi",
+        "percent": 100
+       }
+      ]
+     },
+     {
+      "sizeUsd": 250000,
+      "engine": "onchain-dex",
+      "status": "quoted",
+      "inputRaw": "1258433669350",
+      "quoteAt": 1796924812708,
+      "inputUsd": 250000.00000058944,
+      "outRaw": "243538777532",
+      "outputUsd": 243480.13391319022,
+      "referenceOutputUsd": 250000.00000058944,
+      "shortfallUsd": 6519.866087399219,
+      "shortfallPct": 2.6079464349535386,
+      "apiPriceImpactPct": 0.025089779601924357,
+      "worstCaseOutputRaw": "242321083645",
+      "worstCaseUsd": 242262.73324428409,
+      "legs": [
+       {
+        "label": "Meteora DLMM",
+        "percent": 53.35
+       },
+       {
+        "label": "Scorch",
+        "percent": 23.83
+       },
+       {
+        "label": "Whirlpool",
+        "percent": 22.82
+       },
+       {
+        "label": "BisonFi",
+        "percent": 69.98
+       },
+       {
+        "label": "Whirlpool",
+        "percent": 30.02
+       }
+      ]
+     }
+    ],
+    "maxObservedPassingUsd": 250000,
+    "cliffIndex": null,
+    "uncoveredUsd": 0,
+    "boundNote": "Every size tested up to $250,000 passed within 5%, so capacity is at least $250,000. The true maximum is unknown because nothing larger was tested"
+   }
+  },
+  {
+   "type": "report",
+   "id": "1f49dk4cdvlh",
+   "report": {
+    "version": "1",
+    "createdAt": 1796924812719,
+    "scenario": {
+     "collateralMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "debtMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "exposureUsd": 50000,
+     "impactConstraintPct": 5,
+     "ladderUsd": [
+      1000,
+      5000,
+      10000,
+      25000,
+      50000,
+      100000,
+      250000
+     ],
+     "slippageBps": 50,
+     "engines": [
+      "onchain-dex"
+     ]
+    },
+    "identity": {
+     "mint": {
+      "address": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "exists": true,
+      "program": "spl-token",
+      "decimals": 6,
+      "supplyRaw": "6861485334013623",
+      "mintAuthority": null,
+      "freezeAuthority": null,
+      "isInitialized": true,
+      "provenance": {
+       "kind": "onchain",
+       "source": "public-rpc",
+       "retrievedAt": 1796924790020
+      }
+     },
+     "token": {
+      "address": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "symbol": "JUP",
+      "name": "Jupiter",
+      "icon": "https://static.datapi.jup.ag/token-icons/12254fdd34fa9a0ad62075bd3872df61e28584f9519fe00c744b71b514d4c3d7.webp",
+      "organicScore": 97.19044478812432,
+      "organicScoreLabel": "high",
+      "gtScore": 89.6103896103896,
+      "coingeckoId": "jupiter-exchange-solana",
+      "provenance": {
+       "kind": "jupiter",
+       "endpoint": "/tokens/v2/search",
+       "plan": "keyless",
+       "retrievedAt": 1796924789982
+      }
+     }
+    },
+    "referencePrices": [
+     {
+      "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "usdPrice": 0.1986596561181633,
+      "decimals": 6,
+      "source": "jupiter-price-v3",
+      "plan": "keyless",
+      "retrievedAt": 1796924798393,
+      "blockId": "479888625"
+     },
+     {
+      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "usdPrice": 0.999759202130338,
+      "decimals": 6,
+      "source": "jupiter-price-v3",
+      "plan": "keyless",
+      "retrievedAt": 1796924798393,
+      "blockId": "479888642"
+     }
+    ],
+    "marketQuality": {
+     "pools": [
+      {
+       "address": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+       "dex": "meteora",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 1368129.5054,
+       "volumeUsd24h": 979565.04118073,
+       "priceUsd": 0.197498978,
+       "createdAt": 1710817903000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz",
+       "dex": "orca",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 416557.2468,
+       "volumeUsd24h": 1551994.5649933,
+       "priceUsd": 0.1979854243,
+       "createdAt": 1777593603000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "2QrWsSWrGvoAqkDC5XSGqjS752RWLaopqAaGrbugSxBL",
+       "dex": "meteora",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 297103.3406,
+       "volumeUsd24h": 62944.9412093741,
+       "priceUsd": 0.1995049713,
+       "createdAt": 1710817903000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "HfgjZDmexhFVD28Vkb1NbQwWeXP3uDcVTLPjSGHmRHhL",
+       "dex": "meteora",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 178208.3064,
+       "volumeUsd24h": 161631.037594429,
+       "priceUsd": 0.1986412122,
+       "createdAt": 1716847920000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "HdsFGjjY46twFKjqHqUyT2bnRS4XCo1HaExts5CSNprU",
+       "dex": "meteora",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 161981.1441,
+       "volumeUsd24h": 71573.383615039,
+       "priceUsd": 0.1988042726,
+       "createdAt": 1713957120000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "6cDtJkcJKFEsGDhptmgvy3XtbwyRqnW3GoGcmnwVzJ7U",
+       "dex": "meteora",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 157258.0654,
+       "volumeUsd24h": 33167.1391394471,
+       "priceUsd": 0.200732489,
+       "createdAt": 1710817903000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "3xNGdc58axYtrJ64STQz5TrdQWVtWHLR888iRBbWZnEe",
+       "dex": "meteora",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 115127.8877,
+       "volumeUsd24h": 28385.8065134179,
+       "priceUsd": 0.1703353769,
+       "createdAt": 1761396180000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "AUgbdzNob9S8MiVHm4Qruqz3VsZGoqtMZnSzv45juDbL",
+       "dex": "meteora",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 77622.311,
+       "volumeUsd24h": 1877.7174853005,
+       "priceUsd": 0.1984768161,
+       "createdAt": 1710817903000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW",
+       "dex": "zerofi",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 57256.7696,
+       "volumeUsd24h": 181819.78873068,
+       "priceUsd": 0.1980228332,
+       "createdAt": 1781569535000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "EZVkeboWeXygtq8LMyENHyXdF5wpYrtExRNH9UwB1qYw",
+       "dex": "raydium-clmm",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 38753.8333,
+       "volumeUsd24h": 94213.2477952484,
+       "priceUsd": 0.1980104506,
+       "createdAt": 1707357875000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "4Ui9QdDNuUaAGqCPcDSp191QrixLzQiLxJ1Gnqvz3szP",
+       "dex": "orca",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 33594.7924,
+       "volumeUsd24h": 84202.8964158094,
+       "priceUsd": 0.1972579343,
+       "createdAt": 1777593603000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "3v2am7LrJD3Vc3XN6b6gH8whQqXbR3u2La3N4BdCzxu3",
+       "dex": "raydium-clmm",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 31141.5572,
+       "volumeUsd24h": 1079.4398948828,
+       "priceUsd": 0.2008118642,
+       "createdAt": 1707357875000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "EoFtFBgdBXzKeqZc5dtYGvnKicWEvfEZGTZQM9eFTJ6b",
+       "dex": "meteora",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 30701.6509,
+       "volumeUsd24h": 2466.2338054779,
+       "priceUsd": 0.1724672049,
+       "createdAt": 1761624120000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "BdFK8v9bVSe9pSXSdGZfL4pzjRpeSyfrkePGiM1cZEdt",
+       "dex": "raydium",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 25356.4141,
+       "volumeUsd24h": 768.2885872774,
+       "priceUsd": 0.0000714442544,
+       "createdAt": 1788689813000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "Hk25q7zys179Awoyaa15DVT8DmLECwyha1F8Drp3r9Bj",
+       "dex": "meteora",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 16300.263,
+       "volumeUsd24h": 1504.2566377195,
+       "priceUsd": 0.1695412989,
+       "createdAt": 1761164314000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "Eio6hAieGTAmKgfvbEfbnXke6o5kfEd74tqHm2Z9SFjf",
+       "dex": "meteora",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 15798.3174,
+       "volumeUsd24h": 58674.8224836504,
+       "priceUsd": 0.1987482856,
+       "createdAt": 1777593603000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "9ZpFyuMaHjSbM8feuarrWf4VZN2gmLxtwEc3e471n1KN",
+       "dex": "raydium-clmm",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 13746.6029,
+       "volumeUsd24h": 7187.7404129341,
+       "priceUsd": 0.1981960717,
+       "createdAt": 1708718401000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "BhQEFZCRnWKQ21LEt4DUby7fKynfmLVJcNjfHNqjEF61",
+       "dex": "meteora",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 12410.4771,
+       "volumeUsd24h": 9302.5576939979,
+       "priceUsd": 0.1989960396,
+       "createdAt": 1716304920000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "7qt1qBnQ5CNNpMH1no6jYAzuyazP5QWXsUZB7dot5kga",
+       "dex": "meteora",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 9384.381,
+       "volumeUsd24h": 2811.9412289889,
+       "priceUsd": 0.1988675582,
+       "createdAt": 1777593672000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      },
+      {
+       "address": "6sT1fW2omQZxvUVnfrqSULdrauZ7tGDgdBcZcZF3Fu73",
+       "dex": "meteora",
+       "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+       "quoteMint": "unknown",
+       "reserveUsd": 7892.6412,
+       "volumeUsd24h": 9233.2543771238,
+       "priceUsd": 1.0018238486,
+       "createdAt": 1720289031000,
+       "provenance": {
+        "kind": "coingecko",
+        "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+        "plan": "keyless-mirror",
+        "retrievedAt": 1796924791159
+       }
+      }
+     ],
+     "totalReserveUsd": 3064325.5075000003,
+     "volumeUsd24h": 3344404.099794829,
+     "volatility": {
+      "annualizedParkinson": 1.143276657050554,
+      "windowDays": 30,
+      "candleCount": 90,
+      "provenance": {
+       "kind": "derived",
+       "spec": "CALCULATIONS.md §5 parkinson-volatility"
+      }
+     },
+     "dataGaps": [
+      "pool-list-truncated-to-first-page"
+     ]
+    },
+    "concentration": {
+     "accounts": [],
+     "top5SharePct": null,
+     "top10SharePct": 64.7005,
+     "basis": "coingecko-distribution",
+     "holderCount": 824806,
+     "provenance": {
+      "kind": "coingecko",
+      "endpoint": "/onchain/networks/solana/tokens/{mint}/info",
+      "plan": "keyless-mirror",
+      "retrievedAt": 1796924791467
+     }
+    },
+    "capacity": {
+     "rows": [
+      {
+       "sizeUsd": 1000,
+       "engine": "onchain-dex",
+       "status": "quoted",
+       "inputRaw": "5033734677",
+       "quoteAt": 1796924800264,
+       "inputUsd": 999.999999922894,
+       "outRaw": "999179520",
+       "outputUsd": 998.9389197001741,
+       "referenceOutputUsd": 999.999999922894,
+       "shortfallUsd": 1.061080222719852,
+       "shortfallPct": 0.10610802228016676,
+       "apiPriceImpactPct": 0.0010610802228015284,
+       "worstCaseOutputRaw": "994183623",
+       "worstCaseUsd": 993.9442257015287,
+       "legs": [
+        {
+         "label": "Whirlpool",
+         "percent": 71.51
+        },
+        {
+         "label": "Scorch",
+         "percent": 23.63
+        },
+        {
+         "label": "Raydium CLMM",
+         "percent": 4.86
+        },
+        {
+         "label": "BisonFi",
+         "percent": 100
+        }
+       ]
+      },
+      {
+       "sizeUsd": 5000,
+       "engine": "onchain-dex",
+       "status": "quoted",
+       "inputRaw": "25168673387",
+       "quoteAt": 1796924802102,
+       "inputUsd": 5000.000000011788,
+       "outRaw": "4993296261",
+       "outputUsd": 4992.093885897761,
+       "referenceOutputUsd": 5000.000000011788,
+       "shortfallUsd": 7.906114114027332,
+       "shortfallPct": 0.15812228228017386,
+       "apiPriceImpactPct": 0,
+       "worstCaseOutputRaw": "4968329780",
+       "worstCaseUsd": 4967.1334167731975,
+       "legs": [
+        {
+         "label": "Scorch",
+         "percent": 62.93
+        },
+        {
+         "label": "Whirlpool",
+         "percent": 37.07
+        },
+        {
+         "label": "BisonFi",
+         "percent": 100
+        }
+       ]
+      },
+      {
+       "sizeUsd": 10000,
+       "engine": "onchain-dex",
+       "status": "quoted",
+       "inputRaw": "50337346774",
+       "quoteAt": 1796924804244,
+       "inputUsd": 10000.000000023576,
+       "outRaw": "9979390674",
+       "outputUsd": 9976.987657985175,
+       "referenceOutputUsd": 10000.000000023576,
+       "shortfallUsd": 23.012342038400675,
+       "shortfallPct": 0.2301234203834642,
+       "apiPriceImpactPct": 0.00022988315938301997,
+       "worstCaseOutputRaw": "9929493721",
+       "worstCaseUsd": 9927.10272006516,
+       "legs": [
+        {
+         "label": "Scorch",
+         "percent": 56.65
+        },
+        {
+         "label": "Whirlpool",
+         "percent": 43.35
+        },
+        {
+         "label": "BisonFi",
+         "percent": 100
+        }
+       ]
+      },
+      {
+       "sizeUsd": 25000,
+       "engine": "onchain-dex",
+       "status": "quoted",
+       "inputRaw": "125843366935",
+       "quoteAt": 1796924806443,
+       "inputUsd": 25000.000000058943,
+       "outRaw": "24895132976",
+       "outputUsd": 24889.138281014428,
+       "referenceOutputUsd": 25000.000000058943,
+       "shortfallUsd": 110.86171904451476,
+       "shortfallPct": 0.4434468761770135,
+       "apiPriceImpactPct": 0.0023675465868141154,
+       "worstCaseOutputRaw": "24770657312",
+       "worstCaseUsd": 24764.692590489143,
+       "legs": [
+        {
+         "label": "Scorch",
+         "percent": 63.22
+        },
+        {
+         "label": "Whirlpool",
+         "percent": 36.78
+        },
+        {
+         "label": "BisonFi",
+         "percent": 100
+        }
+       ]
+      },
+      {
+       "sizeUsd": 50000,
+       "engine": "onchain-dex",
+       "status": "quoted",
+       "inputRaw": "251686733869",
+       "quoteAt": 1796924808553,
+       "inputUsd": 49999.99999991922,
+       "outRaw": "49703710854",
+       "outputUsd": 49691.74230631206,
+       "referenceOutputUsd": 49999.99999991922,
+       "shortfallUsd": 308.2576936071637,
+       "shortfallPct": 0.6165153872153234,
+       "apiPriceImpactPct": 0.0051024343175216655,
+       "worstCaseOutputRaw": "49455192300",
+       "worstCaseUsd": 49443.28359505044,
+       "legs": [
+        {
+         "label": "Scorch",
+         "percent": 39.17
+        },
+        {
+         "label": "Meteora DLMM",
+         "percent": 41.78
+        },
+        {
+         "label": "Whirlpool",
+         "percent": 19.05
+        },
+        {
+         "label": "BisonFi",
+         "percent": 68.61
+        },
+        {
+         "label": "Whirlpool",
+         "percent": 31.39
+        }
+       ]
+      },
+      {
+       "sizeUsd": 100000,
+       "engine": "onchain-dex",
+       "status": "quoted",
+       "inputRaw": "503373467739",
+       "quoteAt": 1796924810597,
+       "inputUsd": 100000.00000003711,
+       "outRaw": "98879210059",
+       "outputUsd": 98855.40015586393,
+       "referenceOutputUsd": 100000.00000003711,
+       "shortfallUsd": 1144.599844173179,
+       "shortfallPct": 1.1445998441727543,
+       "apiPriceImpactPct": 0.010388925757711252,
+       "worstCaseOutputRaw": "98384814009",
+       "worstCaseUsd": 98361.12315537954,
+       "legs": [
+        {
+         "label": "Meteora DLMM",
+         "percent": 42
+        },
+        {
+         "label": "Scorch",
+         "percent": 36.06
+        },
+        {
+         "label": "Whirlpool",
+         "percent": 21.94
+        },
+        {
+         "label": "BisonFi",
+         "percent": 100
+        }
+       ]
+      },
+      {
+       "sizeUsd": 250000,
+       "engine": "onchain-dex",
+       "status": "quoted",
+       "inputRaw": "1258433669350",
+       "quoteAt": 1796924812708,
+       "inputUsd": 250000.00000058944,
+       "outRaw": "243538777532",
+       "outputUsd": 243480.13391319022,
+       "referenceOutputUsd": 250000.00000058944,
+       "shortfallUsd": 6519.866087399219,
+       "shortfallPct": 2.6079464349535386,
+       "apiPriceImpactPct": 0.025089779601924357,
+       "worstCaseOutputRaw": "242321083645",
+       "worstCaseUsd": 242262.73324428409,
+       "legs": [
+        {
+         "label": "Meteora DLMM",
+         "percent": 53.35
+        },
+        {
+         "label": "Scorch",
+         "percent": 23.83
+        },
+        {
+         "label": "Whirlpool",
+         "percent": 22.82
+        },
+        {
+         "label": "BisonFi",
+         "percent": 69.98
+        },
+        {
+         "label": "Whirlpool",
+         "percent": 30.02
+        }
+       ]
+      }
+     ],
+     "maxObservedPassingUsd": 250000,
+     "cliffIndex": null,
+     "uncoveredUsd": 0,
+     "boundNote": "Every size tested up to $250,000 passed within 5%, so capacity is at least $250,000. The true maximum is unknown because nothing larger was tested"
+    },
+    "findings": [
+     {
+      "id": "capacity.observed",
+      "severity": "info",
+      "title": "Capacity covers your $50,000 exposure",
+      "body": "Every size tested up to $250,000 passed within 5%, so capacity is at least $250,000. The true maximum is unknown because nothing larger was tested. Quotes are a snapshot of current conditions, not a guarantee.",
+      "evidence": [
+       {
+        "label": "exposure",
+        "provenance": {
+         "kind": "user"
+        },
+        "value": "$50,000"
+       },
+       {
+        "label": "limit",
+        "provenance": {
+         "kind": "user"
+        },
+        "value": "≤ 5% execution cost"
+       },
+       {
+        "label": "cost at $50,000",
+        "provenance": {
+         "kind": "jupiter",
+         "endpoint": "/price/v3",
+         "plan": "keyless",
+         "retrievedAt": 1796924798393
+        },
+        "value": "0.62%"
+       }
+      ]
+     },
+     {
+      "id": "capacity.routes",
+      "severity": "info",
+      "title": "Routes span 5 venues",
+      "body": "Routes used: Whirlpool, Scorch, Raydium CLMM, BisonFi, Meteora DLMM.",
+      "evidence": [
+       {
+        "label": "quote legs",
+        "provenance": {
+         "kind": "derived",
+         "spec": "CALCULATIONS.md §3"
+        }
+       }
+      ]
+     },
+     {
+      "id": "authority.freeze-none",
+      "severity": "info",
+      "title": "No freeze authority",
+      "body": "No authority can freeze this token. Verified onchain.",
+      "evidence": [
+       {
+        "label": "mint verification",
+        "provenance": {
+         "kind": "onchain",
+         "source": "public-rpc",
+         "retrievedAt": 1796924790020
+        }
+       }
+      ]
+     },
+     {
+      "id": "concentration.top10",
+      "severity": "caution",
+      "title": "Top 10 holders hold 64.7%",
+      "body": "CoinGecko’s holder distribution, not an account list: exchange, vault and custody wallets count as holders, and one entity can hold several. Read it as a guide to concentration, not an accusation.",
+      "evidence": [
+       {
+        "label": "top 10 share",
+        "provenance": {
+         "kind": "coingecko",
+         "endpoint": "/onchain/networks/solana/tokens/{mint}/info",
+         "plan": "keyless-mirror",
+         "retrievedAt": 1796924791467
+        },
+        "value": "64.7%"
+       },
+       {
+        "label": "holders",
+        "provenance": {
+         "kind": "coingecko",
+         "endpoint": "/onchain/networks/solana/tokens/{mint}/info",
+         "plan": "keyless-mirror",
+         "retrievedAt": 1796924791467
+        },
+        "value": "824,806"
+       }
+      ]
+     },
+     {
+      "id": "market.reserve-vs-executable",
+      "severity": "info",
+      "title": "Reserve liquidity at least $3,064,326, across 20+ pools",
+      "body": "Pool reserves are TVL, not a sale price. The ladder above is the executable measure — reserves routinely overstate what’s sellable at size. Only the largest pools were listed; smaller ones are not in this total.",
+      "evidence": [
+       {
+        "label": "pool discovery",
+        "provenance": {
+         "kind": "coingecko",
+         "endpoint": "/onchain/networks/solana/tokens/{mint}/pools",
+         "plan": "keyless-mirror",
+         "retrievedAt": 1796924791159
+        }
+       }
+      ]
+     },
+     {
+      "id": "market.volatility",
+      "severity": "info",
+      "title": "Realized volatility ≈ 114% (annualized)",
+      "body": "Parkinson estimate from 30d of daily OHLCV (90 candles, most-liquid pool).",
+      "evidence": [
+       {
+        "label": "ohlcv",
+        "provenance": {
+         "kind": "derived",
+         "spec": "CALCULATIONS.md §5 parkinson-volatility"
+        }
+       }
+      ]
+     },
+     {
+      "id": "peg.debt",
+      "severity": "info",
+      "title": "Debt asset reference price 0.9998 (peg deviation 0.02%)",
+      "body": "Stablecoins are priced, never assumed at $1. Output is valued at the sourced price at quote time — peg drift moves the effective cost.",
+      "evidence": [
+       {
+        "label": "price source",
+        "provenance": {
+         "kind": "jupiter",
+         "endpoint": "/price/v3",
+         "plan": "keyless",
+         "retrievedAt": 1796924798393
+        },
+        "value": "$0.9998"
+       }
+      ]
+     }
+    ],
+    "verdict": "capacity_sufficient",
+    "dataCompleteness": {
+     "present": [
+      "token-identity",
+      "pool-discovery",
+      "volatility",
+      "holder-concentration",
+      "executable-quotes"
+     ],
+     "missing": []
+    }
+   }
+  }
+ ]
+}
