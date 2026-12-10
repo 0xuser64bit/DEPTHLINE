@@ -16,7 +16,7 @@ import type {
 import { defaultLadder } from "@/lib/calc/capacity";
 import { ladderEvents } from "@/lib/ladder-stream";
 import { rawQuotesFromRows } from "@/lib/raw-quotes";
-import { decodeReportFragment, parseScenarioParams, scenarioToSearchParams } from "@/lib/share";
+import { decodeReportFragment, encodeReportFragment, parseScenarioParams, scenarioToSearchParams } from "@/lib/share";
 
 /**
  * usePreflight — every request, stream and state transition behind the
@@ -383,9 +383,11 @@ export function usePreflight(mintInput: string) {
   // lives in the fragment, which a rewrite would drop.
   useEffect(() => {
     if (!scenario || !baseScenario || phase === "report") return;
-    const { pathname, search } = window.location;
+    const { pathname, search, hash } = window.location;
     const query = sameScenario(scenario, baseScenario) ? "" : `?${scenarioToSearchParams(scenario).toString()}`;
-    if (search !== query) window.history.replaceState(null, "", `${pathname}${query}`);
+    // a reading's fragment goes with the reading (a new run, or one that
+    // could not be opened)
+    if (search !== query || hash) window.history.replaceState(null, "", `${pathname}${query}`);
   }, [scenario, baseScenario, phase]);
 
   // ---- ladder run (NDJSON stream) -------------------------------------------
@@ -519,6 +521,16 @@ export function usePreflight(mintInput: string) {
         // The reading is assembled — present it. The decision is what the
         // reader waited for.
         setTimeout(scrollToReading, 80);
+        // Keep the reading in this history entry, as the same self-contained
+        // fragment a shared link carries (it never reaches the server): Back,
+        // Forward and reload reopen it instead of a blank question that
+        // costs another run.
+        const page = window.location.pathname;
+        encodeReportFragment(assembled).then((fragment) => {
+          if (fragment && window.location.pathname === page) {
+            window.history.replaceState(null, "", `${page}${window.location.search}#${fragment}`);
+          }
+        });
       } catch (err) {
         if ((err as Error).name === "AbortError") {
           setPhase("ready");

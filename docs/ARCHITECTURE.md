@@ -95,6 +95,8 @@ The ladder stream ends with the assembled, persisted report and its ID;
 entry remains valid. Exports provide self-contained JSON, a printable assessment,
 and the raw ladder as CSV. The preferred share link places the complete report in a
 compressed URL fragment that is never sent to the server; the ID route is a fallback.
+A finished run writes the same fragment into its own history entry, so Back, Forward
+and reload reopen the reading rather than a blank question.
 
 ## 7. Why no database
 
