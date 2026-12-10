@@ -46,6 +46,25 @@ test.describe("a preflight run", () => {
     await expect(page.getByText("The reading below answers your previous question.")).toBeVisible();
   });
 
+  test("market data that lands after the run does not make the reading stale", async ({ page }) => {
+    // the market read is slow, and thin enough that it fits a different
+    // ladder; the reader runs before it arrives
+    const thin = structuredClone(fixture.market);
+    thin.market.totalReserveUsd = 8_000;
+    await mockProviders(page, { market: { delay: 2_500, json: { ok: true, data: thin } } });
+    await page.goto(`/analyze/${JUP}`);
+    await runButton(page).click();
+    await expect(page.locator("#reading-h")).toHaveText(/sells within/);
+    // the ladder's hint names the reserves once the market read has landed
+    await page.getByRole("button", { name: /Sizes, lanes and slippage/ }).click();
+    await expect(page.getByText("Fitting sizes to the $8,000 of pool reserves observed.", { exact: false })).toBeVisible({
+      timeout: 5_000,
+    });
+
+    await expect(runButton(page)).toHaveText("Run again");
+    await expect(page.getByText("The reading below answers your previous question.")).toHaveCount(0);
+  });
+
   test("Escape in a field of the question puts back the value it had", async ({ page }) => {
     await mockProviders(page);
     await page.goto(`/analyze/${JUP}`);

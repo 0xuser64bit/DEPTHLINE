@@ -441,7 +441,10 @@ export function usePreflight(mintInput: string) {
     async (next?: Scenario) => {
       const runSc = next ?? scenario;
       if (!runSc || !identity) return;
-      if (next) setScenarioOverride(next);
+      // The question asked is pinned: a fitted default that changes later
+      // (market data landing after the run started) must not turn the
+      // reading into an answer to "your previous question".
+      setScenarioOverride(runSc);
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
