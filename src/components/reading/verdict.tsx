@@ -210,10 +210,24 @@ export function ReadingActions({ report, reportId }: { report: AnalysisReport; r
     timer.current = setTimeout(() => setStatus(null), 3200);
   };
 
+  // The link is compressed ahead of the click: Safari only lets a page
+  // write the clipboard within the click itself, and an await on the
+  // compression first spent that permission ("Couldn’t copy").
+  const [encoded, setEncoded] = useState<{ report: AnalysisReport; fragment: string | null } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    encodeReportFragment(report).then((fragment) => {
+      if (alive) setEncoded({ report, fragment });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [report]);
+
   const copyLink = async () => {
     try {
       const base = `${window.location.origin}/analyze/${report.scenario.collateralMint}`;
-      const fragment = await encodeReportFragment(report);
+      const fragment = encoded?.report === report ? encoded.fragment : await encodeReportFragment(report);
       if (fragment) {
         await navigator.clipboard.writeText(`${base}#${fragment}`);
         say(true, "Link copied. The whole reading travels in it, so it never expires.");
