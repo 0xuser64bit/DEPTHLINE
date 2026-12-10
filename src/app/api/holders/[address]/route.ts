@@ -4,7 +4,11 @@ import { guard, errorResponse, okResponse } from "@/lib/api";
 import { fetchConcentration } from "@/lib/analysis/concentration";
 import { log } from "@/lib/log";
 
-/** Holder concentration. Preference: CoinGecko (wallet_tag) → onchain accounts. */
+/**
+ * Account-level holder concentration: CoinGecko top holders (wallet_tag) →
+ * onchain accounts. CoinGecko's distribution share comes with /api/market,
+ * which reads that token info anyway.
+ */
 export async function GET(req: NextRequest, ctx: { params: Promise<{ address: string }> }) {
   const blocked = guard(req);
   if (blocked) return blocked;
@@ -14,7 +18,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
   if (!parsed.success) return errorResponse("invalid_address", "Not a valid Solana address.", 400);
 
   try {
-    const { concentration, note } = await fetchConcentration(address);
+    const { concentration, note } = await fetchConcentration(address, { distribution: false });
     return okResponse({ concentration, note });
   } catch (err) {
     log.warn("holders route failed", { address, error: err instanceof Error ? err.message : String(err) });

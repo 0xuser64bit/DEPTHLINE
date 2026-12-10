@@ -125,11 +125,12 @@ export function buildReport(input: ReportRequestInput): AnalysisReport {
       key: "volatility",
       reason: marketQuality && marketQuality.pools.length > 0 ? "Insufficient OHLCV history" : "No pool data to sample OHLCV",
     });
-  if (concentration && concentration.accounts.length > 0) present.push("holder-concentration");
+  if (concentration && (concentration.accounts.length > 0 || concentration.top10SharePct !== null))
+    present.push("holder-concentration");
   else
     missing.push({
       key: "holder-concentration",
-      reason: "No holder snapshot available (CoinGecko Analyst plan or a responsive Solana RPC is required)",
+      reason: "No holder data available (CoinGecko reported none; account-level lists need an Analyst key, Helius or a private RPC)",
     });
   if (capacity.rows.some((r) => r.status === "quoted")) present.push("executable-quotes");
   else missing.push({ key: "executable-quotes", reason: "No quote succeeded at any tested size" });

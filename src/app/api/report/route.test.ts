@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   topTokenAccounts: vi.fn(),
   referencePrices: vi.fn(),
   tokenMeta: vi.fn(),
-  tokenSnapshot: vi.fn(),
+  tokenInfo: vi.fn(),
   tokenPools: vi.fn(),
   poolOhlcv: vi.fn(),
   topHolders: vi.fn(),
@@ -29,7 +29,7 @@ vi.mock("@/lib/providers/jupiter", () => ({
 }));
 
 vi.mock("@/lib/providers/coingecko", () => ({
-  tokenSnapshot: mocks.tokenSnapshot,
+  tokenInfo: mocks.tokenInfo,
   tokenPools: mocks.tokenPools,
   poolOhlcv: mocks.poolOhlcv,
   topHolders: mocks.topHolders,
@@ -63,7 +63,7 @@ beforeEach(() => {
     [DEBT]: { usdPrice: 1 },
   });
   mocks.tokenMeta.mockResolvedValue(null);
-  mocks.tokenSnapshot.mockResolvedValue(null);
+  mocks.tokenInfo.mockResolvedValue(null);
   mocks.tokenPools.mockResolvedValue([]);
   mocks.poolOhlcv.mockResolvedValue(null);
   mocks.topHolders.mockResolvedValue(null);

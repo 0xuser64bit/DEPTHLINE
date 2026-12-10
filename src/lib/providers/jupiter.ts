@@ -38,13 +38,18 @@ export interface PriceResult {
   blockId?: number;
   /** When the batch was actually fetched (preserved across cache hits). */
   retrievedAt: number;
+  /** Where it was read: the Price v3 endpoint, or the token search's copy of that feed. */
+  endpoint?: "/price/v3" | "/tokens/v2/search";
 }
+
+/** A reference price older than this is refetched, never displayed as current. */
+export const PRICE_TTL_MS = 10_000;
 
 export async function referencePrices(mints: string[]): Promise<Record<string, PriceResult>> {
   if (mints.length === 0) return {};
   // The id list is a set: order and repetition must not split the cache.
   const ids = [...new Set(mints)].sort().join(",");
-  const { value: d, retrievedAt } = await cachedWithMeta(`jup:price:${ids}`, 10_000, async () => {
+  const { value: d, retrievedAt } = await cachedWithMeta(`jup:price:${ids}`, PRICE_TTL_MS, async () => {
     const url = `${BASE}/price/v3?ids=${ids}`;
     const { data } = await gate.run(() =>
       fetchJson(url, JupPriceV3, { label: "jup:price/v3", init: { headers: headers() } }),
@@ -54,9 +59,33 @@ export async function referencePrices(mints: string[]): Promise<Record<string, P
   const out: Record<string, PriceResult> = {};
   for (const [mint, v] of Object.entries(d)) {
     if (typeof v.usdPrice !== "number" || !Number.isFinite(v.usdPrice) || v.usdPrice <= 0) continue;
-    out[mint] = { usdPrice: v.usdPrice, blockId: v.blockId, retrievedAt };
+    out[mint] = { usdPrice: v.usdPrice, blockId: v.blockId, retrievedAt, endpoint: "/price/v3" };
   }
   return out;
+}
+
+/**
+ * One mint's reference price for display. The token search already carries
+ * the Price v3 feed's value and block (verified identical), so when that
+ * search was fetched within the price TTL its copy is used: the page's
+ * identity read then spends one Jupiter request instead of two, and never
+ * waits a full pacing interval for the second. Older or absent → Price v3.
+ */
+export async function displayPrice(mint: string, meta: JupTokenMeta | null): Promise<PriceResult | null> {
+  if (
+    meta?.usdPrice != null &&
+    Number.isFinite(meta.usdPrice) &&
+    meta.usdPrice > 0 &&
+    Date.now() - meta.retrievedAt <= PRICE_TTL_MS
+  ) {
+    return {
+      usdPrice: meta.usdPrice,
+      blockId: meta.priceBlockId ?? undefined,
+      retrievedAt: meta.retrievedAt,
+      endpoint: "/tokens/v2/search",
+    };
+  }
+  return (await referencePrices([mint]))[mint] ?? null;
 }
 
 // ---- token metadata (Token API v2) ------------------------------------------
@@ -71,6 +100,8 @@ export interface JupTokenMeta {
   organicScoreLabel: "low" | "medium" | "high" | null;
   organicScore: number | null;
   tokenProgram: string | null;
+  usdPrice: number | null;
+  priceBlockId: number | null;
   retrievedAt: number;
 }
 
@@ -95,6 +126,8 @@ export async function tokenMeta(mint: string): Promise<JupTokenMeta | null> {
       organicScoreLabel:
         label === "low" || label === "medium" || label === "high" ? label : null,
       tokenProgram: row.tokenProgram ?? null,
+      usdPrice: row.usdPrice ?? null,
+      priceBlockId: row.priceBlockId ?? null,
       retrievedAt: Date.now(),
     } satisfies JupTokenMeta;
   });

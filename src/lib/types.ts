@@ -46,6 +46,8 @@ export interface ReferencePrice {
   source: "jupiter-price-v3" | "coingecko";
   retrievedAt: number;
   blockId?: string;
+  /** Where the feed was read (the token search carries the same Price v3 value and block) */
+  endpoint?: "/price/v3" | "/tokens/v2/search";
   /** Jupiter access tier at retrieval — provenance must not claim "free-key" keylessly */
   plan?: "free-key" | "keyless";
   /** provider-reported decimals; must match the verified mint or be flagged */
@@ -98,10 +100,18 @@ export interface HolderAccount {
 }
 
 export interface Concentration {
+  /** empty for the distribution basis, which reports shares, not accounts */
   accounts: HolderAccount[];
   top5SharePct: number | null;
   top10SharePct: number | null;
-  basis: "token-accounts" | "coingecko-holders";
+  /**
+   * coingecko-holders: labelled top holders (Analyst) · token-accounts: the
+   * largest token accounts onchain · coingecko-distribution: CoinGecko's
+   * top-10 share of supply, when neither account-level source is available
+   */
+  basis: "token-accounts" | "coingecko-holders" | "coingecko-distribution";
+  /** total holders, when the source reports it */
+  holderCount?: number | null;
   provenance: Provenance;
 }
 

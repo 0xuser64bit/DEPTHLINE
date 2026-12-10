@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { SolanaAddress } from "@/lib/schemas";
 import { verifyMint } from "@/lib/providers/solana";
-import { referencePrices } from "@/lib/providers/jupiter";
+import { displayPrice, tokenMeta } from "@/lib/providers/jupiter";
 import { fetchTokenIdentity } from "@/lib/analysis/identity";
 import { guard, errorResponse, okResponse } from "@/lib/api";
 import { jupiterPlanLabel } from "@/lib/env";
@@ -19,17 +19,19 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
 
   try {
     // Identity and price do not depend on onchain verification: start all
-    // three together. (The page loads market data in parallel anyway, so a
-    // nonexistent mint already costs provider reads there.)
-    const [mint, token, prices] = await Promise.all([
+    // three together. The token search is read once and serves both the
+    // identity and (while fresh) the price, so the first frame waits for
+    // one Jupiter request rather than two paced ~1–2s apart. CoinGecko's
+    // token info arrives with the market read instead (see that route).
+    const meta = tokenMeta(address).catch(() => null);
+    const [mint, token, price] = await Promise.all([
       verifyMint(address),
-      fetchTokenIdentity(address).catch(() => null),
-      referencePrices([address]).catch(() => ({}) as Record<string, { usdPrice: number; retrievedAt?: number }>),
+      fetchTokenIdentity(address, { meta, info: "fallback" }).catch(() => null),
+      meta.then((m) => displayPrice(address, m)).catch(() => null),
     ]);
     if (!mint) {
       return errorResponse("not_found", "No mint account exists at this address.", 404);
     }
-    const price = prices[address];
     return okResponse({
       mint,
       token,
@@ -38,8 +40,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
             mint: address,
             usdPrice: price.usdPrice,
             source: "jupiter-price-v3" as const,
+            endpoint: price.endpoint ?? "/price/v3",
             plan: jupiterPlanLabel(),
-            retrievedAt: price.retrievedAt ?? Date.now(),
+            retrievedAt: price.retrievedAt,
+            blockId: price.blockId !== undefined ? String(price.blockId) : undefined,
             decimals: mint.decimals,
           }
         : null,

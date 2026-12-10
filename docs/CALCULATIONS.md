@@ -98,9 +98,13 @@ configured order). For each size:
 
 ## 6. Concentration (account-level, limitations stated)
 
-From `getTokenLargestAccounts` (or CoinGecko top_holders when available):
+From CoinGecko top_holders (Analyst) or `getTokenLargestAccounts` (Helius or a private RPC —
+public RPCs refuse this method, so keyless deployments never attempt it):
 - `topAccountShare(i)` = balance_raw / supply_raw (bigint ratio).
-- `top5Share`, `top10Share` = sums (account-level).
+- `top5Share`, `top10Share` = sums (account-level). `top5Share > 50%` ⇒ caution.
+- With neither account-level source, CoinGecko's holder distribution
+  (`/tokens/{mint}/info` → `holders.distribution_percentage.top_10`) is used as
+  basis `coingecko-distribution`: a share, no accounts. `top10Share > 50%` ⇒ caution.
 - Labels: any `wallet_tag` from CoinGecko (exchange/protocol/treasury) is displayed —
   concentration alone is never described as malicious; unknown-owner accounts are
   reported as unknown ownership.
@@ -124,7 +128,7 @@ From `getTokenLargestAccounts` (or CoinGecko top_holders when available):
 | No pools on CoinGecko but Jupiter has a route | Proceed; market-quality sections labeled "no pool data" |
 | No route at a size | Size recorded `no_route`; contributes nothing to capacity |
 | Provider timeout/429 | Retry per adapter policy (below); final failure ⇒ size marked failed; report still built |
-| Missing top_holders (no Analyst/Helius) | Section renders "unavailable" with reason; verdict's confidence lowered |
+| No holder data from any source | Section renders "unavailable" with reason; verdict's confidence lowered |
 | Missing OHLCV | Volatility labeled insufficient; verdict unaffected but flagged |
 | Stale quotes | All ladder rows carry quote timestamps; report header shows total age |
 

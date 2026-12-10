@@ -56,7 +56,7 @@ export function AssetHeader({
               referencePrice
                 ? {
                     kind: "jupiter",
-                    endpoint: "/price/v3",
+                    endpoint: referencePrice.endpoint ?? "/price/v3",
                     plan: referencePrice.plan ?? "keyless",
                     retrievedAt: referencePrice.retrievedAt,
                   }
@@ -160,7 +160,7 @@ function AssetTags({ mint, token }: { mint: MintVerification; token: TokenIdenti
   }
   if (token?.honeypot) {
     tags.push(
-      <Tag key="honeypot" tone="hazard" title="Jupiter flags this token as a possible honeypot">
+      <Tag key="honeypot" tone="hazard" title="CoinGecko flags this token as a honeypot">
         Honeypot flag
       </Tag>,
     );

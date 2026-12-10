@@ -29,6 +29,17 @@ function rpcUrl(): string {
   return env.publicRpcUrl;
 }
 
+/**
+ * Public RPCs refuse getTokenLargestAccounts outright (verified Dec 2026:
+ * publicnode answers "Request blocked" / "Indexed requests require a personal
+ * token", api.mainnet-beta answers 429 on every call), so a keyless holder
+ * snapshot can never succeed — attempting it only spent two paced RPC slots
+ * that the mint verification behind them then waited out.
+ */
+export function holderSnapshotSupported(): boolean {
+  return Boolean(env.solanaRpcUrl || env.heliusKey);
+}
+
 /** If the primary keyless endpoint 403s (egress blocks), fail over once. */
 function fallbackRpcUrl(): string | null {
   if (env.solanaRpcUrl || env.heliusKey) return null;
@@ -190,6 +201,7 @@ const UINT_RE = /^\d+$/;
 export async function topTokenAccounts(
   mint: string,
 ): Promise<{ accounts: HolderAccount[]; retrievedAt: number } | null> {
+  if (!holderSnapshotSupported()) return null;
   const key = `solana:holders:${mint}`;
   const hit = cacheGetWithMeta<HolderAccount[] | null>(key);
   if (hit !== undefined) {

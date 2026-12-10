@@ -205,12 +205,29 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
           : []),
       ],
     });
+  } else if (concentration && concentration.top10SharePct !== null) {
+    // Distribution basis: a share without accounts. The bar is the top-5
+    // rule's (more than half the supply) applied to the ten largest, which is
+    // the stricter reading of the coarser number.
+    const top10 = concentration.top10SharePct;
+    findings.push({
+      id: "concentration.top10",
+      severity: top10 > 50 ? "caution" : "info",
+      title: `Top 10 holders hold ${formatPct(top10, 1)}`,
+      body: `CoinGecko’s holder distribution, not an account list: exchange, vault and custody wallets count as holders, and one entity can hold several. Read it as a guide to concentration, not an accusation.`,
+      evidence: [
+        { label: "top 10 share", provenance: concentration.provenance, value: formatPct(top10, 1) },
+        ...(concentration.holderCount != null
+          ? [{ label: "holders", provenance: concentration.provenance, value: concentration.holderCount.toLocaleString("en-US") }]
+          : []),
+      ],
+    });
   } else {
     findings.push({
       id: "concentration.missing",
       severity: "caution",
       title: "Holder concentration unavailable",
-      body: "No holder snapshot was retrievable — CoinGecko holders need an Analyst plan, and the onchain fallback needs a responsive Solana RPC (Helius recommended). Concentration can’t be assessed in this report.",
+      body: "No holder data was retrievable — CoinGecko’s holder list needs an Analyst plan, its distribution wasn’t reported for this token, and an onchain snapshot needs a Helius key or private RPC. Concentration can’t be assessed in this report.",
       evidence: [{ label: "source status", provenance: { kind: "unavailable", reason: "no holder source available" } }],
     });
   }

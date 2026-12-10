@@ -26,14 +26,15 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
   }
   if (!identity || !scenario) return <AssetSkeleton />;
 
-  const symbol = identity.token?.symbol?.trim() || `${mintInput.slice(0, 4)}…${mintInput.slice(-4)}`;
+  const { token } = p;
+  const symbol = token?.symbol?.trim() || `${mintInput.slice(0, 4)}…${mintInput.slice(-4)}`;
   const displayScenario = p.runScenario ?? scenario;
 
   return (
     <main id="main" tabIndex={-1} className="flex-1">
-      <RememberPreflight mint={mintInput} symbol={identity.token?.symbol ?? null} name={identity.token?.name ?? null} />
+      <RememberPreflight mint={mintInput} symbol={token?.symbol ?? null} name={token?.name ?? null} />
       {report ? <PrintHeader report={report} /> : null}
-      <AssetHeader mint={identity.mint} token={identity.token} referencePrice={identity.referencePrice} />
+      <AssetHeader mint={identity.mint} token={token} referencePrice={identity.referencePrice} />
 
       <div className={cn(CONTAINER, "grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_20.5rem] lg:gap-10 lg:py-10")}>
         <div className="min-w-0 space-y-6">

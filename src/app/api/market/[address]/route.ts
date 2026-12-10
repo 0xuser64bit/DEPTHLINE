@@ -3,8 +3,8 @@ import { z } from "zod";
 import { SolanaAddress } from "@/lib/schemas";
 import { guard, errorResponse, okResponse } from "@/lib/api";
 import { fetchMarketQuality } from "@/lib/analysis/market-data";
-import { coingeckoConcentration } from "@/lib/analysis/concentration";
-import { coingeckoTier } from "@/lib/providers/coingecko";
+import { coingeckoConcentration, distributionConcentration } from "@/lib/analysis/concentration";
+import { tokenInfo } from "@/lib/providers/coingecko";
 import { log } from "@/lib/log";
 
 const Query = z.object({
@@ -12,6 +12,12 @@ const Query = z.object({
   holders: z.string().optional(),
 });
 
+/**
+ * Market structure, plus everything else CoinGecko knows about the token:
+ * its info read (honeypot flag, GT score, holder distribution) belongs here
+ * rather than on the identity path, so the asset header never waits behind
+ * the keyless mirror's pacing and the info is fetched once per page.
+ */
 export async function GET(req: NextRequest, ctx: { params: Promise<{ address: string }> }) {
   const blocked = guard(req);
   if (blocked) return blocked;
@@ -24,26 +30,25 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
   const wantHolders = q.success && q.data.holders === "1";
 
   try {
-    // Holders (CG) is independent of pools/OHLCV — start it now, await later
-    // (previously pools → OHLCV → holders ran fully serially through the gate).
+    // Pools first: they are what the dossier draws, and OHLCV needs the
+    // deepest pool's address. Info and Analyst holders are independent —
+    // started now, awaited after.
+    const marketPromise = fetchMarketQuality(address, wantOhlcv);
+    const infoPromise = tokenInfo(address).catch(() => null);
     const holdersPromise = wantHolders ? coingeckoConcentration(address) : Promise.resolve(null);
-    const market = await fetchMarketQuality(address, wantOhlcv);
-    const cgConcentration = await holdersPromise;
+    const [market, info, cgHolders] = await Promise.all([marketPromise, infoPromise, holdersPromise]);
+    const concentration = wantHolders ? (cgHolders ?? distributionConcentration(info)) : null;
 
     return okResponse({
       market,
-      concentration: cgConcentration,
-      concentrationNote: wantHolders && !cgConcentration ? holderGapNote() : null,
+      token: info
+        ? { honeypot: info.honeypot, gtScore: info.gtScore, coingeckoId: info.coingeckoId, provenance: info.provenance }
+        : null,
+      concentration,
+      concentrationNote: wantHolders && !concentration ? "CoinGecko reported no holder data for this token." : null,
     });
   } catch (err) {
     log.error("market route failed", { address, error: err instanceof Error ? err.message : String(err) });
     return errorResponse("upstream_unavailable", "Market data unavailable.", 502, String(err instanceof Error ? err.message : err));
   }
-}
-
-/** Why CoinGecko holders are absent — plan or token, stated precisely. */
-function holderGapNote(): string {
-  return coingeckoTier() === "keyless"
-    ? "CoinGecko holder data needs an Analyst key; the onchain fallback runs separately."
-    : "CoinGecko returned no holder data for this token; the onchain fallback runs separately.";
 }

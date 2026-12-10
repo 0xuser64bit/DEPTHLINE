@@ -179,30 +179,76 @@ describe("coingecko adapter (fixtures, keyless)", () => {
     expect(await topHolders("JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN")).toBeNull();
   });
 
-  it("parses the keyless mirror’s string numerics in the token snapshot", async () => {
-    stubFetch(() =>
+  it("reads honeypot, GT score and holder distribution from /tokens/{mint}/info", async () => {
+    // Shape verified live against the keyless mirror (Dec 2026): the flag is
+    // a "yes" | "no" | "unknown" string and the distribution is stringly typed.
+    const fetchMock = stubFetch(() =>
       json({
         data: {
           attributes: {
-            address: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
-            name: "Jupiter",
-            symbol: "JUP",
-            price_usd: "0.2013632474",
-            total_reserve_in_usd: "3161325.75",
-            fdv_usd: "1381650977.59",
-            volume_usd: { h24: "3326276.28" },
-            coingecko_coin_id: "jupiter-exchange-solana",
+            address: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+            name: "dogwifhat",
+            symbol: "$WIF",
+            coingecko_coin_id: "dogwifcoin",
+            gt_score: 78.41,
+            is_honeypot: "yes",
+            holders: {
+              count: 264951,
+              distribution_percentage: { top_10: "44.8983", "11_20": "11.1721", "21_40": "13.9524", rest: "29.9772" },
+              last_updated: "2026-12-10T02:46:24Z",
+            },
           },
         },
       }),
     );
-    const { tokenSnapshot } = await import("./coingecko");
-    const s = await tokenSnapshot("JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN");
-    expect(s).toMatchObject({
-      priceUsd: 0.2013632474,
-      reserveUsd: 3161325.75,
-      volumeUsd24h: 3326276.28,
-      coingeckoId: "jupiter-exchange-solana",
+    const { tokenInfo } = await import("./coingecko");
+    const info = await tokenInfo("EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm");
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/tokens\/EKpQ[^/]+\/info$/);
+    expect(info).toMatchObject({
+      symbol: "$WIF",
+      gtScore: 78.41,
+      honeypot: true,
+      coingeckoId: "dogwifcoin",
+      holders: { count: 264951, top10Pct: 44.8983, updatedAt: Date.parse("2026-12-10T02:46:24Z") },
     });
+  });
+
+  it("treats an \"unknown\" honeypot answer as no evidence, not as false", async () => {
+    stubFetch(() =>
+      json({
+        data: { attributes: { address: "x", name: "X", symbol: "X", is_honeypot: "unknown", holders: null } },
+      }),
+    );
+    const { tokenInfo } = await import("./coingecko");
+    const info = await tokenInfo("JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN");
+    expect(info?.honeypot).toBeNull();
+    expect(info?.holders).toBeNull();
+  });
+
+  it("serves a display price from a fresh token search without a second request", async () => {
+    const fetchMock = stubFetch(() => json({}));
+    const { displayPrice } = await import("./jupiter");
+    const meta = {
+      address: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      symbol: "JUP",
+      name: "Jupiter",
+      decimals: 6,
+      liquidityUsd: null,
+      organicScore: null,
+      organicScoreLabel: null,
+      tokenProgram: null,
+      usdPrice: 0.2051,
+      priceBlockId: 479636493,
+      retrievedAt: Date.now(),
+    };
+    const p = await displayPrice(meta.address, meta);
+    expect(p).toMatchObject({ usdPrice: 0.2051, blockId: 479636493, endpoint: "/tokens/v2/search" });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // a search older than the price TTL is never shown as current
+    fetchMock.mockImplementation(async () => json({ [meta.address]: { usdPrice: 0.3, blockId: 1 } }));
+    const stale = await displayPrice(meta.address, { ...meta, retrievedAt: Date.now() - 60_000 });
+    expect(stale).toMatchObject({ usdPrice: 0.3, endpoint: "/price/v3" });
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/price/v3");
   });
 });

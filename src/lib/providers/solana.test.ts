@@ -117,7 +117,19 @@ describe("solana adapter (fixtures)", () => {
     expect(calls).toBe(1);
   });
 
+  it("topTokenAccounts makes no RPC call without a keyed RPC (public RPCs refuse it)", async () => {
+    vi.stubEnv("HELIUS_API_KEY", "");
+    vi.stubEnv("SOLANA_RPC_URL", "");
+    const fetchMock = stubFetch(() => json(rpcOk({ value: [] })));
+    const { topTokenAccounts, holderSnapshotSupported } = await import("./solana");
+    expect(holderSnapshotSupported()).toBe(false);
+    expect(await topTokenAccounts("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
   it("topTokenAccounts fetches largest+supply and computes bigint shares", async () => {
+    vi.stubEnv("HELIUS_API_KEY", "test-key");
     const methods: string[] = [];
     stubFetch((_url, init) => {
       const body = JSON.parse(String(init.body)) as { method: string };
@@ -144,6 +156,7 @@ describe("solana adapter (fixtures)", () => {
     const before = methods.length;
     expect(await topTokenAccounts("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v")).toEqual(holders);
     expect(methods.length).toBe(before);
+    vi.unstubAllEnvs();
   });
 
   it("rejects malformed RPC payloads instead of coercing", async () => {

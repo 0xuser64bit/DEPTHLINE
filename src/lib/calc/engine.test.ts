@@ -281,6 +281,39 @@ describe("assessment verdicts", () => {
     expect(freeze.body).toContain("not a judgment");
   });
 
+  it("reads CoinGecko's holder distribution when no account list exists", () => {
+    const provenance = { kind: "coingecko", endpoint: "/onchain/networks/solana/tokens/{mint}/info", plan: "keyless-mirror", retrievedAt: 1 } as const;
+    const dist = (top10: number) => ({
+      accounts: [],
+      top5SharePct: null,
+      top10SharePct: top10,
+      basis: "coingecko-distribution" as const,
+      holderCount: 264_951,
+      provenance,
+    });
+    const cap = buildCapacity([healthy(1000, 1)], 25_000, 5);
+    const low = assess({ ...base, concentration: dist(44.9), capacity: cap }).findings;
+    expect(low.find((f) => f.id === "concentration.missing")).toBeUndefined();
+    const f = low.find((x) => x.id === "concentration.top10")!;
+    expect(f.title).toBe("Top 10 holders hold 44.9%");
+    expect(f.severity).toBe("info");
+    expect(f.evidence.map((e) => e.value)).toEqual(["44.9%", "264,951"]);
+    const high = assess({ ...base, concentration: dist(71), capacity: cap }).findings;
+    expect(high.find((x) => x.id === "concentration.top10")!.severity).toBe("caution");
+  });
+
+  it("honeypot flag becomes a hazard finding", () => {
+    const token = {
+      address: "C",
+      symbol: "X",
+      name: "X",
+      honeypot: true,
+      provenance: { kind: "coingecko", endpoint: "/onchain/networks/solana/tokens/{mint}/info", plan: "keyless-mirror", retrievedAt: 1 } as const,
+    };
+    const a = assess({ ...base, token, capacity: buildCapacity([healthy(1000, 1)], 25_000, 5) });
+    expect(a.findings.find((f) => f.id === "authority.honeypot")).toBeTruthy();
+  });
+
   it("stablecoin peg deviation is sourced, not assumed", () => {
     const usdc = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
     const debtRef: ReferencePrice = { mint: usdc, usdPrice: 0.988, source: "jupiter-price-v3", retrievedAt: 1 };

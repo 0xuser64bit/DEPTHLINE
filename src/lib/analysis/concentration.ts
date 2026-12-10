@@ -1,12 +1,24 @@
 /**
- * Holder-concentration assembly — the single CG → onchain fallback path
- * shared by /api/holders, /api/market (CG-only, latency-bounded), and
- * server-side report assembly. Accounts are token accounts, not
- * beneficial owners; that limitation is labeled wherever this renders.
+ * Holder-concentration assembly — the one fallback path shared by
+ * /api/holders, /api/market and server-side report assembly.
+ *
+ *   CoinGecko top holders (Analyst: labelled entities)
+ *   → onchain token accounts (Helius or a private RPC: public RPCs refuse it)
+ *   → CoinGecko's holder distribution (top-10 share; any plan, keyless too)
+ *
+ * Accounts are token accounts, not beneficial owners, and the distribution
+ * is a share, not a list; those limits are labelled wherever this renders.
  */
-import { topHolders, coingeckoTier } from "@/lib/providers/coingecko";
-import { topTokenAccounts, rpcProvenance } from "@/lib/providers/solana";
+import { topHolders, tokenInfo, coingeckoTier, type CgTokenInfo } from "@/lib/providers/coingecko";
+import { topTokenAccounts, rpcProvenance, holderSnapshotSupported } from "@/lib/providers/solana";
 import type { Concentration, HolderAccount, Provenance } from "@/lib/types";
+
+/** Richer evidence wins when two sources answer: labels > accounts > shares. */
+export const BASIS_RANK: Record<Concentration["basis"], number> = {
+  "coingecko-holders": 3,
+  "token-accounts": 2,
+  "coingecko-distribution": 1,
+};
 
 export function concentrationFromAccounts(
   accounts: HolderAccount[],
@@ -19,6 +31,19 @@ export function concentrationFromAccounts(
     top10SharePct: accounts.slice(0, 10).reduce((a, h) => a + h.sharePct, 0),
     basis,
     provenance,
+  };
+}
+
+/** CoinGecko's top-10 share as a concentration reading, or null when it reported none. */
+export function distributionConcentration(info: CgTokenInfo | null): Concentration | null {
+  if (!info?.holders) return null;
+  return {
+    accounts: [],
+    top5SharePct: null,
+    top10SharePct: info.holders.top10Pct,
+    basis: "coingecko-distribution",
+    holderCount: info.holders.count,
+    provenance: info.provenance,
   };
 }
 
@@ -39,30 +64,39 @@ export async function coingeckoConcentration(mint: string): Promise<Concentratio
   return concentrationFromAccounts(cg.accounts, "coingecko-holders", cgProvenance(cg.retrievedAt));
 }
 
+/** Why no account-level holder list exists, in the reader's terms. */
+export function accountLevelGap(): string {
+  const cg = coingeckoTier() === "analyst" ? "CoinGecko returned no top holders" : "CoinGecko’s holder list needs an Analyst key";
+  const rpc = holderSnapshotSupported()
+    ? "the onchain snapshot didn’t respond"
+    : "an onchain snapshot needs a Helius key or a private RPC (public RPCs refuse it)";
+  return `${cg}, and ${rpc}.`;
+}
+
 /**
- * Full fallback: CoinGecko (entity labels) → onchain token accounts.
- * The onchain read fail-fasts and caches (see solana.ts), so keyless
- * deployments degrade in seconds with an explicit note, never a hang.
+ * The full chain. `distribution: false` stops after the account-level
+ * sources: /api/holders leaves the distribution to /api/market, which reads
+ * CoinGecko's token info anyway — two routes fetching it at once would each
+ * spend a paced keyless call.
  */
 export async function fetchConcentration(
   mint: string,
+  opts: { distribution?: boolean } = {},
 ): Promise<{ concentration: Concentration | null; note: string | null }> {
   const cg = await coingeckoConcentration(mint);
   if (cg) return { concentration: cg, note: null };
 
   const rpc = await topTokenAccounts(mint).catch(() => null);
   if (rpc && rpc.accounts.length > 0) {
-    const note =
-      coingeckoTier() !== "keyless"
-        ? "CoinGecko holder labels unavailable — showing onchain token accounts (top 20)"
-        : null;
     return {
       concentration: concentrationFromAccounts(rpc.accounts, "token-accounts", rpcProvenance(rpc.retrievedAt)),
-      note,
+      note: coingeckoTier() === "analyst" ? "CoinGecko holder labels unavailable — showing onchain token accounts (top 20)" : null,
     };
   }
-  return {
-    concentration: null,
-    note: "No holder source available — CoinGecko holders need an Analyst key, and the onchain snapshot was unavailable.",
-  };
+
+  if (opts.distribution !== false) {
+    const dist = distributionConcentration(await tokenInfo(mint).catch(() => null));
+    if (dist) return { concentration: dist, note: null };
+  }
+  return { concentration: null, note: `No holder data is available: ${accountLevelGap()}` };
 }

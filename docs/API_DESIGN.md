@@ -18,6 +18,9 @@ Onchain verification + token identity.
 data: { mint: MintVerification, token: TokenIdentity | null,
         referencePrice: ReferencePrice | null }
 ```
+- One Jupiter token search serves identity and, while fresh (≤10s), the
+  reference price (it carries the Price v3 value and block; `endpoint` says
+  which was read). CoinGecko info is read only when Jupiter knows nothing.
 - 404 if mint not found on chain (`not_found`).
 - Solana adapter: Helius RPC when `HELIUS_API_KEY` set, else public RPC (throttled).
 - Jupiter token search merged as `token` (metadata/organic score).
@@ -27,13 +30,17 @@ data: { mint: MintVerification, token: TokenIdentity | null,
 CoinGecko onchain market quality.
 
 ```
-data: { market: MarketQuality, concentration: Concentration | null,
-        concentrationNote: string | null }
+data: { market: MarketQuality,
+        token: { honeypot, gtScore, coingeckoId, provenance } | null,
+        concentration: Concentration | null, concentrationNote: string | null }
 ```
+- Always reads CoinGecko token info (`/tokens/{mint}/info`, cached 10m): the
+  honeypot flag and GT score come back as `token`. The identity route leaves
+  this read here so the asset header never waits on the keyless mirror.
 - `?ohlcv=1` includes volatility stats (one extra OHLCV call, cached 10m).
-- `?holders=1` also fetches CoinGecko top-holders in parallel; the CG read is
-  Analyst-gated, so without an Analyst key `concentration` is null and
-  `concentrationNote` explains the gap.
+- `?holders=1` adds CoinGecko holder data: labelled top holders (Analyst), else
+  the top-10 distribution share from token info (any plan) as basis
+  `coingecko-distribution`; `concentrationNote` explains a gap.
 - With no CoinGecko key: keyless GeckoTerminal mirror when available; else
   `market.dataGaps` carries an explicit reason (e.g. `pool-discovery-unavailable`)
   and provenance explains — the calculator still works on the Jupiter lane alone.
@@ -45,9 +52,10 @@ data: { market: MarketQuality, concentration: Concentration | null,
 ```
 data: { concentration: Concentration | null, note: string | null }
 ```
-Order of preference: CoinGecko top_holders (Analyst) → onchain
-`getTokenLargestAccounts` (Helius or public RPC). If all unavailable ⇒
-`concentration: null` + a `note` explaining why (UI renders the honest gap).
+Account-level only: CoinGecko top_holders (Analyst) → onchain
+`getTokenLargestAccounts` (Helius or `SOLANA_RPC_URL`; public RPCs refuse it, so it
+is not attempted keyless). If both are unavailable ⇒ `concentration: null` + a
+`note` explaining why; the distribution share arrives with `/api/market`.
 
 ## POST /api/quote
 

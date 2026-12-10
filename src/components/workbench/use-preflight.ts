@@ -40,8 +40,23 @@ export interface IdentityPayload {
 
 export interface MarketPayload {
   market: MarketQuality;
+  /** CoinGecko's token info flags (the honeypot check), read with the market */
+  token: { honeypot: boolean | null; gtScore: number | null } | null;
   concentration: Concentration | null;
   concentrationNote: string | null;
+}
+
+/** Labels > accounts > shares: the richer of two holder readings wins. */
+const BASIS_RANK: Record<Concentration["basis"], number> = {
+  "coingecko-holders": 3,
+  "token-accounts": 2,
+  "coingecko-distribution": 1,
+};
+
+function richer(a: Concentration | null, b: Concentration | null): Concentration | null {
+  if (!a) return b;
+  if (!b) return a;
+  return BASIS_RANK[b.basis] > BASIS_RANK[a.basis] ? b : a;
 }
 
 export interface RawQuote {
@@ -113,17 +128,13 @@ export function usePreflight(mintInput: string) {
   const [market, setMarket] = useState<MarketPayload | null>(null);
   const [marketError, setMarketError] = useState<string | null>(null);
   const [marketLoading, setMarketLoading] = useState(true);
-  // Holder data + its caveat update together: the CoinGecko read can arrive
-  // from the market payload while the onchain fallback is still in flight.
-  const [holderState, setHolderState] = useState<{ data: Concentration | null; note: string | null }>({
+  // Account-level holders from /api/holders. The market read carries
+  // CoinGecko's own holder reading; the two are ranked, not raced.
+  const [holderRoute, setHolderRoute] = useState<{ data: Concentration | null; note: string | null; settled: boolean }>({
     data: null,
     note: null,
+    settled: false,
   });
-  // Starts true: the holder request begins with the page (see the effect
-  // below); the flag only clears when that request settles.
-  const [holdersLoading, setHoldersLoading] = useState(addressValid);
-  const holders = holderState.data;
-  const holdersNote = holderState.note;
   const [reportNotice, setReportNotice] = useState<string | null>(null);
 
   const [scenarioOverride, setScenarioOverride] = useState<Scenario | null>(null);
@@ -138,19 +149,6 @@ export function usePreflight(mintInput: string) {
   const [runScenario, setRunScenario] = useState<Scenario | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const marketAbortRef = useRef<AbortController | null>(null);
-
-  /**
-   * CoinGecko entity labels are the better basis (they name entities);
-   * onchain token accounts are a floor. A slower fallback must never
-   * overwrite a CoinGecko result that landed first.
-   */
-  const applyHolders = useCallback((next: Concentration | null, note: string | null) => {
-    setHolderState((prev) => {
-      if (!next) return prev.data ? prev : { data: null, note: note ?? prev.note };
-      if (prev.data?.basis === "coingecko-holders" && next.basis !== "coingecko-holders") return prev;
-      return { data: next, note };
-    });
-  }, []);
 
   // ---- market structure ----------------------------------------------------
   const [marketAttempt, setMarketAttempt] = useState(0);
@@ -168,11 +166,8 @@ export function usePreflight(mintInput: string) {
           setMarketError(body.error?.message ?? "Market data unavailable.");
           return;
         }
-        const data = body.data as MarketPayload;
-        setMarket(data);
+        setMarket(body.data as MarketPayload);
         setMarketError(null);
-        if (data.concentration) applyHolders(data.concentration, data.concentrationNote);
-        else if (data.concentrationNote) applyHolders(null, data.concentrationNote);
       } catch (err) {
         if (alive && !ctrl.signal.aborted) {
           setMarketError(
@@ -189,7 +184,7 @@ export function usePreflight(mintInput: string) {
       alive = false;
       ctrl.abort();
     };
-  }, [mintInput, marketAttempt, applyHolders, addressValid]);
+  }, [mintInput, marketAttempt, addressValid]);
 
   const retryMarket = useCallback(() => {
     setMarketLoading(true);
@@ -198,37 +193,46 @@ export function usePreflight(mintInput: string) {
   }, []);
 
   // Holder fallback starts only once identity is resolved and no shared
-  // report is loaded. Starting it at mount measurably delayed the dossier:
-  // three RPC reads (mint + largest accounts + supply) share the public-RPC
-  // gate, so the supplementary holder work pushed mint verification from
-  // ~4.4s to ~7.8s. The dossier wins; holders load right after.
+  // report is loaded: with a keyed RPC its two reads share the RPC gate with
+  // mint verification, and the dossier comes first.
   useEffect(() => {
     if (!addressValid || !identity || report) return;
     let alive = true;
     const ctrl = new AbortController();
     (async () => {
+      let next: { data: Concentration | null; note: string | null };
       try {
         const res = await fetchWithTimeout(`/api/holders/${mintInput}`, 30_000, ctrl.signal);
         const body = await res.json();
-        if (!alive || ctrl.signal.aborted) return;
-        if (body.ok) {
-          applyHolders(body.data.concentration as Concentration | null, body.data.note as string | null);
-        } else {
-          applyHolders(null, "Holder data unavailable.");
-        }
+        next = body.ok
+          ? { data: body.data.concentration as Concentration | null, note: body.data.note as string | null }
+          : { data: null, note: "Holder data unavailable." };
       } catch (err) {
-        if (alive && !ctrl.signal.aborted) {
-          applyHolders(null, err instanceof Error && err.name === "AbortError" ? "Holder lookup timed out." : "Holder lookup failed.");
-        }
-      } finally {
-        if (alive && !ctrl.signal.aborted) setHoldersLoading(false);
+        next = {
+          data: null,
+          note: err instanceof Error && err.name === "AbortError" ? "Holder lookup timed out." : "Holder lookup failed.",
+        };
       }
+      if (alive && !ctrl.signal.aborted) setHolderRoute({ ...next, settled: true });
     })();
     return () => {
       alive = false;
       ctrl.abort();
     };
-  }, [mintInput, addressValid, identity, report, applyHolders]);
+  }, [mintInput, addressValid, identity, report]);
+
+  const holders = richer(holderRoute.data, market?.concentration ?? null);
+  const holdersNote = holders ? null : (holderRoute.note ?? market?.concentrationNote ?? null);
+  // Either source may still produce a reading: wait for both before saying none exists.
+  const holdersLoading = !holders && (!holderRoute.settled || marketLoading);
+
+  // The market read carries CoinGecko's honeypot check; fold it into the
+  // identity it describes (the identity read leaves CoinGecko to it).
+  const token = useMemo(() => {
+    const t = identity?.token ?? null;
+    const flag = market?.token?.honeypot;
+    return t && t.honeypot === undefined && flag != null ? { ...t, honeypot: flag } : t;
+  }, [identity, market]);
 
   // ---- init: shared report (fragment or ?report=id) or live identity --------
   useEffect(() => {
@@ -334,7 +338,7 @@ export function usePreflight(mintInput: string) {
     setMarketError(null);
     setMarketAttempt((n) => n + 1);
     setMintAttempt((n) => n + 1);
-    setHoldersLoading(true);
+    setHolderRoute({ data: null, note: null, settled: false });
   }, []);
 
   const defaultScenario = useMemo<Scenario | null>(() => {
@@ -474,9 +478,9 @@ export function usePreflight(mintInput: string) {
             scenario: runSc,
             mint: identity.mint,
             debtVerification: debtDecimals !== undefined ? { decimals: debtDecimals } : undefined,
-            token: identity.token,
+            token,
             market: market?.market ?? null,
-            concentration: holders ?? market?.concentration ?? null,
+            concentration: holders,
             prices: streamPrices,
             rawQuotes,
           }),
@@ -508,7 +512,7 @@ export function usePreflight(mintInput: string) {
         });
       }
     },
-    [scenario, identity, market, holders],
+    [scenario, identity, market, holders, token],
   );
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
@@ -520,6 +524,7 @@ export function usePreflight(mintInput: string) {
     phaseError,
     retryIdentity,
     identity,
+    token,
     market: market?.market ?? null,
     marketError,
     marketLoading,

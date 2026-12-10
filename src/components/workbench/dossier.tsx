@@ -214,6 +214,29 @@ function HolderGroup({
       </Group>
     );
   }
+  if (concentration.basis === "coingecko-distribution") {
+    return (
+      <Group title="Holders" provenance={concentration.provenance}>
+        <Facts>
+          {concentration.top10SharePct !== null ? (
+            <Fact term="Top 10 holders" value={`${formatPct(concentration.top10SharePct, 1)} of supply`} />
+          ) : null}
+          {concentration.holderCount != null ? (
+            <Fact term="Holders" value={formatNumber(concentration.holderCount, 0)} />
+          ) : null}
+        </Facts>
+        {concentration.top10SharePct !== null ? (
+          <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/[0.06]">
+            <div className="h-full rounded-full bg-ink-3/70" style={{ width: `${Math.max(1.5, Math.min(100, concentration.top10SharePct))}%` }} />
+          </div>
+        ) : null}
+        <p className="mt-4 text-xs text-ink-3">
+          CoinGecko’s holder distribution, not an account list: exchange and custody wallets count as holders. An
+          Analyst key or Helius adds the accounts themselves.
+        </p>
+      </Group>
+    );
+  }
   const top = concentration.accounts.slice(0, 6);
   return (
     <Group title="Holders" provenance={concentration.provenance}>

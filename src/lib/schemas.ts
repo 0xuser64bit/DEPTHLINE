@@ -88,6 +88,7 @@ const ReferencePriceSchema = z.object({
   source: z.enum(["jupiter-price-v3", "coingecko"]),
   retrievedAt: finite,
   blockId: z.string().optional(),
+  endpoint: z.enum(["/price/v3", "/tokens/v2/search"]).optional(),
   plan: z.enum(["free-key", "keyless"]).optional(),
   decimals: z.number().int().min(0).max(20).optional(),
 });
@@ -133,7 +134,8 @@ const ConcentrationSchema = z.object({
   accounts: z.array(HolderAccountSchema),
   top5SharePct: finiteOrNull,
   top10SharePct: finiteOrNull,
-  basis: z.enum(["token-accounts", "coingecko-holders"]),
+  basis: z.enum(["token-accounts", "coingecko-holders", "coingecko-distribution"]),
+  holderCount: finiteOrNull.optional(),
   provenance: ProvenanceSchema,
 });
 
@@ -258,29 +260,30 @@ const numeric = z
   .union([z.number(), z.string()])
   .transform((v) => (typeof v === "number" ? v : Number(v)));
 
-export const CgTokenData = z.object({
-  // JSON:API envelope — the attributes live under data, like every other
-  // CoinGecko/GeckoTerminal response.
+/**
+ * `/tokens/{address}/info` — the token endpoint that carries the honeypot
+ * flag, the GT score and the holder distribution. (The plain
+ * `/tokens/{address}` endpoint has none of them, verified live: reading it
+ * meant the honeypot finding could never fire.) The live API reports
+ * `is_honeypot` as "yes" | "no" | "unknown"; booleans are accepted too.
+ */
+export const CgTokenInfo = z.object({
   data: z.object({
     attributes: z.object({
       address: z.string(),
       name: z.string(),
       symbol: z.string(),
-      price_usd: numeric.nullable().optional(),
-      total_reserve_in_usd: numeric.nullable().optional(),
-      fdv_usd: numeric.nullable().optional(),
-      market_cap_usd: numeric.nullable().optional(),
-      volume_usd: z
-        .object({
-          h24: numeric.nullable().optional(),
-        })
-        .optional(),
       coingecko_coin_id: z.string().nullable().optional(),
       gt_score: numeric.nullable().optional(),
-      gt_score_details: z.unknown().nullable().optional(),
-      gt_verified: z.boolean().nullable().optional(),
-      is_honeypot: z.boolean().nullable().optional(),
-      disc: z.unknown().nullable().optional(),
+      is_honeypot: z.union([z.boolean(), z.string()]).nullable().optional(),
+      holders: z
+        .object({
+          count: numeric.nullable().optional(),
+          distribution_percentage: z.object({ top_10: numeric.nullable().optional() }).nullable().optional(),
+          last_updated: z.string().nullable().optional(),
+        })
+        .nullable()
+        .optional(),
     }),
   }),
 });
@@ -373,6 +376,9 @@ export const JupTokenSearch = z.array(
     organicScoreLabel: z.string().nullable().optional(),
     tokenProgram: z.string().nullable().optional(),
     isVerified: z.boolean().nullable().optional(),
+    // the Price v3 feed's value and block, as the search reports it
+    usdPrice: z.number().nullable().optional(),
+    priceBlockId: z.number().nullable().optional(),
     topHolders: z
       .array(
         z.object({
