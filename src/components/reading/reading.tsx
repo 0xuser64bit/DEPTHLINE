@@ -52,11 +52,8 @@ export function Reading({
       className="scroll-mt-4 space-y-10"
     >
       <div>
-        {running ? (
-          <div className="mb-3">
-            <RunBar rows={rows} scenario={scenario} startedAt={runStartedAt} onStop={onStop} />
-          </div>
-        ) : null}
+        {/* Out of flow: a run starting or ending never moves the page. */}
+        {running ? <RunBar rows={rows} scenario={scenario} startedAt={runStartedAt} onStop={onStop} /> : null}
 
         {/* On paper the plate may split between its parts (each kept whole),
             so it starts on the first page instead of leaving it half empty. */}

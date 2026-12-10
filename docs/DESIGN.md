@@ -91,7 +91,7 @@ The scale steps by role (`2xs` captions to `6xl` hero), not by habit.
 | DepthProfile | `depth/depth-profile.tsx` | The signature chart. Full and compact sizes, keyboard-readable points |
 | CoverageBar | `reading/coverage-bar.tsx` | Covered against uncovered exposure |
 | SoundingsTable | `reading/soundings-table.tsx` | Every quote, sorted by size, over-limit rows tinted |
-| RunBar | `reading/run-bar.tsx` | Sticky progress during a run, with Stop |
+| RunBar | `reading/run-bar.tsx` | Progress held at the foot of the screen during a run, with Stop; out of flow, so nothing moves when a run starts or ends |
 
 ## The depth profile
 
@@ -114,7 +114,7 @@ Every surface has all of its states designed, not just the happy path.
 | State | Treatment |
 |---|---|
 | Loading | Skeletons shaped like the content they stand in for |
-| Running | Sticky run bar, soundings land on the profile and in the table as they arrive |
+| Running | Run bar at the foot of the screen, soundings land on the profile and in the table as they arrive |
 | Stale | When the question changes after a run, the reading is kept but marked as answering the previous question, with Run again |
 | Untested | When every size passed but the exposure was never reached, the verdict says so and offers to sound up to the exposure in one click |
 | Partial data | Missing inputs are listed under Sources with the reason |
