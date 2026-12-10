@@ -80,4 +80,43 @@ describe("cache", () => {
     expect(result).toBe("ok");
     expect(ok).toBe(true);
   });
+
+  it("serves an expired value with its own retrieval time when the refetch fails (stale-if-error)", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(100_000);
+      await cachedWithMeta("sie", 1_000, async () => "old", { staleIfErrorMs: 60_000 });
+      vi.setSystemTime(110_000);
+      const boom = async (): Promise<string> => {
+        throw new Error("429");
+      };
+      expect(await cachedWithMeta("sie", 1_000, boom, { staleIfErrorMs: 60_000 })).toEqual({
+        value: "old",
+        retrievedAt: 100_000,
+        stale: true,
+      });
+      // an expired value is never returned as a plain hit
+      expect(cacheGet("sie")).toBeUndefined();
+      // past the grace it is gone, and the failure propagates
+      vi.setSystemTime(200_000);
+      await expect(cachedWithMeta("sie", 1_000, boom, { staleIfErrorMs: 60_000 })).rejects.toThrow("429");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a successful refetch replaces the stale value", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(100_000);
+      await cachedWithMeta("sie2", 1_000, async () => "old", { staleIfErrorMs: 60_000 });
+      vi.setSystemTime(105_000);
+      expect(await cachedWithMeta("sie2", 1_000, async () => "new", { staleIfErrorMs: 60_000 })).toEqual({
+        value: "new",
+        retrievedAt: 105_000,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

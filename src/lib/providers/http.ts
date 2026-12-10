@@ -12,6 +12,8 @@ export class ProviderError extends Error {
     message: string,
     readonly status?: number,
     readonly detail?: unknown,
+    /** the upstream's Retry-After / reset hint on a 429, when it sent one */
+    readonly retryAfterMs?: number,
   ) {
     super(message);
     this.name = "ProviderError";
@@ -45,6 +47,12 @@ export async function fetchJson<T extends z.ZodTypeAny>(
     label: string;
     retries?: number;
     ok404AsNull?: boolean;
+    /**
+     * "throw": a 429 fails at once (with the upstream's hint) instead of
+     * being retried. For per-minute budgets, where a retry seconds later is
+     * refused again and spends another call.
+     */
+    on429?: "retry" | "throw";
   },
 ): Promise<{ data: z.output<T> | null; status: number }> {
   const retries = opts.retries ?? 2;
@@ -74,6 +82,9 @@ export async function fetchJson<T extends z.ZodTypeAny>(
         return { data: null, status: 404 };
       }
 
+      if (res.status === 429 && opts.on429 === "throw") {
+        throw new ProviderError(`${opts.label} → 429`, 429, undefined, retryAfterHeader(res.headers));
+      }
       if (res.status === 429 || res.status === 408 || res.status >= 500) {
         lastErr = new ProviderError(`${opts.label} → ${res.status}`, res.status);
         if (attempt < retries) {

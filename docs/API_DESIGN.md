@@ -46,6 +46,8 @@ data: { market: MarketQuality,
   and provenance explains — the calculator still works on the Jupiter lane alone.
   Possible gaps: `pool-discovery-unavailable`, `pool-list-truncated-to-first-page`,
   `no-pool-for-ohlcv`.
+- `503 rate_limited` (with `retryAfterS` and `Retry-After`) when the keyless mirror's
+  per-minute budget is spent and no recent read is cached; the page retries on its own.
 
 ## GET /api/holders/{address}
 
@@ -125,7 +127,7 @@ RPM, Jupiter 1 rps) from burst users.
 | Provider | Limit (free/hackathon) | Policy |
 |---|---|---|
 | CoinGecko Analyst | 500 RPM | Token bucket capped conservatively at 4 rps; honor 429 `Retry-After`; 2 retries |
-| CoinGecko keyless mirror | ~30 RPM | Same, tighter budget |
+| CoinGecko keyless mirror | 10 RPM | Sliding window of 9/min, bursts allowed (a page's reads go out together); a read more than 6s from a slot is refused with `rate_limited` + `Retry-After`; a 429 is not retried — the mirror cools down 30s; reads are served stale (with their own retrieval time) for up to 15 min when a refetch is refused |
 | Jupiter free key | 1 RPS / 60 RPM | Honor `x-ratelimit-reset`; pacing ≥1.05s between quotes; 2 retries |
 | Jupiter keyless | 0.5 RPS | Pacing ≥2.1s |
 | Helius free | 10 RPC rps / 2 DAS rps | Bucket; never call getProgramAccounts |

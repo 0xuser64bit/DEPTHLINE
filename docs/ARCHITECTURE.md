@@ -80,6 +80,9 @@ second capacity event after bounded cliff refinement.
 | Holder snapshot | 10 min on success; 2 min on failure | Expensive and slowly changing; failures are briefly negative-cached |
 | Quotes | 0 (no cache) | Snapshots must be fresh |
 
+CoinGecko reads are kept 15 minutes past their TTL and served, with their original
+retrieval time in the provenance, when a refetch is refused or fails (stale-if-error).
+
 The cache stores resolved values and deliberately does not share in-flight promises
 across requests because workerd forbids resolving a promise created in another
 request context. It is in-memory per isolate; on Cloudflare an isolate may be

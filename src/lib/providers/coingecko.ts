@@ -6,7 +6,7 @@
  *  - Analyst+ keys→ pro-api.coingecko.com/api/v3/onchain/... + x-cg-pro-api-key
  *  - No key       → keyless GeckoTerminal mirror (api.geckoterminal.com/api/v2)
  *                   Same JSON:API shapes, paths without the /onchain prefix,
- *                   ~30 rpm, and NO holders/OHLCV-history endpoints.
+ *                   10 calls a minute, and NO holders endpoint.
  *
  * CoinGecko Onchain network id for Solana is "solana" (GeckoTerminal ids).
  */
@@ -17,12 +17,26 @@ import type { HolderAccount, OhlcvCandle, PoolSummary, Provenance } from "@/lib/
 
 export type { OhlcvCandle };
 import { CgOhlcv, CgTokenInfo as CgTokenInfoSchema, CgTokenPools, CgTopHolders } from "@/lib/schemas";
-import { acquireWait } from "@/lib/rate";
+import { acquireWait, RateLimitError, WindowLimiter } from "@/lib/rate";
 import { cachedWithMeta } from "@/lib/cache";
-import { Gate } from "./gate";
 import { ProviderError, fetchJson } from "./http";
 
-const keylessGate = new Gate(2100);
+/**
+ * The keyless mirror allows 10 calls a minute (GeckoTerminal, Dec 2026); one
+ * is left spare for anything else on the same address. A page's reads (pools,
+ * info, then OHLCV) fit in one burst instead of three slots paced 2s apart.
+ */
+const mirror = new WindowLimiter("coingecko-mirror", 9, 60_000);
+/** How long one read may wait for a mirror slot before it is refused with a retry time. */
+const MIRROR_MAX_WAIT_MS = 6_000;
+/** GeckoTerminal answers 429 with `retry-after: 0`; without a usable hint, stand back this long. */
+const MIRROR_COOLDOWN_MS = 30_000;
+/**
+ * Expired reads are kept this much longer and served, with their own
+ * retrieval time, when a refetch is refused or fails: market structure from
+ * minutes ago, labelled as such, beats an empty panel.
+ */
+const STALE_IF_ERROR_MS = 15 * 60_000;
 
 const NETWORK = "solana";
 
@@ -67,24 +81,39 @@ async function get<T extends z.ZodTypeAny>(
 ): Promise<{ data: z.output<T>; retrievedAt: number } | null> {
   const t = tier();
   const url = path(t, endpoint);
-  const budget = t === "keyless" ? "coingecko-mirror" : "coingecko";
   const label = `coingecko:${endpoint}`;
+  const keyless = t === "keyless";
 
-  const hit = await cachedWithMeta<z.output<T> | null>(`cg:${t}:${endpoint}`, ttlMs, async () => {
-    await acquireWait(budget);
-    const run = () =>
-      fetchJson(url, schema, {
-        label,
-        ok404AsNull: true,
-        init: { headers: { accept: "application/json", ...headers(t) } },
-      });
-    // keyless mirror needs serialization; keyed API is fast enough to share the gate too
-    const { data } = t === "keyless" ? await keylessGate.run(run) : await run();
-    if (data === null) {
-      log.info("cg 404", { endpoint });
-    }
-    return data;
-  });
+  const hit = await cachedWithMeta<z.output<T> | null>(
+    `cg:${t}:${endpoint}`,
+    ttlMs,
+    async () => {
+      if (keyless) await mirror.acquire(MIRROR_MAX_WAIT_MS);
+      else await acquireWait("coingecko");
+      try {
+        const { data } = await fetchJson(url, schema, {
+          label,
+          ok404AsNull: true,
+          // A per-minute window refuses a retry seconds later too, and each
+          // refused call may count against it: stand back instead.
+          on429: keyless ? "throw" : "retry",
+          retries: keyless ? 1 : 2,
+          init: { headers: { accept: "application/json", ...headers(t) } },
+        });
+        if (data === null) log.info("cg 404", { endpoint });
+        return data;
+      } catch (err) {
+        if (keyless && err instanceof ProviderError && err.status === 429) {
+          const wait = err.retryAfterMs && err.retryAfterMs > 0 ? Math.min(err.retryAfterMs, 60_000) : MIRROR_COOLDOWN_MS;
+          mirror.cooldown(wait);
+          throw new RateLimitError("coingecko-mirror", wait);
+        }
+        throw err;
+      }
+    },
+    { staleIfErrorMs: STALE_IF_ERROR_MS },
+  );
+  if (hit.stale) log.warn("cg serving stale", { endpoint, ageS: Math.round((Date.now() - hit.retrievedAt) / 1000) });
   return hit.value === null ? null : { data: hit.value, retrievedAt: hit.retrievedAt };
 }
 

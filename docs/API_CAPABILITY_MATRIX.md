@@ -24,7 +24,7 @@ Plan gates verified from docs: **Analyst+** = Analyst/Lite/Pro/Enterprise.
 | `/onchain/networks/solana/tokens/{mint}/top_traders`, `/trades` | Top traders / trades | **Analyst+** | Analyst+ | Real-time-ish | Optional; wash-volume context. **v1: not integrated** (not decision-critical) |
 | `/onchain/pools/megafilter` | Universe scanning w/ holder filters | **Analyst+** | Analyst+ | ~60s | Future: bulk screening; v1 single-token only |
 | `/coins/markets?category=solana-ecosystem` ✅ (public v3 works keyless, rate-limited) | Listed coin market data | Free keyless | Public | 45s | Fallback discovery for listed tokens |
-| Keyless GeckoTerminal mirror (`api.geckoterminal.com/api/v2`) | Same onchain data, no key, ~30 RPM | Free | Public | Same | Fallback when CG key absent |
+| Keyless GeckoTerminal mirror (`api.geckoterminal.com/api/v2`) | Same onchain data, no key, 10 RPM (Dec 2026) | Free | Public | Same | Fallback when CG key absent |
 
 **Key check:** keyless `/onchain/*` on api.coingecko.com returns 401 — you need the
 hackathon Analyst key, or the free keyless GeckoTerminal mirror.

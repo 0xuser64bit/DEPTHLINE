@@ -75,10 +75,11 @@ export function errorResponse(
   status: number,
   details?: unknown,
   fields?: Record<string, string>,
+  headers?: Record<string, string>,
 ) {
   return NextResponse.json(
     { ok: false, error: { code, message, ...fields, details: safeDetails(details) } },
-    { status, headers: NO_STORE },
+    { status, headers: { ...NO_STORE, ...headers } },
   );
 }
 

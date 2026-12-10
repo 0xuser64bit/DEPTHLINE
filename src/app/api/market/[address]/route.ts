@@ -5,6 +5,7 @@ import { guard, errorResponse, okResponse } from "@/lib/api";
 import { fetchMarketQuality } from "@/lib/analysis/market-data";
 import { coingeckoConcentration, distributionConcentration } from "@/lib/analysis/concentration";
 import { tokenInfo } from "@/lib/providers/coingecko";
+import { RateLimitError } from "@/lib/rate";
 import { log } from "@/lib/log";
 
 const Query = z.object({
@@ -54,6 +55,20 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ address: st
           : null,
     });
   } catch (err) {
+    if (err instanceof RateLimitError) {
+      // The keyless mirror's per-minute budget is spent and nothing recent
+      // is cached. Say when to come back; the page retries on its own.
+      const retryAfterS = Math.max(1, Math.ceil(err.retryAfterMs / 1000));
+      log.warn("market route rate-limited", { address, retryAfterS });
+      return errorResponse(
+        "rate_limited",
+        "CoinGecko’s free market data allows 10 reads a minute, and they’re spent.",
+        503,
+        undefined,
+        { retryAfterS: String(retryAfterS) },
+        { "retry-after": String(retryAfterS) },
+      );
+    }
     log.error("market route failed", { address, error: err instanceof Error ? err.message : String(err) });
     return errorResponse("upstream_unavailable", "Market data unavailable.", 502, String(err instanceof Error ? err.message : err));
   }

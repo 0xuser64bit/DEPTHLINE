@@ -12,11 +12,10 @@ type Bucket = { tokens: number; last: number; capacity: number; refillPerSec: nu
 
 const buckets = new Map<string, Bucket>();
 
-export type ProviderBudget = "coingecko" | "coingecko-mirror" | "jupiter" | "solana" | "helius";
+export type ProviderBudget = "coingecko" | "jupiter" | "solana" | "helius";
 
 const BUDGETS: Record<ProviderBudget, { capacity: number; refillPerSec: number }> = {
   coingecko: { capacity: 60, refillPerSec: 4 }, // Analyst: 500 rpm → conservative 4 rps
-  "coingecko-mirror": { capacity: 5, refillPerSec: 0.35 }, // ~30 rpm keyless
   jupiter: { capacity: 2, refillPerSec: 0.9 }, // free key 1 rps (0.5 keyless below)
   solana: { capacity: 4, refillPerSec: 0.8 }, // public RPC per-method bursts
   helius: { capacity: 8, refillPerSec: 8 }, // 10 rpc rps free
@@ -76,6 +75,67 @@ export async function acquireWait(budget: ProviderBudget, cost = 1, opts?: { api
       if (!(err instanceof RateLimitError)) throw err;
       await new Promise((r) => setTimeout(r, Math.min(err.retryAfterMs + 25, 10_000)));
     }
+  }
+}
+
+// ---- per-minute upstream windows -------------------------------------------
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Sliding-window budget for an upstream that publishes "N calls a minute"
+ * (the keyless GeckoTerminal mirror: 10). A burst inside the budget goes
+ * out at once, so a page's three independent reads take one round trip
+ * rather than three paced slots; past it, each caller books the earliest
+ * start that keeps at most `limit` starts in any `windowMs`.
+ *
+ * Booking is synchronous and holds plain numbers (no promise is shared
+ * across requests, which workerd forbids). A caller whose slot is further
+ * away than it can wait is refused with the time to retry, so a page load
+ * never queues for most of a minute behind other people's reads.
+ */
+export class WindowLimiter {
+  private starts: number[] = [];
+  private blockedUntil = 0;
+
+  constructor(
+    readonly name: string,
+    private readonly limit: number,
+    private readonly windowMs: number,
+  ) {}
+
+  /** When the next start could go, given the starts already booked (FIFO). */
+  private nextSlot(now: number): number {
+    this.starts = this.starts.filter((t) => t > now - this.windowMs);
+    const n = this.starts.length;
+    const windowFree = n < this.limit ? now : this.starts[n - this.limit] + this.windowMs;
+    return Math.max(now, windowFree, this.blockedUntil, n ? this.starts[n - 1] : 0);
+  }
+
+  /** ms until a start could go (0: now). */
+  retryAfterMs(): number {
+    const now = Date.now();
+    return this.nextSlot(now) - now;
+  }
+
+  /**
+   * Book a start and wait for it. Throws RateLimitError (with the wait)
+   * when the slot is more than `maxWaitMs` away, or when the upstream
+   * refused another call while this one waited.
+   */
+  async acquire(maxWaitMs: number): Promise<void> {
+    const now = Date.now();
+    const at = this.nextSlot(now);
+    if (at - now > maxWaitMs) throw new RateLimitError(this.name, at - now);
+    this.starts.push(at);
+    if (at > now) await sleep(at - now);
+    const blocked = this.blockedUntil - Date.now();
+    if (blocked > 0) throw new RateLimitError(this.name, blocked);
+  }
+
+  /** The upstream answered 429: hold every start until it has had time to recover. */
+  cooldown(ms: number): void {
+    this.blockedUntil = Math.max(this.blockedUntil, Date.now() + ms);
   }
 }
 
