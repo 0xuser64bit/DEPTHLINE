@@ -29,7 +29,7 @@ export function AssetHeader({
 
   return (
     <section aria-labelledby="asset-title" className="border-b border-line bg-sheet">
-      <div className={cn(CONTAINER, "flex flex-wrap items-start justify-between gap-x-10 gap-y-6 py-7 sm:py-9")}>
+      <div className={cn(CONTAINER, "flex flex-wrap items-start justify-between gap-x-10 gap-y-6 py-7 sm:py-9 print:py-3")}>
         <div className="flex min-w-0 flex-[1_1_22rem] items-start gap-4 sm:gap-5">
           <TokenIcon src={token?.icon} symbol={symbol} />
           <div className="min-w-0 flex-1">

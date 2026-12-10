@@ -609,6 +609,13 @@
   .soundings-table .sticky {
     position: static !important;
   }
+  /* paper has no hover title: a route wraps rather than being cut off (and
+     a single-line route would widen the table past the page) */
+  .soundings-table .truncate {
+    overflow: visible !important;
+    white-space: normal !important;
+    text-overflow: clip !important;
+  }
   a[href^="http"]::after {
     content: "";
   }

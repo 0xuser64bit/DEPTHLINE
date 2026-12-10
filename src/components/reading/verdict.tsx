@@ -136,7 +136,7 @@ export function Readouts({ report }: { report: AnalysisReport }) {
   const rest = cap !== null ? Math.max(0, scenario.exposureUsd - cap) : scenario.exposureUsd;
 
   return (
-    <dl className="grid grid-cols-2 border-t border-line lg:grid-cols-4">
+    <dl className="print-keep grid grid-cols-2 border-t border-line lg:grid-cols-4">
       <Readout
         term="Capacity"
         value={cap !== null ? formatUsd(cap, 0) : "None"}

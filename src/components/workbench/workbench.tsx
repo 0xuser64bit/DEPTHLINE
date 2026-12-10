@@ -36,7 +36,7 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
       {report ? <PrintHeader report={report} /> : null}
       <AssetHeader mint={identity.mint} token={token} referencePrice={identity.referencePrice} />
 
-      <div className={cn(CONTAINER, "grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_20.5rem] lg:gap-10 lg:py-10")}>
+      <div className={cn(CONTAINER, "grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_20.5rem] lg:gap-10 lg:py-10 print:py-4")}>
         <div className="min-w-0 space-y-6">
           {p.reportNotice ? <Notice tone="caution" title={p.reportNotice} /> : null}
 

@@ -58,8 +58,10 @@ export function Reading({
           </div>
         ) : null}
 
-        <div className="print-keep overflow-hidden rounded-xl border border-line bg-sheet">
-          <div className="px-5 pt-6 pb-5 sm:px-7">
+        {/* On paper the plate may split between its parts (each kept whole),
+            so it starts on the first page instead of leaving it half empty. */}
+        <div className="overflow-hidden rounded-xl border border-line bg-sheet print:overflow-visible">
+          <div className="print-keep px-5 pt-6 pb-5 sm:px-7">
             {report ? (
               <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
                 <div className="min-w-0 flex-[1_1_28rem]">
