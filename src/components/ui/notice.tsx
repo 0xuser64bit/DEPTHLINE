@@ -46,14 +46,18 @@ export function Notice({
   );
 }
 
-/** A spinner that announces itself; `label={null}` makes it decorative (its context speaks). */
+/**
+ * A spinner that announces itself; `label={null}` makes it decorative (its context speaks).
+ * Without a className it is 16px in the muted ink: its SVG fills its box, so
+ * an unsized spinner in a flex row would otherwise grow to the row's width.
+ */
 export function Spinner({ className, label = "Loading" }: { className?: string; label?: string | null }) {
   return (
     <span
       role={label === null ? undefined : "status"}
       aria-label={label ?? undefined}
       aria-hidden={label === null ? true : undefined}
-      className={cn("inline-flex", className)}
+      className={cn("inline-flex shrink-0", className ?? "size-4 text-ink-3")}
     >
       <svg viewBox="0 0 20 20" className="size-full animate-spin motion-reduce:animate-none" aria-hidden="true">
         <circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2" />
