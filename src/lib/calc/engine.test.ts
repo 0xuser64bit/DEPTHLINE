@@ -220,20 +220,32 @@ describe("market metrics", () => {
   });
 
   it("parkinson volatility needs ≥5 candles", () => {
-    expect(parkinsonVolatility(null, 30).annualizedParkinson).toBeNull();
+    expect(parkinsonVolatility(null).annualizedParkinson).toBeNull();
     const candles = Array.from({ length: 5 }, (_, i) => ({ t: i, o: 1, h: 1.1, l: 0.9, c: 1, v: 10 }));
-    const v = parkinsonVolatility(candles, 30);
+    const v = parkinsonVolatility(candles);
     expect(v.annualizedParkinson).toBeGreaterThan(0);
-    expect(parkinsonVolatility(candles.slice(0, 4), 30).annualizedParkinson).toBeNull();
+    expect(parkinsonVolatility(candles.slice(0, 4)).annualizedParkinson).toBeNull();
+  });
+
+  it("states the window the candles cover, not a fixed one", () => {
+    const DAY = 86_400_000;
+    // 90 daily candles, two of them missing (a quiet pool skips days)
+    const candles = Array.from({ length: 90 }, (_, i) => ({ t: 1_700_000_000_000 + i * DAY, o: 1, h: 1.1, l: 0.9, c: 1, v: 10 })).filter(
+      (_, i) => i !== 10 && i !== 40,
+    );
+    const v = parkinsonVolatility(candles);
+    expect(v.windowDays).toBe(90);
+    expect(v.candleCount).toBe(88);
+    expect(parkinsonVolatility(null).windowDays).toBe(0);
   });
 
   it("never reports infinite volatility when a candle low is zero", () => {
     const candles = Array.from({ length: 6 }, (_, i) => ({ t: i, o: 1, h: 1.1, l: i === 0 ? 0 : 0.9, c: 1, v: 10 }));
-    const v = parkinsonVolatility(candles, 30);
+    const v = parkinsonVolatility(candles);
     expect(v.annualizedParkinson).not.toBeNull();
     expect(Number.isFinite(v.annualizedParkinson!)).toBe(true);
     const allZeroLows = Array.from({ length: 6 }, (_, i) => ({ t: i, o: 0, h: 1, l: 0, c: 0, v: 1 }));
-    expect(parkinsonVolatility(allZeroLows, 30).annualizedParkinson).toBeNull();
+    expect(parkinsonVolatility(allZeroLows).annualizedParkinson).toBeNull();
   });
 });
 
@@ -356,7 +368,7 @@ describe("assessment verdicts", () => {
       pools,
       totalReserveUsd: totalReserveUsd(pools),
       volumeUsd24h: 0,
-      volatility: parkinsonVolatility(null, 30),
+      volatility: parkinsonVolatility(null),
       dataGaps,
     });
     const capacity = buildCapacity([healthy(1000, 1, 1)], 25_000, 5);

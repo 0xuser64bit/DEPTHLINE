@@ -21,17 +21,17 @@ export async function fetchMarketQuality(mint: string, wantOhlcv = true): Promis
   const pools = poolsRaw ? dedupePools(poolsRaw) : [];
   const totalReserve = poolsRaw ? totalReserveUsd(poolsRaw) : 0;
 
-  let volatility = parkinsonVolatility(null, 30);
+  let volatility = parkinsonVolatility(null);
   if (wantOhlcv && pools.length > 0) {
     try {
-      volatility = parkinsonVolatility(await poolOhlcv(pools[0].address, "day", "1"), 30);
+      volatility = parkinsonVolatility(await poolOhlcv(pools[0].address, "day", "1"));
     } catch (err) {
       // A read that failed says nothing about the token's history: it is
       // not "too little history", and must not read as such.
       dataGaps.push("ohlcv-unavailable");
       volatility = {
         annualizedParkinson: null,
-        windowDays: 30,
+        windowDays: 0,
         candleCount: 0,
         provenance: {
           kind: "unavailable",

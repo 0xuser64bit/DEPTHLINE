@@ -18,17 +18,20 @@ export function totalReserveUsd(pools: PoolSummary[]): number {
   return dedupePools(pools).reduce((acc, p) => acc + (Number.isFinite(p.reserveUsd) ? p.reserveUsd : 0), 0);
 }
 
+const DAY_MS = 86_400_000;
+
 /**
- * Parkinson realized volatility from OHLCV highs/lows (annualized √365).
- * Needs ≥5 usable candles; null otherwise (never a fabricated number).
+ * Parkinson realized volatility from daily OHLCV highs/lows (annualized
+ * √365). Needs ≥5 usable candles; null otherwise (never a fabricated
+ * number). The window is the span the usable candles cover, first day to
+ * last: the provider returns up to 90, and a quiet pool skips days.
  */
-export function parkinsonVolatility(
-  candles: OhlcvCandle[] | null,
-  windowDays: number,
-): VolatilityStat {
+export function parkinsonVolatility(candles: OhlcvCandle[] | null): VolatilityStat {
   // l must be strictly positive: ln(h/0) = ∞ would otherwise produce an
   // infinite “volatility” that still counted as present data.
   const usable = (candles ?? []).filter((c) => c.h > 0 && c.l > 0 && c.h >= c.l);
+  const times = usable.map((c) => c.t);
+  const windowDays = usable.length ? Math.round((Math.max(...times) - Math.min(...times)) / DAY_MS) + 1 : 0;
   if (usable.length < 5) {
     return {
       annualizedParkinson: null,

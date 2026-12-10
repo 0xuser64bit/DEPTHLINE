@@ -15,6 +15,7 @@ import type {
   Verdict,
 } from "@/lib/types";
 import { formatPct, formatUsd } from "./amount";
+import { plural } from "@/lib/plural";
 
 export interface AssessmentInput {
   scenario: Scenario;
@@ -267,8 +268,8 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
         id: "market.volatility",
         severity: v > 2 ? "caution" : "info",
         title: `Realized volatility ≈ ${formatPct(v * 100, 0)} (annualized)`,
-        body: `Parkinson estimate from ${market.volatility.windowDays}d of daily OHLCV (${market.volatility.candleCount} candles, most-liquid pool).`,
-        evidence: [{ label: "ohlcv", provenance: market.volatility.provenance }],
+        body: `Parkinson estimate from ${plural(market.volatility.candleCount, "daily candle")} over ${plural(market.volatility.windowDays, "day")}, in the most liquid pool.`,
+        evidence: [{ label: "daily candles", provenance: market.volatility.provenance }],
       });
     } else if (market.dataGaps.includes("ohlcv-unavailable")) {
       findings.push({
@@ -276,7 +277,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
         severity: "caution",
         title: "Volatility couldn’t be read",
         body: "The daily OHLCV read failed when this reading was taken (CoinGecko’s keyless service may have been rate-limited), so volatility is unknown, not low. Run again to include it.",
-        evidence: [{ label: "ohlcv", provenance: market.volatility.provenance }],
+        evidence: [{ label: "daily candles", provenance: market.volatility.provenance }],
       });
     } else {
       findings.push({
@@ -284,7 +285,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
         severity: "caution",
         title: "Not enough history for volatility",
         body: "Fewer than 5 usable daily candles. Behavior can’t be characterized.",
-        evidence: [{ label: "ohlcv", provenance: market.volatility.provenance }],
+        evidence: [{ label: "daily candles", provenance: market.volatility.provenance }],
       });
     }
   } else {
