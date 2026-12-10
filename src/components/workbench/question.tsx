@@ -72,7 +72,11 @@ export function Question({
             label="Exposure to sell, in USD"
             value={scenario.exposureUsd}
             format={(n) => formatUsd(n, 0)}
-            parse={parseUsdAmount}
+            // whole dollars: the stored exposure is the one the sentence shows
+            parse={(t) => {
+              const n = parseUsdAmount(t);
+              return n === null ? null : Math.round(n);
+            }}
             min={1}
             max={1_000_000_000}
             disabled={running}
