@@ -246,6 +246,10 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    /* Classic scrollbars (Windows, or macOS set to always show them) take
+       width from the page. Reserving it keeps the column still when the
+       search palette locks scrolling, and between short and long pages. */
+    scrollbar-gutter: stable;
   }
 
   html,
