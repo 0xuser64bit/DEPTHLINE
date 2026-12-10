@@ -262,7 +262,9 @@ export function usePreflight(mintInput: string) {
       }
 
       const sharedId = new URLSearchParams(window.location.search).get("report");
-      if (sharedId && /^[a-z0-9]{10,14}$/.test(sharedId)) {
+      if (sharedId !== null && !/^[a-z0-9]{10,14}$/.test(sharedId)) {
+        setReportNotice("That shared link couldn’t be read, so this is the live asset. Run the preflight for a fresh report.");
+      } else if (sharedId) {
         try {
           const res = await fetchWithTimeout(`/api/report?id=${sharedId}`, 20_000);
           const body = await res.json();

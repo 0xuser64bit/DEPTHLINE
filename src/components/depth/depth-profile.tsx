@@ -449,7 +449,19 @@ export function DepthProfile({
             </text>
             {state === "idle" && !rows.length ? (
               <text x={(x0 + x1) / 2} y={(limitY + y1) / 2 + 4} textAnchor="middle" className="halo fill-ink-3 text-[14px]">
-                Unsounded — run the preflight to take {model.plannedSizes.length * scenario.engines.length} soundings
+                {narrow ? (
+                  // a phone's plot is ~230px wide: the sentence would run off it
+                  <>
+                    <tspan x={(x0 + x1) / 2} dy="-0.6em">
+                      Unsounded
+                    </tspan>
+                    <tspan x={(x0 + x1) / 2} dy="1.3em">
+                      {model.plannedSizes.length * scenario.engines.length} soundings planned
+                    </tspan>
+                  </>
+                ) : (
+                  <>Unsounded — run the preflight to take {model.plannedSizes.length * scenario.engines.length} soundings</>
+                )}
               </text>
             ) : null}
             {lastX !== null && x1 - lastX > 84 ? (
