@@ -80,8 +80,15 @@ validated by `ScenarioSchema`:
 ```json
 { "collateralMint": "…", "debtMint": "…", "exposureUsd": 50000,
   "impactConstraintPct": 5, "ladderUsd": [100, 1000, 10000],
-  "slippageBps": 50, "engines": ["onchain-dex"] }
+  "slippageBps": 50, "engines": ["onchain-dex"],
+  "context": { "token": null, "market": null, "concentration": null } }
 ```
+
+`context` is optional: the token, market and holder context the page already
+holds (`LadderContextSchema`, the shapes a stored reading uses). The reading is
+assembled from it, so it agrees with the page beside it and spends no extra
+keyless reads; whatever is absent, null or malformed is read server-side.
+Quotes and reference prices are always the server's own.
 
 Response: `application/x-ndjson`, one JSON event per line, in order:
 `{type:"mints", collateral, debt}` → `{type:"meta", startedAt, sizes, engines}` →
@@ -89,8 +96,8 @@ Response: `application/x-ndjson`, one JSON event per line, in order:
 size, ascending, per lane) → `{type:"capacity", capacity: CapacityResult}` (emitted
 once after the first pass, and again after cliff refinement) →
 `{type:"report", id, report: AnalysisReport}`: the run assembles and stores its own
-reading from its own quotes and the reference prices it sized them with (token,
-market and holder context are read while the quotes run). A fatal error emits
+reading from its own quotes and the reference prices it sized them with (context
+the request lacks is read while the quotes run). A fatal error emits
 `{type:"error", code, message}` and no report; a stopped run emits none either.
 - Sequential execution honoring Jupiter rate limits; client abort ⇒ server aborts.
 - Aborts after 3 consecutive non-route quote failures.

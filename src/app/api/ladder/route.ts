@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { ScenarioSchema } from "@/lib/schemas";
+import type { z } from "zod";
+import { LadderContextSchema, ScenarioSchema } from "@/lib/schemas";
 import { verifyMint } from "@/lib/providers/solana";
 import { referencePrices } from "@/lib/providers/jupiter";
 import { guard, clientIp, errorResponse } from "@/lib/api";
@@ -12,7 +13,7 @@ import { fetchMarketQuality } from "@/lib/analysis/market-data";
 import { fetchConcentration } from "@/lib/analysis/concentration";
 import { saveReport } from "@/lib/reportStore";
 import { rawQuotesFromRows } from "@/lib/raw-quotes";
-import type { AnalysisReport, ReferencePrice } from "@/lib/types";
+import type { AnalysisReport, MarketQuality, ReferencePrice } from "@/lib/types";
 
 export const maxDuration = 120;
 
@@ -50,6 +51,9 @@ export async function POST(req: NextRequest) {
     return errorResponse("invalid_scenario", "Invalid scenario.", 400, parsed.error.issues);
   }
   const scenario = parsed.data;
+  // Optional, and never fatal: a malformed context is read server-side instead.
+  const held = LadderContextSchema.safeParse((body as { context?: unknown }).context);
+  const clientContext = held.success ? held.data : null;
 
   const slot = acquireLadderSlot(clientIp(req));
   if (!slot) {
@@ -95,15 +99,17 @@ export async function POST(req: NextRequest) {
           closed = true;
         }
       };
-      // Context for the reading, read while the quotes run. Each degrades to
-      // absent on failure, exactly as in POST /api/report.
+      // Context for the reading: what the page holds, so the reading agrees
+      // with the dossier beside it; anything it lacks is read while the
+      // quotes run. Each degrades to absent on failure, as in POST /api/report.
       const mintAddr = scenario.collateralMint;
       const context = Promise.all([
-        fetchTokenIdentity(mintAddr).catch(() => null),
-        fetchMarketQuality(mintAddr).catch(() => null),
-        fetchConcentration(mintAddr)
-          .then((r) => r.concentration)
-          .catch(() => null),
+        clientContext?.token ?? fetchTokenIdentity(mintAddr).catch(() => null),
+        (clientContext?.market && heldMarket(clientContext.market)) ?? fetchMarketQuality(mintAddr).catch(() => null),
+        clientContext?.concentration ??
+          fetchConcentration(mintAddr)
+            .then((r) => r.concentration)
+            .catch(() => null),
       ]);
       let prices: { collateral: ReferencePrice; debt: ReferencePrice } | null = null;
       try {
@@ -167,4 +173,18 @@ export async function POST(req: NextRequest) {
       "x-accel-buffering": "no",
     },
   });
+}
+
+/** The stored-reading schema allows null pool figures; the live type reads them as 0. */
+function heldMarket(m: NonNullable<z.infer<typeof LadderContextSchema>["market"]>): MarketQuality {
+  return {
+    ...m,
+    pools: m.pools.map((p) => ({
+      ...p,
+      reserveUsd: p.reserveUsd ?? 0,
+      volumeUsd24h: p.volumeUsd24h ?? 0,
+      priceUsd: p.priceUsd ?? 0,
+      createdAt: p.createdAt ?? undefined,
+    })),
+  };
 }

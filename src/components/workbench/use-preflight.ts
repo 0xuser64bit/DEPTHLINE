@@ -417,7 +417,10 @@ export function usePreflight(mintInput: string) {
         const res = await fetch("/api/ladder", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(runSc),
+          body: JSON.stringify({
+            ...runSc,
+            context: { token, market: market?.market ?? null, concentration: holders },
+          }),
           signal: ctrl.signal,
         });
         if (!res.ok || !res.body) {

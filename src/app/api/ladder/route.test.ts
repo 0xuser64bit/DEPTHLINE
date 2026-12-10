@@ -80,7 +80,7 @@ beforeEach(() => {
   mocks.topTokenAccounts.mockResolvedValue(null);
 });
 
-async function run(ladderUsd: number[]): Promise<LadderEvent[]> {
+async function run(ladderUsd: number[], context?: unknown): Promise<LadderEvent[]> {
   const req = new NextRequest("http://test/api/ladder", {
     method: "POST",
     headers: { "content-type": "application/json", "x-real-ip": `t-${Math.random()}` },
@@ -92,6 +92,7 @@ async function run(ladderUsd: number[]): Promise<LadderEvent[]> {
       ladderUsd,
       slippageBps: 50,
       engines: ["onchain-dex"],
+      ...(context === undefined ? {} : { context }),
     }),
   });
   const res = await POST(req);
@@ -115,6 +116,37 @@ describe("POST /api/ladder", () => {
     expect(streamed[0]).toBeCloseTo(1, 6);
     // one price read for the whole run: none re-fetched for the reading
     expect(mocks.referencePrices).toHaveBeenCalledTimes(1);
+  });
+
+  it("assembles the reading from the context the page holds, without reading it again", async () => {
+    const cg = { kind: "coingecko", endpoint: "/onchain/networks/solana/tokens/{mint}/info", plan: "keyless-mirror", retrievedAt: 1 } as const;
+    const context = {
+      token: { address: COLL, symbol: "JUP", name: "Jupiter", provenance: cg },
+      market: {
+        pools: [{ address: "P", dex: "orca", baseMint: COLL, quoteMint: "unknown", reserveUsd: 900_000, volumeUsd24h: 1, priceUsd: 2, provenance: cg }],
+        totalReserveUsd: 900_000,
+        volumeUsd24h: 1,
+        volatility: { annualizedParkinson: null, windowDays: 30, candleCount: 0, provenance: cg },
+        dataGaps: [],
+      },
+      concentration: { accounts: [], top5SharePct: null, top10SharePct: 44.9, basis: "coingecko-distribution", holderCount: 264951, provenance: cg },
+    };
+    const events = await run([1000], context);
+    const last = events[events.length - 1];
+    if (last.type !== "report") throw new Error("no report");
+    expect(last.report.concentration?.top10SharePct).toBe(44.9);
+    expect(last.report.marketQuality?.totalReserveUsd).toBe(900_000);
+    expect(last.report.identity.token?.symbol).toBe("JUP");
+    // nothing the page already had was fetched again
+    expect(mocks.tokenInfo).not.toHaveBeenCalled();
+    expect(mocks.tokenPools).not.toHaveBeenCalled();
+    expect(mocks.tokenMeta).not.toHaveBeenCalled();
+  });
+
+  it("reads the context itself when the page sends none, or a malformed one", async () => {
+    await run([1000], { market: "not a market" });
+    expect(mocks.tokenPools).toHaveBeenCalledTimes(1);
+    expect(mocks.tokenInfo).toHaveBeenCalled();
   });
 
   it("emits no reading when the run fails before any price", async () => {

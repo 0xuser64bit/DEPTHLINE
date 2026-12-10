@@ -75,7 +75,7 @@ const MintVerificationSchema = z.object({
   provenance: ProvenanceSchema,
 });
 
-const TokenIdentitySchema = z.object({
+export const TokenIdentitySchema = z.object({
   address: SolanaAddress,
   symbol: z.string(),
   name: z.string(),
@@ -118,7 +118,7 @@ const VolatilityStatSchema = z.object({
   provenance: ProvenanceSchema,
 });
 
-const MarketQualitySchema = z.object({
+export const MarketQualitySchema = z.object({
   pools: z.array(PoolSummarySchema),
   totalReserveUsd: finite,
   volumeUsd24h: finite,
@@ -136,7 +136,7 @@ const HolderAccountSchema = z.object({
   walletTag: z.string().optional(),
 });
 
-const ConcentrationSchema = z.object({
+export const ConcentrationSchema = z.object({
   accounts: z.array(HolderAccountSchema),
   top5SharePct: finiteOrNull,
   top10SharePct: finiteOrNull,
@@ -186,6 +186,18 @@ const FindingSchema = z.object({
   evidence: z.array(
     z.object({ label: z.string(), provenance: ProvenanceSchema, value: z.string().optional() }),
   ),
+});
+
+/**
+ * What the page already holds about the asset, sent with a run so the
+ * reading is assembled from the same context the page shows (and without
+ * spending another keyless read on it). The quotes and prices are always
+ * the server's own; this is display context, as in POST /api/report.
+ */
+export const LadderContextSchema = z.object({
+  token: TokenIdentitySchema.nullable(),
+  market: MarketQualitySchema.nullable(),
+  concentration: ConcentrationSchema.nullable(),
 });
 
 export const AnalysisReportSchema = z.object({
