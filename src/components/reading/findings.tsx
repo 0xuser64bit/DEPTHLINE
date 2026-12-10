@@ -105,23 +105,23 @@ function FindingCard({ finding }: { finding: Finding }) {
         severity === "flag" ? "border-hazard/35" : severity === "caution" ? "border-caution/35" : "border-line",
       )}
     >
-      <div className="flex items-start gap-3 px-5 pt-4">
+      {/* The severity word sits beside the title only; the body runs on under
+          it, so a phone doesn't lose a column of every line to it. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 px-5 pt-4">
         <SeverityGlyph severity={severity} className="mt-0.5" />
-        <div className="min-w-0 flex-1">
-          <h4 id={`f-${finding.id}`} className="text-base font-semibold text-ink">
-            <span className="sr-only">{SEVERITY_LABEL[severity]}: </span>
-            {finding.title}
-          </h4>
-          <p className="mt-1 text-sm text-ink-2">{finding.body}</p>
-        </div>
+        <h4 id={`f-${finding.id}`} className="text-base font-semibold text-ink">
+          <span className="sr-only">{SEVERITY_LABEL[severity]}: </span>
+          {finding.title}
+        </h4>
         {severity !== "info" ? (
           <span
             aria-hidden="true"
-            className={cn("shrink-0 text-xs font-medium", severity === "flag" ? "text-hazard" : "text-caution")}
+            className={cn("text-xs font-medium", severity === "flag" ? "text-hazard" : "text-caution")}
           >
             {SEVERITY_LABEL[severity]}
           </span>
         ) : null}
+        <p className="col-span-2 col-start-2 mt-1 text-sm text-ink-2">{finding.body}</p>
       </div>
       {finding.evidence.length ? (
         <dl className="mt-3.5 grid gap-x-6 border-t border-line px-5 py-3 sm:grid-cols-2">

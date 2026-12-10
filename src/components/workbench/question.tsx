@@ -160,13 +160,21 @@ export function Question({
             aria-expanded={open}
             aria-controls={`${uid}-settings`}
             onClick={() => setOpen((v) => !v)}
-            className="group flex w-full items-center gap-3 rounded-md py-1 text-left"
+            className="group flex w-full items-start gap-3 rounded-md py-1 text-left sm:items-center"
           >
             <ChevronDownIcon
-              className={cn("shrink-0 text-ink-3 transition-transform duration-200", open ? "rotate-0" : "-rotate-90")}
+              className={cn(
+                "mt-0.5 shrink-0 text-ink-3 transition-transform duration-200 sm:mt-0",
+                open ? "rotate-0" : "-rotate-90",
+              )}
             />
-            <span className="text-sm font-medium text-ink group-hover:text-sea-ink">Sizes, lanes and slippage</span>
-            <span className="min-w-0 flex-1 truncate text-sm text-ink-3">{settingsSummary(scenario)}</span>
+            {/* On a phone the summary takes its own line rather than being cut to "8 sizes, $1…". */}
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+              <span className="shrink-0 text-sm font-medium text-ink group-hover:text-sea-ink">
+                Sizes, lanes and slippage
+              </span>
+              <span className="min-w-0 text-sm text-ink-3 sm:truncate">{settingsSummary(scenario)}</span>
+            </span>
           </button>
           {open ? (
             <div id={`${uid}-settings`} className="mt-4 grid gap-6 pb-1 sm:grid-cols-[minmax(0,1fr)_14rem]">
