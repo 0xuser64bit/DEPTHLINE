@@ -113,14 +113,19 @@ function MarketGroup({
     return (
       <Group title="Market" provenance={null} busy={loading}>
         {loading ? (
-          <div className="space-y-3" aria-hidden="true">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex justify-between gap-6">
-                <div className="skeleton h-4 w-24" />
-                <div className="skeleton h-4 w-16" />
+          <>
+            <SkeletonFacts rows={4} />
+            <div className="mt-5" aria-hidden="true">
+              <div className="flex h-5 items-center">
+                <div className="skeleton h-3.5 w-40" />
               </div>
-            ))}
-          </div>
+              <SkeletonBars rows={5} className="mt-2.5" />
+              <div className="mt-2.5 flex h-[1lh] items-center text-xs">
+                <div className="skeleton h-2.5 w-28" />
+              </div>
+            </div>
+            <p className="mt-4 text-xs text-ink-3">{MARKET_FOOTNOTE}</p>
+          </>
         ) : (
           <div>
             <p className="text-sm text-ink-2">
@@ -204,7 +209,7 @@ function MarketGroup({
           ) : null}
         </div>
       ) : null}
-      <p className="mt-4 text-xs text-ink-3">Reserves show where liquidity sits, not how much of it executes. The reading measures that.</p>
+      <p className="mt-4 text-xs text-ink-3">{MARKET_FOOTNOTE}</p>
     </Group>
   );
 }
@@ -239,10 +244,16 @@ function HolderGroup({
     return (
       <Group title="Holders" provenance={null} busy={loading}>
         {loading ? (
-          <div className="space-y-3" aria-hidden="true">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="skeleton h-4 w-full" />
-            ))}
+          <div aria-hidden="true">
+            <SkeletonFacts rows={2} />
+            <div className="skeleton mt-3 h-1.5 w-full rounded-full" />
+            <div className="mt-4 text-xs">
+              {["w-full", "w-full", "w-2/3"].map((w, i) => (
+                <div key={i} className="flex h-[1lh] items-center">
+                  <div className={cn("skeleton h-2.5", w)} />
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           <p className="text-sm text-ink-2">{note ?? "No holder snapshot is available for this mint."}</p>
@@ -402,6 +413,45 @@ function Group({
 
 function Facts({ children }: { children: React.ReactNode }) {
   return <dl className="divide-y divide-line">{children}</dl>;
+}
+
+const MARKET_FOOTNOTE = "Reserves show where liquidity sits, not how much of it executes. The reading measures that.";
+
+/*
+ * Loading placeholders built from the loaded cards' own rows, gaps and line
+ * heights, so the cards below don't jump when the data lands.
+ */
+function SkeletonFacts({ rows }: { rows: number }) {
+  return (
+    <div className="divide-y divide-line" aria-hidden="true">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex justify-between gap-4 py-2 first:pt-0 last:pb-0">
+          <div className="flex h-5 items-center">
+            <div className="skeleton h-3.5 w-24" />
+          </div>
+          <div className="flex h-5 items-center">
+            <div className="skeleton h-3.5 w-16" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SkeletonBars({ rows, className }: { rows: number; className?: string }) {
+  return (
+    <div className={cn("space-y-2.5", className)} aria-hidden="true">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i}>
+          <div className="flex h-5 items-center justify-between gap-3">
+            <div className="skeleton h-3.5 w-20" />
+            <div className="skeleton h-3.5 w-14" />
+          </div>
+          <div className="skeleton mt-1 h-1.5 w-full rounded-full" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function Fact({
