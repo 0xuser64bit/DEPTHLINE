@@ -29,6 +29,18 @@ test.describe("the search palette", () => {
     await expect(trigger).toBeFocused();
   });
 
+  test("a palette closed with ⌘K opens empty next time", async ({ page }) => {
+    await page.goto("/");
+    const dialog = await openPalette(page);
+    await dialog.getByRole("combobox").fill("swarms");
+    await expect(dialog.getByRole("option")).toHaveCount(1);
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(dialog).toBeHidden();
+    await openPalette(page);
+    await expect(page.getByRole("combobox")).toHaveValue("");
+    await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+  });
+
   test("a pasted mint runs from the palette", async ({ page }) => {
     await mockProviders(page);
     await page.goto("/method");

@@ -16,13 +16,6 @@ type Item =
   | { kind: "nav"; id: string; href: string; label: string; hint: string }
   | { kind: "theme"; id: string; label: string; hint: string };
 
-const OPEN_EVENT = "depthline:search";
-
-/** Open the search palette from anywhere (e.g. an empty-state button). */
-export function openSearch() {
-  window.dispatchEvent(new Event(OPEN_EVENT));
-}
-
 /**
  * SearchCommand — the header's search trigger and the palette it opens.
  *
@@ -31,20 +24,8 @@ export function openSearch() {
  * the run immediately. Recents are remembered locally and update live.
  */
 export function SearchCommand({ className }: { className?: string }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const listId = useId();
-  const recents = useSyncExternalStore(subscribeRecents, recentsSnapshot, recentsServerSnapshot);
-
-  const close = useCallback(() => {
-    setOpen(false);
-    setQuery("");
-    setActive(0);
-  }, []);
+  const close = useCallback(() => setOpen(false), []);
 
   // ⌘K / Ctrl-K toggles from anywhere; "/" opens when no field has focus.
   useEffect(() => {
@@ -62,14 +43,47 @@ export function SearchCommand({ className }: { className?: string }) {
         setOpen(true);
       }
     };
-    const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKey);
-    window.addEventListener(OPEN_EVENT, onOpen);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener(OPEN_EVENT, onOpen);
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Meta+K Control+K"
+        className={cn(
+          "group flex h-10 w-10 items-center justify-center gap-2.5 rounded-md border border-line-2 bg-sheet text-sm text-ink-3",
+          "sm:w-auto sm:min-w-64 sm:justify-start sm:pr-2 sm:pl-3",
+          "transition-[border-color,color] duration-150 hover:border-ink-4 hover:text-ink-2",
+          className,
+        )}
+      >
+        <SearchIcon size={16} className="text-ink-3 group-hover:text-ink-2" />
+        <span className="hidden min-w-0 flex-1 text-left sm:inline">Search or paste a mint…</span>
+        <span className="sr-only sm:hidden">Search or paste a mint</span>
+        <span className="ml-auto hidden items-center gap-0.5 sm:flex" aria-hidden="true">
+          <Kbd>⌘</Kbd>
+          <Kbd>K</Kbd>
+        </span>
+      </button>
+      {/* Mounted only while open: every opening starts from an empty query. */}
+      {open ? <Palette onClose={close} /> : null}
+    </>
+  );
+}
+
+/** The palette itself: query, results, keyboard model and focus lifecycle. */
+function Palette({ onClose: close }: { onClose: () => void }) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const recents = useSyncExternalStore(subscribeRecents, recentsSnapshot, recentsServerSnapshot);
 
   const q = query.trim();
   const lower = q.toLowerCase();
@@ -132,13 +146,11 @@ export function SearchCommand({ className }: { className?: string }) {
   );
 
   // Focus lifecycle: focus in on open, trap Tab, lock background scroll,
-  // restore focus to the trigger on close.
-  const restoreRef = useRef<HTMLElement | null>(null);
+  // restore focus to where it was (the trigger, usually) on close.
   useEffect(() => {
-    if (!open) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    restoreRef.current = document.activeElement as HTMLElement | null;
+    const restore = document.activeElement as HTMLElement | null;
     inputRef.current?.focus();
     const dialog = dialogRef.current;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -164,174 +176,149 @@ export function SearchCommand({ className }: { className?: string }) {
     return () => {
       dialog?.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
-      restoreRef.current?.focus?.();
+      restore?.focus?.();
     };
-  }, [open, close]);
+  }, [close]);
 
   // Keep the active option in view while arrowing through a long list.
   useEffect(() => {
-    if (!open || activeIndex < 0) return;
+    if (activeIndex < 0) return;
     document.getElementById(`${listId}-opt-${activeIndex}`)?.scrollIntoView({ block: "nearest" });
-  }, [open, activeIndex, listId]);
+  }, [activeIndex, listId]);
 
   let optionIndex = -1;
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        aria-keyshortcuts="Meta+K Control+K"
-        className={cn(
-          "group flex h-10 w-10 items-center justify-center gap-2.5 rounded-md border border-line-2 bg-sheet text-sm text-ink-3",
-          "sm:w-auto sm:min-w-64 sm:justify-start sm:pr-2 sm:pl-3",
-          "transition-[border-color,color] duration-150 hover:border-ink-4 hover:text-ink-2",
-          className,
-        )}
+    <div
+      className="fixed inset-0 z-[60] flex items-start justify-center overscroll-contain bg-ink/25 px-3 pt-[10vh] sm:px-4 night:bg-black/55"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+      role="presentation"
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search preflights"
+        className="rise w-full max-w-xl overflow-hidden rounded-xl border border-line bg-sheet shadow-overlay"
       >
-        <SearchIcon size={16} className="text-ink-3 group-hover:text-ink-2" />
-        <span className="hidden min-w-0 flex-1 text-left sm:inline">Search or paste a mint…</span>
-        <span className="sr-only sm:hidden">Search or paste a mint</span>
-        <span className="ml-auto hidden items-center gap-0.5 sm:flex" aria-hidden="true">
-          <Kbd>⌘</Kbd>
-          <Kbd>K</Kbd>
-        </span>
-      </button>
-
-      {open ? (
-        <div
-          className="fixed inset-0 z-[60] flex items-start justify-center overscroll-contain bg-ink/25 px-3 pt-[10vh] sm:px-4 night:bg-black/55"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) close();
-          }}
-          role="presentation"
-        >
-          <div
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Search preflights"
-            className="rise w-full max-w-xl overflow-hidden rounded-xl border border-line bg-sheet shadow-overlay"
+        <div className="flex items-center gap-3 border-b border-line px-4">
+          <SearchIcon size={18} className="text-ink-3" />
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(0);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setActive((a) => Math.min(a + 1, flat.length - 1));
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setActive((a) => Math.max(a - 1, 0));
+              } else if (e.key === "Enter" && activeItem) {
+                e.preventDefault();
+                choose(activeItem);
+              }
+            }}
+            placeholder="Paste a mint or search tokens…"
+            spellCheck={false}
+            autoComplete="off"
+            autoCapitalize="off"
+            className="h-14 min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-4"
+            aria-label="Paste a mint, or search recent and example tokens"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={activeItem ? `${listId}-opt-${activeIndex}` : undefined}
+          />
+          <button
+            type="button"
+            onClick={close}
+            className="-mr-1.5 flex size-8 items-center justify-center rounded-sm text-ink-3 hover:bg-ink/[0.06] hover:text-ink"
+            aria-label="Close search"
           >
-            <div className="flex items-center gap-3 border-b border-line px-4">
-              <SearchIcon size={18} className="text-ink-3" />
-              <input
-                ref={inputRef}
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setActive(0);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowDown") {
-                    e.preventDefault();
-                    setActive((a) => Math.min(a + 1, flat.length - 1));
-                  } else if (e.key === "ArrowUp") {
-                    e.preventDefault();
-                    setActive((a) => Math.max(a - 1, 0));
-                  } else if (e.key === "Enter" && activeItem) {
-                    e.preventDefault();
-                    choose(activeItem);
-                  }
-                }}
-                placeholder="Paste a mint or search tokens…"
-                spellCheck={false}
-                autoComplete="off"
-                autoCapitalize="off"
-                className="h-14 min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-4"
-                aria-label="Paste a mint, or search recent and example tokens"
-                role="combobox"
-                aria-expanded="true"
-                aria-controls={listId}
-                aria-autocomplete="list"
-                aria-activedescendant={activeItem ? `${listId}-opt-${activeIndex}` : undefined}
-              />
-              <button
-                type="button"
-                onClick={close}
-                className="-mr-1.5 flex size-8 items-center justify-center rounded-sm text-ink-3 hover:bg-ink/[0.06] hover:text-ink"
-                aria-label="Close search"
-              >
-                <CloseIcon size={16} />
-              </button>
-            </div>
-
-            <div id={listId} role="listbox" aria-label="Results" className="scroll-thin max-h-[min(26rem,60vh)] overflow-y-auto p-2">
-              {flat.length === 0 ? (
-                <div className="px-3 py-10 text-center">
-                  <p className="text-sm font-medium text-ink">No matches</p>
-                  <p className="mt-1 text-sm text-ink-3">Paste a full mint address (base58, 32–44 characters) to run it.</p>
-                </div>
-              ) : (
-                groups.map((g) => (
-                  <div key={g.heading} role="group" aria-label={g.heading} className="pb-1">
-                    <div className="px-3 pt-2 pb-1.5 text-xs font-medium text-ink-3">{g.heading}</div>
-                    {g.items.map((it) => {
-                      optionIndex += 1;
-                      const i = optionIndex;
-                      const selected = i === activeIndex;
-                      return (
-                        <div
-                          key={it.id}
-                          id={`${listId}-opt-${i}`}
-                          role="option"
-                          aria-selected={selected}
-                          onMouseMove={() => setActive(i)}
-                          onClick={() => choose(it)}
-                          className={cn(
-                            "flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5",
-                            selected ? "bg-sea-wash" : "",
-                          )}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "flex size-7 shrink-0 items-center justify-center rounded-sm",
-                              it.kind === "run" ? "bg-sea text-on-sea" : "bg-ink/[0.06] text-ink-3",
-                            )}
-                          >
-                            {it.kind === "run" ? (
-                              <SoundIcon size={15} />
-                            ) : it.kind === "recent" ? (
-                              <ClockIcon size={15} />
-                            ) : it.kind === "example" ? (
-                              <span className="text-xs font-semibold text-ink-2">
-                                {it.label.replace(/^\$/, "").slice(0, 1).toUpperCase()}
-                              </span>
-                            ) : (
-                              <ChevronRightIcon size={15} />
-                            )}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className={cn("block truncate text-sm font-medium", selected ? "text-sea-ink" : "text-ink")}>
-                              {it.label}
-                            </span>
-                          </span>
-                          <span className="truncate text-xs text-ink-3">{it.hint}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="hidden items-center gap-4 border-t border-line px-4 py-2.5 text-xs text-ink-3 sm:flex">
-              <span className="flex items-center gap-1.5">
-                <Kbd>↑</Kbd>
-                <Kbd>↓</Kbd> to move
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Kbd>↵</Kbd> to open
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Kbd>esc</Kbd> to close
-              </span>
-            </div>
-          </div>
+            <CloseIcon size={16} />
+          </button>
         </div>
-      ) : null}
-    </>
+
+        <div id={listId} role="listbox" aria-label="Results" className="scroll-thin max-h-[min(26rem,60vh)] overflow-y-auto p-2">
+          {flat.length === 0 ? (
+            <div className="px-3 py-10 text-center">
+              <p className="text-sm font-medium text-ink">No matches</p>
+              <p className="mt-1 text-sm text-ink-3">Paste a full mint address (base58, 32–44 characters) to run it.</p>
+            </div>
+          ) : (
+            groups.map((g) => (
+              <div key={g.heading} role="group" aria-label={g.heading} className="pb-1">
+                <div className="px-3 pt-2 pb-1.5 text-xs font-medium text-ink-3">{g.heading}</div>
+                {g.items.map((it) => {
+                  optionIndex += 1;
+                  const i = optionIndex;
+                  const selected = i === activeIndex;
+                  return (
+                    <div
+                      key={it.id}
+                      id={`${listId}-opt-${i}`}
+                      role="option"
+                      aria-selected={selected}
+                      onMouseMove={() => setActive(i)}
+                      onClick={() => choose(it)}
+                      className={cn(
+                        "flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5",
+                        selected ? "bg-sea-wash" : "",
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "flex size-7 shrink-0 items-center justify-center rounded-sm",
+                          it.kind === "run" ? "bg-sea text-on-sea" : "bg-ink/[0.06] text-ink-3",
+                        )}
+                      >
+                        {it.kind === "run" ? (
+                          <SoundIcon size={15} />
+                        ) : it.kind === "recent" ? (
+                          <ClockIcon size={15} />
+                        ) : it.kind === "example" ? (
+                          <span className="text-xs font-semibold text-ink-2">
+                            {it.label.replace(/^\$/, "").slice(0, 1).toUpperCase()}
+                          </span>
+                        ) : (
+                          <ChevronRightIcon size={15} />
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className={cn("block truncate text-sm font-medium", selected ? "text-sea-ink" : "text-ink")}>
+                          {it.label}
+                        </span>
+                      </span>
+                      <span className="truncate text-xs text-ink-3">{it.hint}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden items-center gap-4 border-t border-line px-4 py-2.5 text-xs text-ink-3 sm:flex">
+          <span className="flex items-center gap-1.5">
+            <Kbd>↑</Kbd>
+            <Kbd>↓</Kbd> to move
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Kbd>↵</Kbd> to open
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Kbd>esc</Kbd> to close
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }
