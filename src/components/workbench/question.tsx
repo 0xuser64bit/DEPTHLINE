@@ -9,8 +9,8 @@ import { SCENARIO_PRESETS } from "@/lib/samples";
 import { formatUsd } from "@/lib/calc/amount";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldHint, FieldLabel, Input } from "@/components/ui/field";
-import { ChevronDownIcon, SoundIcon, StopIcon } from "@/components/ui/icons";
-import { Kbd } from "@/components/ui/notice";
+import { ChevronDownIcon, SoundIcon } from "@/components/ui/icons";
+import { Kbd, Spinner } from "@/components/ui/notice";
 import { axisUsd } from "@/components/depth/depth-profile";
 import { cn } from "@/lib/cn";
 
@@ -30,10 +30,8 @@ export function Question({
   running,
   hasReading,
   stale,
-  progress,
   onChange,
   onRun,
-  onStop,
 }: {
   scenario: Scenario;
   symbol: string;
@@ -43,10 +41,8 @@ export function Question({
   hasReading: boolean;
   /** the question changed since the reading on the page was taken */
   stale: boolean;
-  progress: string | null;
   onChange: (s: Scenario) => void;
   onRun: (next?: Scenario) => void;
-  onStop: () => void;
 }) {
   const uid = useId();
   const [open, setOpen] = useState(false);
@@ -191,34 +187,22 @@ export function Question({
         </div>
 
         {/* ---- run ----------------------------------------------------------- */}
+        {/* While a run is on, its progress and its one Stop live in the run
+            bar pinned above the reading; the button holds its place here. */}
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-          {running ? (
-            <>
-              <Button variant="danger" size="lg" onClick={onStop}>
-                <StopIcon />
-                Stop
-              </Button>
-              <p role="status" className="text-sm text-ink-2 tnum">
-                {progress ?? "Starting…"}
-              </p>
-            </>
-          ) : (
-            <>
-              <Button type="submit" variant="primary" size="lg" data-run-button="">
-                <SoundIcon />
-                {hasReading && !stale ? "Run again" : stale ? "Run with these settings" : "Run preflight"}
-              </Button>
-              <p className="text-sm text-ink-3">
-                {stale ? (
-                  <span className="text-caution">The reading below answers your previous question.</span>
-                ) : (
-                  <>
-                    Quotes are requested, never executed. Press <Kbd>Enter</Kbd> in a field to run.
-                  </>
-                )}
-              </p>
-            </>
-          )}
+          <Button type="submit" variant="primary" size="lg" disabled={running} data-run-button="">
+            {running ? <Spinner label={null} className="size-[18px]" /> : <SoundIcon />}
+            {running ? "Sounding…" : hasReading && !stale ? "Run again" : stale ? "Run with these settings" : "Run preflight"}
+          </Button>
+          <p className="text-sm text-ink-3">
+            {stale && !running ? (
+              <span className="text-caution">The reading below answers your previous question.</span>
+            ) : (
+              <>
+                Quotes are requested, never executed. Press <Kbd>Enter</Kbd> in a field to run.
+              </>
+            )}
+          </p>
         </div>
       </form>
     </section>

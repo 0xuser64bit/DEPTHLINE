@@ -125,7 +125,6 @@ export function usePreflight(mintInput: string) {
 
   const [scenarioOverride, setScenarioOverride] = useState<Scenario | null>(null);
   const [rows, setRows] = useState<QuoteRow[]>([]);
-  const [runProgress, setRunProgress] = useState<string | null>(null);
   const [runStartedAt, setRunStartedAt] = useState<number | null>(null);
   const [runNotice, setRunNotice] = useState<string | null>(null);
   const [runError, setRunError] = useState<Problem | null>(null);
@@ -388,8 +387,6 @@ export function usePreflight(mintInput: string) {
       setRunError(null);
       setStreamCapacity(null);
       setRunStartedAt(Date.now());
-      setRunProgress("Starting…");
-      const initialTargets = runSc.ladderUsd.length * runSc.engines.length;
 
       try {
         const res = await fetch("/api/ladder", {
@@ -420,10 +417,6 @@ export function usePreflight(mintInput: string) {
           if (event.type === "row") {
             collected.push(event.row);
             setRows([...collected]);
-            const n = collected.length;
-            setRunProgress(
-              n <= initialTargets ? `${n} of ${initialTargets} soundings in` : `${n} soundings in, refining the cliff`,
-            );
           } else if (event.type === "price") {
             streamPrices = [event.collateral, event.debt];
             if (event.debt.decimals !== undefined) debtDecimals = event.debt.decimals;
@@ -432,7 +425,6 @@ export function usePreflight(mintInput: string) {
           } else if (event.type === "capacity") {
             sawCapacity = true;
             setStreamCapacity(event.capacity);
-            setRunProgress("Assembling the reading…");
           } else if (event.type === "report") {
             streamed = { id: event.id, report: event.report };
           } else if (event.type === "error") {
@@ -460,7 +452,6 @@ export function usePreflight(mintInput: string) {
         // The run normally ends with its own reading. Only a stream that
         // stopped short assembles one from the rows that did land.
         if (!streamed) {
-          setRunProgress("Assembling the reading…");
           const reportRes = await fetch("/api/report", {
             method: "POST",
             headers: { "content-type": "application/json" },
@@ -533,7 +524,6 @@ export function usePreflight(mintInput: string) {
     scenarioStale,
     runScenario,
     rows,
-    runProgress,
     runStartedAt,
     runNotice,
     runError,

@@ -97,7 +97,7 @@ export function VerdictHead({
           </time>
         </p>
       </div>
-      <h2 id="reading-h" className="title-wide mt-4 max-w-3xl text-2xl font-semibold text-ink sm:text-3xl">
+      <h2 id="reading-h" tabIndex={-1} className="outline-none title-wide mt-4 max-w-3xl text-2xl font-semibold text-ink sm:text-3xl">
         {copy.headline}
       </h2>
       <p className="mt-2 max-w-2xl text-base text-ink-2">{copy.detail}</p>

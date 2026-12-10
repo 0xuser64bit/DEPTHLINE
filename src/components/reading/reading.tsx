@@ -112,7 +112,7 @@ function PendingHead({
   if (state === "running") {
     return (
       <>
-        <h2 id="reading-h" className="title-wide text-xl font-semibold text-ink sm:text-2xl">
+        <h2 id="reading-h" tabIndex={-1} className="outline-none title-wide text-xl font-semibold text-ink sm:text-2xl">
           Sounding the market
         </h2>
         <p className="mt-1.5 max-w-2xl text-base text-ink-2">
@@ -125,7 +125,7 @@ function PendingHead({
   if (state === "done") {
     return (
       <>
-        <h2 id="reading-h" className="title-wide text-xl font-semibold text-ink sm:text-2xl">
+        <h2 id="reading-h" tabIndex={-1} className="outline-none title-wide text-xl font-semibold text-ink sm:text-2xl">
           Soundings so far
         </h2>
         <p className="mt-1.5 max-w-2xl text-base text-ink-2">
@@ -136,7 +136,7 @@ function PendingHead({
   }
   return (
     <>
-      <h2 id="reading-h" className="title-wide text-xl font-semibold text-ink sm:text-2xl">
+      <h2 id="reading-h" tabIndex={-1} className="outline-none title-wide text-xl font-semibold text-ink sm:text-2xl">
         No reading yet
       </h2>
       <p className="mt-1.5 max-w-2xl text-base text-ink-2">

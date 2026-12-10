@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { QuoteRow, Scenario } from "@/lib/types";
 import { formatUsd } from "@/lib/calc/amount";
 import { Button } from "@/components/ui/button";
@@ -8,15 +8,23 @@ import { StopIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 
 /**
- * The run's rung plan: the configured ladder per lane, plus any refinement
- * rungs the server bisected in around the cliff. Every rung sounded is a
- * segment; the count never lies.
+ * The run's rung plan, in the order the server sounds it: each size on
+ * every lane, smallest first, so the bar fills left to right. Refinement
+ * rungs the server bisected in around the cliff join the plan on the one
+ * lane they were sounded on. Every rung sounded is a segment; the count
+ * never lies.
  */
 export function soundingPlan(scenario: Scenario, rows: QuoteRow[]) {
-  const configured = scenario.ladderUsd;
-  const extra = rows.map((r) => r.sizeUsd).filter((s) => !configured.includes(s));
-  const sizes = [...new Set([...configured, ...extra])].sort((a, b) => a - b);
-  return scenario.engines.flatMap((e) => sizes.map((s) => ({ engine: e, size: s })));
+  const plan = scenario.ladderUsd.flatMap((size) => scenario.engines.map((engine) => ({ engine, size })));
+  const planned = new Set(plan.map((p) => `${p.engine}:${p.size}`));
+  for (const r of rows) {
+    if (!planned.has(`${r.engine}:${r.sizeUsd}`)) {
+      planned.add(`${r.engine}:${r.sizeUsd}`);
+      plan.push({ engine: r.engine, size: r.sizeUsd });
+    }
+  }
+  const lane = (e: QuoteRow["engine"]) => scenario.engines.indexOf(e);
+  return plan.sort((a, b) => a.size - b.size || lane(a.engine) - lane(b.engine));
 }
 
 /**
@@ -36,6 +44,22 @@ export function RunBar({
   startedAt: number | null;
   onStop: () => void;
 }) {
+  // Starting a run disables the control that started it (the Run button,
+  // or a field submitted with Enter), which drops keyboard focus to the
+  // page. Hand it to Stop, the one control a run has; when the run ends and
+  // Stop goes, hand it on to the reading's heading, so the next Tab
+  // continues from the answer rather than from the top of the page.
+  const stopRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const active = document.activeElement;
+    if (!active || active === document.body || active.closest("form")) stopRef.current?.focus({ preventScroll: true });
+    return () => {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) document.getElementById("reading-h")?.focus({ preventScroll: true });
+      });
+    };
+  }, []);
+
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     if (startedAt == null) return;
@@ -92,7 +116,7 @@ export function RunBar({
             );
           })}
         </div>
-        <Button size="sm" variant="ghost" onClick={onStop} className="-my-1 -mr-2 text-ink-2">
+        <Button ref={stopRef} size="sm" variant="ghost" onClick={onStop} className="-my-1 -mr-2 text-ink-2">
           <StopIcon />
           Stop
         </Button>

@@ -47,10 +47,8 @@ export function Workbench({ mint: mintInput }: { mint: string }) {
             running={running}
             hasReading={rows.length > 0}
             stale={p.scenarioStale}
-            progress={p.runProgress}
             onChange={p.setScenario}
             onRun={p.run}
-            onStop={p.stop}
           />
 
           {p.runError && !running ? (

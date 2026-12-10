@@ -57,7 +57,7 @@ export function Button({
   className,
   type = "button",
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+}: React.ComponentProps<"button"> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
   iconOnly?: boolean;

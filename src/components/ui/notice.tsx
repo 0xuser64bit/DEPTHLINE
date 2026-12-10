@@ -46,9 +46,15 @@ export function Notice({
   );
 }
 
-export function Spinner({ className, label = "Loading" }: { className?: string; label?: string }) {
+/** A spinner that announces itself; `label={null}` makes it decorative (its context speaks). */
+export function Spinner({ className, label = "Loading" }: { className?: string; label?: string | null }) {
   return (
-    <span role="status" aria-label={label} className={cn("inline-flex", className)}>
+    <span
+      role={label === null ? undefined : "status"}
+      aria-label={label ?? undefined}
+      aria-hidden={label === null ? true : undefined}
+      className={cn("inline-flex", className)}
+    >
       <svg viewBox="0 0 20 20" className="size-full animate-spin motion-reduce:animate-none" aria-hidden="true">
         <circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2" />
         <path d="M10 2.5a7.5 7.5 0 0 1 7.5 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
