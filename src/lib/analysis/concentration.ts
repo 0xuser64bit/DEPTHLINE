@@ -13,13 +13,6 @@ import { topHolders, tokenInfo, coingeckoTier, type CgTokenInfo } from "@/lib/pr
 import { topTokenAccounts, rpcProvenance, holderSnapshotSupported } from "@/lib/providers/solana";
 import type { Concentration, HolderAccount, Provenance } from "@/lib/types";
 
-/** Richer evidence wins when two sources answer: labels > accounts > shares. */
-export const BASIS_RANK: Record<Concentration["basis"], number> = {
-  "coingecko-holders": 3,
-  "token-accounts": 2,
-  "coingecko-distribution": 1,
-};
-
 export function concentrationFromAccounts(
   accounts: HolderAccount[],
   basis: Concentration["basis"],

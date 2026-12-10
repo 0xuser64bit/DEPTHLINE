@@ -87,16 +87,20 @@ Response: `application/x-ndjson`, one JSON event per line, in order:
 `{type:"mints", collateral, debt}` → `{type:"meta", startedAt, sizes, engines}` →
 `{type:"price", collateral, debt}` → `{type:"row", row: QuoteRow}` (one per quoted
 size, ascending, per lane) → `{type:"capacity", capacity: CapacityResult}` (emitted
-once after the first pass, and again after cliff refinement). A fatal error emits
-`{type:"error", code, message}`. The capacity event carries **only** `capacity`;
-findings and the verdict are computed by `/api/report`, not here.
+once after the first pass, and again after cliff refinement) →
+`{type:"report", id, report: AnalysisReport}`: the run assembles and stores its own
+reading from its own quotes and the reference prices it sized them with (token,
+market and holder context are read while the quotes run). A fatal error emits
+`{type:"error", code, message}` and no report; a stopped run emits none either.
 - Sequential execution honoring Jupiter rate limits; client abort ⇒ server aborts.
 - Aborts after 3 consecutive non-route quote failures.
 - Rows stream as computed: UI never waits for the whole ladder.
 
 ## POST /api/report  ·  GET /api/report?id={id}
 
-`POST` builds and persists a report server-side: mint/debt decimals and reference
+The UI only `POST`s when a ladder stream ended before its `report` event (cut
+short), assembling a reading from the rows that landed. `POST` builds and persists
+a report server-side: mint/debt decimals and reference
 prices are re-verified; token/market/concentration are re-assembled from the same
 cached reads — and reported absent (never replaced with client copies) if a re-fetch
 throws. `GET` fetches the in-memory report (TTL 1h, `REPORT_TTL_MS`) for share links;

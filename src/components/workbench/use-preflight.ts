@@ -6,7 +6,6 @@ import type {
   AnalysisReport,
   CapacityResult,
   Concentration,
-  Engine,
   MarketQuality,
   MintVerification,
   QuoteRow,
@@ -16,6 +15,7 @@ import type {
 } from "@/lib/types";
 import { defaultLadder } from "@/lib/calc/capacity";
 import { ladderEvents } from "@/lib/ladder-stream";
+import { rawQuotesFromRows } from "@/lib/raw-quotes";
 import { decodeReportFragment, parseScenarioParams, scenarioToSearchParams } from "@/lib/share";
 
 /**
@@ -57,20 +57,6 @@ function richer(a: Concentration | null, b: Concentration | null): Concentration
   if (!a) return b;
   if (!b) return a;
   return BASIS_RANK[b.basis] > BASIS_RANK[a.basis] ? b : a;
-}
-
-export interface RawQuote {
-  sizeUsd: number;
-  engine: Engine;
-  status: QuoteRow["status"];
-  inputRaw: string;
-  outRaw?: string;
-  otherRaw?: string;
-  priceImpactPct?: number | null;
-  legs?: { label: string; percent: number; ammKey?: string }[];
-  router?: string | null;
-  quoteAt: number;
-  error?: string;
 }
 
 export interface Problem {
@@ -413,6 +399,7 @@ export function usePreflight(mintInput: string) {
         let streamPrices: ReferencePrice[] = [];
         let debtDecimals: number | undefined = undefined;
         let streamError: { code: string; message: string } | null = null;
+        let streamed: { id: string; report: AnalysisReport } | null = null;
         // The server always emits capacity after the first pass (success, or an
         // intentional abort after repeated failures). Its absence means the
         // stream was cut (e.g. the function hit maxDuration) and the rows are
@@ -435,6 +422,9 @@ export function usePreflight(mintInput: string) {
           } else if (event.type === "capacity") {
             sawCapacity = true;
             setStreamCapacity(event.capacity);
+            setRunProgress("Assembling the reading…");
+          } else if (event.type === "report") {
+            streamed = { id: event.id, report: event.report };
           } else if (event.type === "error") {
             streamError = { code: event.code, message: event.message };
           }
@@ -457,43 +447,38 @@ export function usePreflight(mintInput: string) {
           );
         }
 
-        setRunProgress("Assembling the reading…");
-        const rawQuotes: RawQuote[] = collected.map((r) => ({
-          sizeUsd: r.sizeUsd,
-          engine: r.engine,
-          status: r.status,
-          inputRaw: r.inputRaw ?? "0",
-          outRaw: r.outRaw,
-          otherRaw: r.worstCaseOutputRaw,
-          priceImpactPct: r.apiPriceImpactPct,
-          legs: r.legs,
-          router: r.router,
-          quoteAt: r.quoteAt,
-          error: r.error,
-        }));
-        const reportRes = await fetch("/api/report", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            scenario: runSc,
-            mint: identity.mint,
-            debtVerification: debtDecimals !== undefined ? { decimals: debtDecimals } : undefined,
-            token,
-            market: market?.market ?? null,
-            concentration: holders,
-            prices: streamPrices,
-            rawQuotes,
-          }),
-          signal: ctrl.signal,
-        });
-        const reportBody = await reportRes.json();
-        if (!reportBody.ok) {
-          setPhase("ready");
-          setRunError({ title: "Couldn’t assemble the reading", detail: reportBody.error?.message });
-          return;
+        // The run normally ends with its own reading. Only a stream that
+        // stopped short assembles one from the rows that did land.
+        if (!streamed) {
+          setRunProgress("Assembling the reading…");
+          const reportRes = await fetch("/api/report", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              scenario: runSc,
+              mint: identity.mint,
+              debtVerification: debtDecimals !== undefined ? { decimals: debtDecimals } : undefined,
+              token,
+              market: market?.market ?? null,
+              concentration: holders,
+              prices: streamPrices,
+              rawQuotes: rawQuotesFromRows(collected),
+            }),
+            signal: ctrl.signal,
+          });
+          const reportBody = await reportRes.json();
+          if (!reportBody.ok) {
+            setPhase("ready");
+            setRunError({ title: "Couldn’t assemble the reading", detail: reportBody.error?.message });
+            return;
+          }
+          streamed = { id: reportBody.data.id as string, report: reportBody.data.report as AnalysisReport };
         }
-        setReport(reportBody.data.report as AnalysisReport);
-        setReportId(reportBody.data.id as string);
+        const { id, report: assembled } = streamed;
+        setReport(assembled);
+        setReportId(id);
+        // Draw what the verdict was computed from: the reading's own rows.
+        setRows(assembled.capacity.rows);
         setPhase("report");
         // The reading is assembled — present it. The decision is what the
         // reader waited for.

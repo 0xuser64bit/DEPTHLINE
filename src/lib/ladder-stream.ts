@@ -3,7 +3,7 @@
  * rules (lines can split across chunks; a cut trailing line is not an event)
  * are testable without a browser.
  */
-import type { CapacityResult, QuoteRow, ReferencePrice } from "@/lib/types";
+import type { AnalysisReport, CapacityResult, QuoteRow, ReferencePrice } from "@/lib/types";
 
 export type LadderEvent =
   | { type: "meta"; startedAt: number; sizes: number[]; engines: string[] }
@@ -11,6 +11,8 @@ export type LadderEvent =
   | { type: "price"; collateral: ReferencePrice; debt: ReferencePrice }
   | { type: "row"; row: QuoteRow }
   | { type: "capacity"; capacity: CapacityResult }
+  /** the assembled reading — the run's last event when it completes */
+  | { type: "report"; id: string; report: AnalysisReport }
   | { type: "error"; code: string; message: string };
 
 /**

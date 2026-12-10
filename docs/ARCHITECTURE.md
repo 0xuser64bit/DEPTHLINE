@@ -61,10 +61,12 @@ visibly distinct from pool liquidity.
 
 `/api/ladder` runs sizes sequentially (Jupiter free key ≈ 1 rps), with provider
 pacing, bounded retries, and client cancellation. It streams NDJSON events as work
-lands: `mints`, `meta`, `price`, `row`, and `capacity`; fatal failures emit `error`.
-The UI renders each row as it arrives instead of waiting for the complete ladder.
-It aborts after three consecutive non-route quote failures and may emit a second
-capacity event after bounded cliff refinement.
+lands: `mints`, `meta`, `price`, `row`, `capacity`, and finally `report` — the run
+assembles the reading from its own quotes and prices, so the verdict, chart and table
+describe the same numbers and no second request is needed. Fatal failures emit
+`error`. The UI renders each row as it arrives instead of waiting for the complete
+ladder. It aborts after three consecutive non-route quote failures and may emit a
+second capacity event after bounded cliff refinement.
 
 ## 5. Caching
 
@@ -87,7 +89,8 @@ correctness dependency.
 ## 6. Report artifacts
 
 Analysis state serializes to a single `AnalysisReport` object (DATA_MODEL.md).
-`POST /api/report` server-assembles and persists a report and returns its ID;
+The ladder stream ends with the assembled, persisted report and its ID;
+`POST /api/report` does the same from client-held rows when a stream was cut short;
 `GET /api/report?id={id}` returns the server-computed report while its in-memory
 entry remains valid. Exports provide self-contained JSON, a printable assessment,
 and the raw ladder as CSV. The preferred share link places the complete report in a

@@ -6,11 +6,31 @@ import { guard, clientIp, errorResponse } from "@/lib/api";
 import { log } from "@/lib/log";
 import { acquireLadderSlot } from "@/lib/rate";
 import { runLadder, type StreamEvent } from "@/lib/analysis/ladder";
+import { buildReport } from "@/lib/analysis/report";
+import { fetchTokenIdentity } from "@/lib/analysis/identity";
+import { fetchMarketQuality } from "@/lib/analysis/market-data";
+import { fetchConcentration } from "@/lib/analysis/concentration";
+import { saveReport } from "@/lib/reportStore";
+import { rawQuotesFromRows } from "@/lib/raw-quotes";
+import type { AnalysisReport, ReferencePrice } from "@/lib/types";
 
 export const maxDuration = 120;
 
+type LadderStreamEvent =
+  | StreamEvent
+  | { type: "mints"; collateral: unknown; debt: unknown }
+  | { type: "report"; id: string; report: AnalysisReport };
+
 /**
- * NDJSON streaming ladder run: meta → price → row* → capacity*.
+ * NDJSON streaming ladder run: mints → meta → price → row* → capacity* → report.
+ *
+ * The run ends by assembling the reading itself, from its own quotes and
+ * the reference prices it sized them with, so the verdict, the chart and
+ * the table all describe the same numbers, and the client makes no second
+ * request (which re-fetched a price paced ~2s behind the last quote).
+ * Token, market and holder context is gathered while the quotes run; those
+ * reads use other gates and are usually warm from the page.
+ *
  * Client abort cancels upstream work via the request signal.
  * The concurrency slot is released exactly once on every path
  * (success, setup failure, stream cancel) — see acquireLadderSlot.
@@ -67,7 +87,7 @@ export async function POST(req: NextRequest) {
   let closed = false;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const send = (e: StreamEvent | { type: "mints"; collateral: unknown; debt: unknown }) => {
+      const send = (e: LadderStreamEvent) => {
         if (closed) return;
         try {
           controller.enqueue(encoder.encode(JSON.stringify(e) + "\n"));
@@ -75,16 +95,50 @@ export async function POST(req: NextRequest) {
           closed = true;
         }
       };
+      // Context for the reading, read while the quotes run. Each degrades to
+      // absent on failure, exactly as in POST /api/report.
+      const mintAddr = scenario.collateralMint;
+      const context = Promise.all([
+        fetchTokenIdentity(mintAddr).catch(() => null),
+        fetchMarketQuality(mintAddr).catch(() => null),
+        fetchConcentration(mintAddr)
+          .then((r) => r.concentration)
+          .catch(() => null),
+      ]);
+      let prices: { collateral: ReferencePrice; debt: ReferencePrice } | null = null;
       try {
         // mint decimals first — the client needs debt decimals for display
         // even if the quote stream later fails
         send({ type: "mints", collateral: collateralMintInfo, debt: debtMintInfo });
-        await runLadder(
+        const capacity = await runLadder(
           scenario,
           { collateralDecimals: collateralMintInfo.decimals, debtDecimals: debtMintInfo.decimals, prices: priceMap },
-          send,
+          (e) => {
+            if (e.type === "price") prices = { collateral: e.collateral, debt: e.debt };
+            send(e);
+          },
           signal,
         );
+        if (!signal.aborted && prices) {
+          const [token, market, concentration] = await context;
+          const { collateral, debt } = prices as { collateral: ReferencePrice; debt: ReferencePrice };
+          try {
+            const report = buildReport({
+              scenario,
+              mint: collateralMintInfo,
+              debtVerification: { decimals: debtMintInfo.decimals },
+              token,
+              market,
+              concentration,
+              prices: [collateral, debt],
+              rawQuotes: rawQuotesFromRows(capacity.rows),
+            });
+            send({ type: "report", id: saveReport(report), report });
+          } catch (err) {
+            // The client falls back to POST /api/report with its rows.
+            log.error("ladder report assembly failed", { message: err instanceof Error ? err.message : String(err) });
+          }
+        }
       } catch (err) {
         const code = (err as { code?: string }).code ?? "ladder_failed";
         const message = err instanceof Error ? err.message : "Ladder run failed";
