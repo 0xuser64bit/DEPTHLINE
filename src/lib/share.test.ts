@@ -47,6 +47,27 @@ describe("scenario query sync", () => {
     expect(s.engines).toEqual(["onchain-dex", "aggregated-rfq"]);
   });
 
+  it("keeps only sizes the server accepts, once each", () => {
+    const s = parseScenarioParams(new URLSearchParams("ladder=1000,2000000000,1000,5000"), BASE)!;
+    expect(s.ladderUsd).toEqual([1000, 5000]);
+    const none = parseScenarioParams(new URLSearchParams("ladder=2000000000"), BASE)!;
+    expect(none.ladderUsd).toEqual(BASE.ladderUsd);
+  });
+
+  it("reads each lane once", () => {
+    const s = parseScenarioParams(new URLSearchParams("lanes=onchain-dex,onchain-dex"), BASE)!;
+    expect(s.engines).toEqual(["onchain-dex"]);
+  });
+
+  it("stores the exposure in whole dollars, as the sentence shows it", () => {
+    expect(parseScenarioParams(new URLSearchParams("exposure=1234.56"), BASE)!.exposureUsd).toBe(1235);
+  });
+
+  it("reads a URL that carries only the limit", () => {
+    const s = parseScenarioParams(new URLSearchParams("constraint=2"), BASE)!;
+    expect(s).toEqual({ ...BASE, impactConstraintPct: 2 });
+  });
+
   it("ignores unknown lane tokens", () => {
     const s = parseScenarioParams(new URLSearchParams("exposure=1000&lanes=bogus"), BASE)!;
     expect(s.engines).toEqual(BASE.engines);

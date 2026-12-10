@@ -77,9 +77,18 @@ export function scenarioToSearchParams(s: Scenario): URLSearchParams {
   return p;
 }
 
+const SCENARIO_KEYS = ["exposure", "constraint", "slippage", "debt", "ladder", "lanes"];
+const MAX_USD = 1_000_000_000;
+
+/**
+ * The scenario a URL carries, every value held to what the form can show
+ * and the server will accept (an address is hand-edited, or older than the
+ * current rules): a value that isn't is replaced by the base's, so a link
+ * can never set up a run that is refused when it starts.
+ */
 export function parseScenarioParams(params: URLSearchParams, base: Scenario): Scenario | null {
   // Only override when the URL actually carries scenario params.
-  if (!params.has("exposure") && !params.has("ladder") && !params.has("lanes")) return null;
+  if (!SCENARIO_KEYS.some((k) => params.has(k))) return null;
   const num = (key: string, fallback: number, min: number, max: number): number => {
     const raw = params.get(key);
     if (raw === null) return fallback;
@@ -88,14 +97,18 @@ export function parseScenarioParams(params: URLSearchParams, base: Scenario): Sc
   };
   const ladderRaw = params.get("ladder");
   const ladder = ladderRaw
-    ? ladderRaw
-        .split(",")
-        .map((x) => Number(x.trim()))
-        .filter((n) => Number.isFinite(n) && n > 0)
+    ? [
+        ...new Set(
+          ladderRaw
+            .split(",")
+            .map((x) => Number(x.trim()))
+            .filter((n) => Number.isFinite(n) && n > 0 && n <= MAX_USD),
+        ),
+      ]
     : base.ladderUsd;
   const lanesRaw = params.get("lanes");
   const lanes = lanesRaw
-    ? (lanesRaw.split(",").filter((e): e is Engine => e === "onchain-dex" || e === "aggregated-rfq"))
+    ? [...new Set(lanesRaw.split(",").filter((e): e is Engine => e === "onchain-dex" || e === "aggregated-rfq"))]
     : base.engines;
   // `debt` is trusted only when it names an asset the scenario form can
   // display; otherwise the form's select would show a different asset than the
@@ -104,7 +117,8 @@ export function parseScenarioParams(params: URLSearchParams, base: Scenario): Sc
   const debtMint = debtRaw && isSupportedDebtMint(debtRaw) && debtRaw !== base.collateralMint ? debtRaw : base.debtMint;
   return {
     ...base,
-    exposureUsd: num("exposure", base.exposureUsd, 1, 1_000_000_000),
+    // whole dollars, as the question's sentence shows and edits it
+    exposureUsd: Math.round(num("exposure", base.exposureUsd, 1, MAX_USD)),
     impactConstraintPct: num("constraint", base.impactConstraintPct, 0.05, 100),
     slippageBps: Math.round(num("slippage", base.slippageBps, 1, 1000)),
     debtMint,
