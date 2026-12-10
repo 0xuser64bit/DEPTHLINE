@@ -222,8 +222,8 @@ const INLINE_FIELD = cn(
 /**
  * A number edited inside the sentence. Holds a text draft and commits on
  * blur or Enter, so typing "0.5" or clearing the field is never fought by
- * reformatting mid-keystroke. External changes (presets, a shared reading)
- * sync in while the field is not focused.
+ * reformatting mid-keystroke; Escape puts the committed value back. External
+ * changes (presets, a shared reading) sync in while the field is not focused.
  */
 function InlineNumber({
   label,
@@ -291,8 +291,11 @@ function InlineNumber({
           e.preventDefault();
           onSubmit(commit());
         } else if (e.key === "Escape") {
+          // put back the committed value and stay in the field: blurring
+          // here would commit the draft it was meant to discard
+          e.preventDefault();
           setText(format(value));
-          e.currentTarget.blur();
+          e.currentTarget.select();
         }
       }}
       className={cn(INLINE_FIELD, "box-content w-auto text-center")}
@@ -361,7 +364,11 @@ function LadderField({
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              (e.target as HTMLInputElement).blur();
+              e.currentTarget.blur();
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              setDraft(joined);
+              setError(null);
             }
           }}
           className="tnum"
@@ -434,7 +441,10 @@ function SlippageField({
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
-            (e.target as HTMLInputElement).blur();
+            e.currentTarget.blur();
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            setText(String(value));
           }
         }}
         className="tnum"

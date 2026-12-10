@@ -46,6 +46,31 @@ test.describe("a preflight run", () => {
     await expect(page.getByText("The reading below answers your previous question.")).toBeVisible();
   });
 
+  test("Escape in a field of the question puts back the value it had", async ({ page }) => {
+    await mockProviders(page);
+    await page.goto(`/analyze/${JUP}`);
+    const field = exposureField(page);
+    await expect(field).toHaveValue("$50,000");
+    await field.fill("999");
+    await field.press("Escape");
+    await expect(field).toHaveValue("$50,000");
+    // the reader keeps their place
+    await expect(field).toBeFocused();
+    await field.press("Tab");
+    expect(new URL(page.url()).searchParams.get("exposure")).toBeNull();
+
+    await page.getByRole("button", { name: /Sizes, lanes and slippage/ }).click();
+    const sizes = page.getByRole("textbox", { name: /Sale sizes to sound/ });
+    const before = await sizes.inputValue();
+    await sizes.fill("1k, nope");
+    await sizes.press("Tab");
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText("“nope” isn’t a valid USD size.");
+    await sizes.focus();
+    await sizes.press("Escape");
+    await expect(sizes).toHaveValue(before);
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  });
+
   test("Enter in a number commits it and runs with it", async ({ page }) => {
     await mockProviders(page);
     await page.goto(`/analyze/${JUP}`);
