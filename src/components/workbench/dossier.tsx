@@ -127,6 +127,7 @@ function MarketGroup({
   }
 
   const truncated = market.dataGaps.includes("pool-list-truncated-to-first-page");
+  const ohlcvFailed = market.dataGaps.includes("ohlcv-unavailable");
   const top = market.pools.slice(0, 5);
   const max = Math.max(...top.map((p) => p.reserveUsd), 1);
   return (
@@ -143,9 +144,15 @@ function MarketGroup({
           value={
             market.volatility.annualizedParkinson !== null
               ? `${formatPct(market.volatility.annualizedParkinson * 100, 0)} a year`
-              : "Too little history"
+              : ohlcvFailed
+                ? "Couldn’t be read"
+                : "Too little history"
           }
-          title={`Parkinson estimator over ${market.volatility.candleCount} daily candles`}
+          title={
+            ohlcvFailed
+              ? "The daily price history couldn’t be read just now. Run the preflight again to include it."
+              : `Parkinson estimator over ${market.volatility.candleCount} daily candles`
+          }
           source={market.volatility.provenance.kind !== provenance?.kind ? market.volatility.provenance : undefined}
         />
         <Fact term="Pools" value={truncated ? `${market.pools.length}+` : String(market.pools.length)} title={truncated ? "The first page of pools was full; more may exist." : undefined} />

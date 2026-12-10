@@ -123,7 +123,11 @@ export function buildReport(input: ReportRequestInput): AnalysisReport {
   else
     missing.push({
       key: "volatility",
-      reason: marketQuality && marketQuality.pools.length > 0 ? "Insufficient OHLCV history" : "No pool data to sample OHLCV",
+      reason: !marketQuality || marketQuality.pools.length === 0
+        ? "No pool data to sample OHLCV"
+        : marketQuality.dataGaps.includes("ohlcv-unavailable")
+          ? "The OHLCV read failed or was rate-limited"
+          : "Insufficient OHLCV history",
     });
   if (concentration && (concentration.accounts.length > 0 || concentration.top10SharePct !== null))
     present.push("holder-concentration");

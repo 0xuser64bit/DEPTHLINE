@@ -6,6 +6,7 @@
  */
 import { tokenPools, poolOhlcv } from "@/lib/providers/coingecko";
 import { dedupePools, parkinsonVolatility, totalReserveUsd } from "@/lib/calc/market";
+import { RateLimitError } from "@/lib/rate";
 import type { MarketQuality } from "@/lib/types";
 
 /** Pools endpoint page size — a full page means the list may be truncated. */
@@ -22,8 +23,22 @@ export async function fetchMarketQuality(mint: string, wantOhlcv = true): Promis
 
   let volatility = parkinsonVolatility(null, 30);
   if (wantOhlcv && pools.length > 0) {
-    const candles = await poolOhlcv(pools[0].address, "day", "1").catch(() => null);
-    volatility = parkinsonVolatility(candles, 30);
+    try {
+      volatility = parkinsonVolatility(await poolOhlcv(pools[0].address, "day", "1"), 30);
+    } catch (err) {
+      // A read that failed says nothing about the token's history: it is
+      // not "too little history", and must not read as such.
+      dataGaps.push("ohlcv-unavailable");
+      volatility = {
+        annualizedParkinson: null,
+        windowDays: 30,
+        candleCount: 0,
+        provenance: {
+          kind: "unavailable",
+          reason: err instanceof RateLimitError ? "the OHLCV read was rate-limited" : "the OHLCV read failed",
+        },
+      };
+    }
   } else if (wantOhlcv) {
     dataGaps.push("no-pool-for-ohlcv");
   }

@@ -270,6 +270,14 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
         body: `Parkinson estimate from ${market.volatility.windowDays}d of daily OHLCV (${market.volatility.candleCount} candles, most-liquid pool).`,
         evidence: [{ label: "ohlcv", provenance: market.volatility.provenance }],
       });
+    } else if (market.dataGaps.includes("ohlcv-unavailable")) {
+      findings.push({
+        id: "market.volatility-missing",
+        severity: "caution",
+        title: "Volatility couldn’t be read",
+        body: "The daily OHLCV read failed when this reading was taken (CoinGecko’s keyless service may have been rate-limited), so volatility is unknown, not low. Run again to include it.",
+        evidence: [{ label: "ohlcv", provenance: market.volatility.provenance }],
+      });
     } else {
       findings.push({
         id: "market.volatility-missing",
