@@ -47,6 +47,8 @@ export function SearchCommand({ className }: { className?: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const mod = useSyncExternalStore(noSubscription, modifierKey, () => null);
+
   return (
     <>
       <button
@@ -64,15 +66,27 @@ export function SearchCommand({ className }: { className?: string }) {
         <SearchIcon size={16} className="text-ink-3 group-hover:text-ink-2" />
         <span className="hidden min-w-0 flex-1 text-left sm:inline">Search or paste a mint…</span>
         <span className="sr-only sm:hidden">Search or paste a mint</span>
-        <span className="ml-auto hidden items-center gap-0.5 sm:flex" aria-hidden="true">
-          <Kbd>⌘</Kbd>
-          <Kbd>K</Kbd>
-        </span>
+        {mod ? (
+          <span className="ml-auto hidden items-center gap-0.5 sm:flex" aria-hidden="true">
+            <Kbd>{mod}</Kbd>
+            <Kbd>K</Kbd>
+          </span>
+        ) : null}
       </button>
       {/* Mounted only while open: every opening starts from an empty query. */}
       {open ? <Palette onClose={close} /> : null}
     </>
   );
+}
+
+/**
+ * The shortcut's modifier as the reader's keyboard labels it. Unknown until
+ * hydration (the server can't tell), so the hint never shows the wrong key.
+ */
+const noSubscription = () => () => {};
+function modifierKey(): string {
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  return /mac|iphone|ipad|ipod/i.test(nav.userAgentData?.platform || nav.platform) ? "⌘" : "Ctrl";
 }
 
 /** The palette itself: query, results, keyboard model and focus lifecycle. */

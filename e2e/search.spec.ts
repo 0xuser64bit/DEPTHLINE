@@ -29,6 +29,25 @@ test.describe("the search palette", () => {
     await expect(trigger).toBeFocused();
   });
 
+  for (const [os, platform, key] of [
+    ["Windows", "Win32", "Ctrl"],
+    ["macOS", "MacIntel", "⌘"],
+  ] as const) {
+    test(`the shortcut hint names the key on a ${os} keyboard`, async ({ page }) => {
+      await page.addInitScript(
+        ([os, platform]) => {
+          Object.defineProperty(navigator, "platform", { get: () => platform });
+          Object.defineProperty(navigator, "userAgentData", { get: () => ({ platform: os }) });
+        },
+        [os, platform],
+      );
+      await page.goto("/");
+      const trigger = page.getByRole("button", { name: /Search or paste a mint/ });
+      await expect(trigger).toContainText(`${key}K`);
+      await expect(trigger).not.toContainText(key === "Ctrl" ? "⌘" : "Ctrl");
+    });
+  }
+
   test("a palette closed with ⌘K opens empty next time", async ({ page }) => {
     await page.goto("/");
     const dialog = await openPalette(page);
