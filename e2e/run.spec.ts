@@ -39,6 +39,37 @@ test.describe("a preflight run", () => {
     await expect(cost).toContainText("0.11%");
   });
 
+  test("an authority address wraps instead of pushing the page sideways", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "only a phone is narrower than an address");
+    const AUTH = "7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar";
+    type Finding = { id: string; severity: string; title: string; body: string; evidence: unknown[] };
+    const events = structuredClone(fixture.ladder) as Record<string, unknown>[];
+    const { report } = events.at(-1) as { report: { identity: { mint: Record<string, unknown> }; findings: Finding[] } };
+    report.identity.mint.freezeAuthority = AUTH;
+    report.findings = [
+      {
+        id: "authority.freeze",
+        severity: "caution",
+        title: "Freeze authority present",
+        body: `${AUTH} can freeze transfers — a direct liquidation blocker.`,
+        evidence: [{ label: "freeze authority", provenance: report.identity.mint.provenance, value: AUTH }],
+      },
+      ...report.findings.filter((f) => f.id !== "authority.freeze-none"),
+    ];
+    await mockProviders(page, {
+      mint: { json: { ok: true, data: { ...fixture.mint, mint: { ...fixture.mint.mint, freezeAuthority: AUTH } } } },
+      ladder: [recordedRun(0, events)],
+    });
+    await page.goto(`/analyze/${JUP}`);
+    await runButton(page).click();
+    const finding = page.getByRole("article", { name: /Freeze authority present/ });
+    await expect(finding).toContainText(AUTH);
+    await expect(finding.getByText("freeze authority", { exact: true })).toBeVisible();
+    // a 44-character address has nowhere to break; it must not widen the page
+    const spill = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(spill).toBe(0);
+  });
+
   test("Stop keeps the soundings that landed and says no verdict was formed", async ({ page }) => {
     await mockProviders(page, { ladder: [recordedRun(400)] });
     await page.goto(`/analyze/${JUP}`);

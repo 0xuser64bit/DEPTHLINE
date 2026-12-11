@@ -45,14 +45,14 @@ export function Findings({ findings }: { findings: Finding[] }) {
             {observed.map((f) => (
               <li key={f.id} className="print-keep px-5 py-4">
                 <h4 className="text-sm font-semibold text-ink">{f.title}</h4>
-                <p className="mt-1 text-sm text-ink-2">{f.body}</p>
+                <p className="mt-1 text-sm text-ink-2 wrap-break-word">{f.body}</p>
                 {f.evidence.length ? (
                   <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
                     {f.evidence.map((e, i) => (
-                      <div key={i} className="flex items-baseline gap-1.5">
-                        <dt className="text-ink-3">{e.label}</dt>
-                        <dd className="flex items-baseline gap-1.5">
-                          {e.value ? <span className="font-medium text-ink-2 tnum">{e.value}</span> : null}
+                      <div key={i} className="flex min-w-0 items-baseline gap-1.5">
+                        <dt className="shrink-0 text-ink-3">{e.label}</dt>
+                        <dd className="flex min-w-0 items-baseline gap-1.5">
+                          {e.value ? <span className="min-w-0 font-medium text-ink-2 tnum wrap-anywhere">{e.value}</span> : null}
                           <SourceMark provenance={e.provenance} compact={Boolean(e.value)} />
                         </dd>
                       </div>
@@ -121,17 +121,22 @@ function FindingCard({ finding }: { finding: Finding }) {
             {SEVERITY_LABEL[severity]}
           </span>
         ) : null}
-        <p className="col-span-2 col-start-2 mt-1 text-sm text-ink-2">{finding.body}</p>
+        {/* a body can carry a 44-character address, which has nowhere to break */}
+        <p className="col-span-2 col-start-2 mt-1 text-sm text-ink-2 wrap-break-word">{finding.body}</p>
       </div>
       {finding.evidence.length ? (
-        <dl className="mt-3.5 grid gap-x-6 border-t border-line px-5 py-3 sm:grid-cols-2">
+        <dl
+          className={cn(
+            "mt-3.5 grid gap-x-6 border-t border-line px-5 py-3",
+            // a lone item keeps the full width: an address fits on one line
+            finding.evidence.length > 1 && "sm:grid-cols-2",
+          )}
+        >
           {finding.evidence.map((e, i) => (
             <div key={i} className="flex min-w-0 items-baseline justify-between gap-3 py-1 text-sm">
-              <dt className="min-w-0 truncate text-ink-3" title={e.label}>
-                {e.label}
-              </dt>
-              <dd className="flex shrink-0 items-baseline gap-2">
-                {e.value ? <span className="font-medium text-ink tnum">{e.value}</span> : null}
+              <dt className="shrink-0 text-ink-3">{e.label}</dt>
+              <dd className="flex min-w-0 items-baseline gap-2">
+                {e.value ? <span className="min-w-0 text-right font-medium text-ink tnum wrap-anywhere">{e.value}</span> : null}
                 <SourceMark provenance={e.provenance} compact={Boolean(e.value)} />
               </dd>
             </div>
