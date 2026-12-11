@@ -84,6 +84,19 @@ test.describe("opening an asset", () => {
     await expect(page.getByRole("complementary").getByText("Pool reserves")).toBeVisible({ timeout: 6_000 });
   });
 
+  test("pools on the same venue are told apart by name, not only by sight", async ({ page }) => {
+    await mockProviders(page);
+    await page.goto(`/analyze/${JUP}`);
+    const pools = page.getByRole("complementary").getByRole("link", { name: /pool with .* in reserves/ });
+    await expect(pools).toHaveCount(5);
+    // four of the five largest JUP pools are on meteora
+    await expect(pools.first()).toHaveAccessibleName(
+      "meteora pool with $1,368,130 in reserves, on GeckoTerminal (opens in a new tab)",
+    );
+    const names = await pools.evaluateAll((links) => links.map((a) => a.getAttribute("aria-label")));
+    expect(new Set(names).size).toBe(names.length);
+  });
+
   test("a damaged shared link opens the live asset and says so", async ({ page }) => {
     await mockProviders(page);
     await page.goto(`/analyze/${JUP}#r1.this-is-not-a-reading`);

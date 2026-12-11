@@ -191,6 +191,8 @@ function MarketGroup({
                     rel="noreferrer"
                     className="group inline-flex min-w-0 items-center gap-1 text-ink-2 hover:text-sea-ink"
                     title="Open this pool on GeckoTerminal (new tab)"
+                    // several pools share a venue: name each by its reserves too
+                    aria-label={`${p.dex} pool with ${formatUsd(p.reserveUsd, 0)} in reserves, on GeckoTerminal (opens in a new tab)`}
                   >
                     <span className="truncate">{p.dex}</span>
                     <ExternalIcon size={13} className="shrink-0 text-ink-4 group-hover:text-sea-ink" />
