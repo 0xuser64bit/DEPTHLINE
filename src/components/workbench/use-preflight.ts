@@ -266,6 +266,8 @@ export function usePreflight(mintInput: string) {
   useEffect(() => {
     if (!addressValid) return;
     let alive = true;
+    // leaving the page (or another mint) cancels a verification still in flight
+    const ctrl = new AbortController();
 
     const openStored = (stored: AnalysisReport, id: string | null) => {
       setIdentity({
@@ -301,7 +303,7 @@ export function usePreflight(mintInput: string) {
         setReportNotice("That shared link couldn’t be read, so this is the live asset. Run the preflight for a fresh report.");
       } else if (sharedId) {
         try {
-          const res = await fetchWithTimeout(`/api/report?id=${sharedId}`, 20_000);
+          const res = await fetchWithTimeout(`/api/report?id=${sharedId}`, 20_000, ctrl.signal);
           const body = await res.json();
           if (!alive) return;
           if (body.ok) {
@@ -315,7 +317,7 @@ export function usePreflight(mintInput: string) {
       }
 
       try {
-        const res = await fetchWithTimeout(`/api/mint/${mintInput}`, 30_000);
+        const res = await fetchWithTimeout(`/api/mint/${mintInput}`, 30_000, ctrl.signal);
         // a platform error page is HTML, not the route's JSON
         const body = await res.json().catch(() => null);
         if (!alive) return;
@@ -377,6 +379,7 @@ export function usePreflight(mintInput: string) {
 
     return () => {
       alive = false;
+      ctrl.abort();
       abortRef.current?.abort();
     };
   }, [mintInput, addressValid, mintAttempt]);

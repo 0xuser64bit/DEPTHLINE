@@ -84,6 +84,21 @@ test.describe("opening an asset", () => {
     await expect(page.getByRole("complementary").getByText("Pool reserves")).toBeVisible({ timeout: 6_000 });
   });
 
+  test("leaving while the mint is being verified cancels the request", async ({ page }) => {
+    await mockProviders(page, { mint: { delay: 8_000 } });
+    // the request is made from an effect, so once it is out the page is hydrated
+    const asked = page.waitForRequest(/\/api\/mint\//);
+    await page.goto(`/analyze/${JUP}`);
+    await asked;
+    const cancelled = page.waitForEvent("requestfailed", {
+      predicate: (r) => r.url().includes("/api/mint/"),
+      timeout: 4_000,
+    });
+    await page.getByRole("link", { name: "Depthline home" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Prove it can be sold");
+    expect((await cancelled).failure()?.errorText).toMatch(/abort/i);
+  });
+
   test("pools on the same venue are told apart by name, not only by sight", async ({ page }) => {
     await mockProviders(page);
     await page.goto(`/analyze/${JUP}`);
