@@ -9,10 +9,11 @@ import { applyThemePref, readThemePref } from "@/lib/theme";
 import { cn } from "@/lib/cn";
 import { Kbd } from "@/components/ui/notice";
 import { ChevronRightIcon, ClockIcon, CloseIcon, SearchIcon, SoundIcon } from "@/components/ui/icons";
+import { useTokenSearch } from "./use-token-search";
 
 type Item =
   | { kind: "run"; id: string; mint: string; label: string; hint: string }
-  | { kind: "recent" | "example"; id: string; mint: string; label: string; hint: string }
+  | { kind: "token" | "recent" | "example"; id: string; mint: string; label: string; hint: string }
   | { kind: "nav"; id: string; href: string; label: string; hint: string }
   | { kind: "theme"; id: string; label: string; hint: string };
 
@@ -101,10 +102,12 @@ function Palette({ onClose: close }: { onClose: () => void }) {
 
   const q = query.trim();
   const lower = q.toLowerCase();
+  const isMint = isValidSolanaAddress(q);
+  const { results: tokenResults, status: tokenStatus } = useTokenSearch(query);
 
   const groups = useMemo(() => {
     const out: { heading: string; items: Item[] }[] = [];
-    if (isValidSolanaAddress(q)) {
+    if (isMint) {
       out.push({
         heading: "Run",
         items: [{ kind: "run", id: `run-${q}`, mint: q, label: "Run a preflight on this mint", hint: `${q.slice(0, 6)}…${q.slice(-6)}` }],
@@ -125,24 +128,30 @@ function Palette({ onClose: close }: { onClose: () => void }) {
         };
       });
     if (recentItems.length) out.push({ heading: "Recent", items: recentItems });
-    const examples: Item[] = SAMPLES.filter((s) => !seen.has(s.mint) && match(`${s.symbol} ${s.note} ${s.mint}`)).map((s) => ({
-      kind: "example" as const,
-      id: `example-${s.mint}`,
-      mint: s.mint,
-      label: s.symbol,
-      hint: s.note,
-    }));
+    const tokenItems: Item[] = tokenResults
+      .filter((t) => !seen.has(t.address))
+      .map((t) => {
+        seen.add(t.address);
+        return { kind: "token" as const, id: `token-${t.address}`, mint: t.address, label: t.symbol, hint: t.name };
+      });
+    if (tokenItems.length) out.push({ heading: "Tokens", items: tokenItems });
+    const examples: Item[] = SAMPLES.filter((s) => !seen.has(s.mint) && match(`${s.symbol} ${s.note} ${s.mint}`)).map((s) => {
+      seen.add(s.mint);
+      return { kind: "example" as const, id: `example-${s.mint}`, mint: s.mint, label: s.symbol, hint: s.note };
+    });
     if (examples.length) out.push({ heading: "Examples", items: examples });
     const nav: Item[] = [
       { kind: "nav" as const, id: "nav-method", href: "/method", label: "Method reference", hint: "Every formula and failure rule" },
       { kind: "nav" as const, id: "nav-home", href: "/", label: "Home", hint: "Start a new preflight" },
       { kind: "theme" as const, id: "theme", label: "Switch day / night chart", hint: "Theme" },
     ].filter((i) => match(`${i.label} ${i.hint}`));
-    if (nav.length && !isValidSolanaAddress(q)) out.push({ heading: "Go to", items: nav });
+    if (nav.length && !isMint) out.push({ heading: "Go to", items: nav });
     return out;
-  }, [q, lower, recents]);
+  }, [q, lower, recents, isMint, tokenResults]);
 
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
+  const typing = !isMint && q.length >= 2;
+  const searching = typing && (tokenStatus === "loading" || tokenStatus === "idle");
   const activeIndex = flat.length ? Math.min(active, flat.length - 1) : -1;
   const activeItem = activeIndex >= 0 ? flat[activeIndex] : null;
 
@@ -243,7 +252,7 @@ function Palette({ onClose: close }: { onClose: () => void }) {
             autoComplete="off"
             autoCapitalize="off"
             className="h-14 min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-4"
-            aria-label="Paste a mint, or search recent and example tokens"
+            aria-label="Paste a mint, or search tokens by name or symbol"
             role="combobox"
             aria-expanded="true"
             aria-controls={listId}
@@ -262,10 +271,21 @@ function Palette({ onClose: close }: { onClose: () => void }) {
 
         <div id={listId} role="listbox" aria-label="Results" className="scroll-thin max-h-[min(26rem,60vh)] overflow-y-auto p-2">
           {flat.length === 0 ? (
-            <div className="px-3 py-10 text-center">
-              <p className="text-sm font-medium text-ink">No matches</p>
-              <p className="mt-1 text-sm text-ink-3">Paste a full mint address (base58, 32–44 characters) to run it.</p>
-            </div>
+            searching ? (
+              <div role="status" className="px-3 py-10 text-center">
+                <p className="text-sm text-ink-3">Searching tokens…</p>
+              </div>
+            ) : typing && tokenStatus === "error" ? (
+              <div className="px-3 py-10 text-center">
+                <p className="text-sm font-medium text-ink">Token search is unavailable</p>
+                <p className="mt-1 text-sm text-ink-3">Paste a full mint address (base58, 32–44 characters) to run it.</p>
+              </div>
+            ) : (
+              <div className="px-3 py-10 text-center">
+                <p className="text-sm font-medium text-ink">No matches</p>
+                <p className="mt-1 text-sm text-ink-3">Try a token symbol or name, or paste a full mint address (base58, 32–44 characters).</p>
+              </div>
+            )
           ) : (
             groups.map((g) => (
               <div key={g.heading} role="group" aria-label={g.heading} className="pb-1">
@@ -298,7 +318,7 @@ function Palette({ onClose: close }: { onClose: () => void }) {
                           <SoundIcon size={15} />
                         ) : it.kind === "recent" ? (
                           <ClockIcon size={15} />
-                        ) : it.kind === "example" ? (
+                        ) : it.kind === "example" || it.kind === "token" ? (
                           <span className="text-xs font-semibold text-ink-2">
                             {it.label.replace(/^\$/, "").slice(0, 1).toUpperCase()}
                           </span>

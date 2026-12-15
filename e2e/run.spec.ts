@@ -189,7 +189,7 @@ test.describe("a run that goes wrong", () => {
     await expect(page.getByText(/The quote stream ended before the ladder finished \(3 soundings\)/)).toBeVisible();
     await expect(page.locator("#reading-h")).toHaveText(/sells within/);
     // the soundings table counts the rungs the run never reached
-    await expect(page.getByText(/^3 of 7 quotes landed\. 4 never sounded/)).toBeVisible();
+    await expect(page.getByText(/^3 of 8 quotes landed\. 5 never sounded/)).toBeVisible();
     expect(posted!.rawQuotes).toHaveLength(3);
   });
 

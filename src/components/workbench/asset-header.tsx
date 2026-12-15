@@ -6,6 +6,7 @@ import { CONTAINER } from "@/components/shell/site-header";
 import { Tag, SourceMark } from "@/components/ui/tag";
 import { CheckIcon, CopyIcon, ExternalIcon } from "@/components/ui/icons";
 import { buttonClass } from "@/components/ui/button";
+import { formatPrice } from "@/lib/calc/amount";
 import { cn } from "@/lib/cn";
 
 /**
@@ -209,11 +210,4 @@ function TokenIcon({ src, symbol }: { src?: string; symbol: string | null }) {
       onError={() => setFailed(true)}
     />
   );
-}
-
-export function formatPrice(n: number): string {
-  if (!Number.isFinite(n)) return "—";
-  if (n >= 1000) return `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
-  if (n >= 1) return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
-  return `$${n.toLocaleString("en-US", { maximumSignificantDigits: 4 })}`;
 }

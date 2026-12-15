@@ -84,3 +84,11 @@ export function formatCents(n: number | null | undefined): string {
   const s = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return `${n < 0 ? "−" : ""}$${s}`;
 }
+
+/** A token's unit price, with precision following magnitude: $0.0000017, $0.2029, $1,234.50. */
+export function formatPrice(n: number): string {
+  if (!Number.isFinite(n)) return "—";
+  if (n >= 1000) return `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  if (n >= 1) return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+  return `$${n.toLocaleString("en-US", { maximumSignificantDigits: 4 })}`;
+}

@@ -1,10 +1,12 @@
-import { JUP, expect, mockProviders, test } from "./support";
+import { BONK, JUP, expect, mockProviders, test, withToken } from "./support";
+
+const BONK_HIT = { address: BONK, symbol: "BONK", name: "Bonk", usdPrice: 0.0000017 };
 
 test.describe("the landing", () => {
   test("pasting a mint opens its preflight", async ({ page }) => {
     await mockProviders(page);
     await page.goto("/");
-    const field = page.getByRole("textbox", { name: "Token mint address" });
+    const field = page.getByRole("combobox", { name: "Token mint or token name" });
     await field.focus();
     await page.evaluate((mint) => {
       const data = new DataTransfer();
@@ -15,14 +17,47 @@ test.describe("the landing", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("JUP");
   });
 
-  test("a malformed address is refused at the field, which says why", async ({ page }) => {
+  test("a malformed address says why at the field and stays put", async ({ page }) => {
+    await mockProviders(page);
     await page.goto("/");
-    const field = page.getByRole("textbox", { name: "Token mint address" });
+    const field = page.getByRole("combobox", { name: "Token mint or token name" });
     await field.fill("0xdeadbeef");
     await field.press("Enter");
     await expect(field).toHaveAttribute("aria-invalid", "true");
-    await expect(page.getByRole("main").getByRole("alert")).toHaveText("That isn’t a valid Solana mint. Addresses are base58, 32–44 characters.");
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+      "No Solana token matches “0xdeadbeef”. Check the spelling, or paste its mint address.",
+    );
     await expect(page).toHaveURL("/");
+  });
+
+  test("typing a token name offers live matches and opens the chosen one", async ({ page }) => {
+    await mockProviders(page, {
+      search: { json: { ok: true, data: { tokens: [BONK_HIT] } } },
+      mint: { json: { ok: true, data: withToken(BONK, "BONK", "Bonk") } },
+    });
+    await page.goto("/");
+    const field = page.getByRole("combobox", { name: "Token mint or token name" });
+    await field.fill("bonk");
+    const option = page.getByRole("option", { name: /BONK/ });
+    await expect(option).toBeVisible();
+    await expect(option).toContainText("$0.0000017");
+    await option.click();
+    await expect(page).toHaveURL(`/analyze/${BONK}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("BONK");
+  });
+
+  test("Enter while a name lookup is still in flight runs its first match", async ({ page }) => {
+    await mockProviders(page, {
+      search: { delay: 350, json: { ok: true, data: { tokens: [BONK_HIT] } } },
+      mint: { json: { ok: true, data: withToken(BONK, "BONK", "Bonk") } },
+    });
+    await page.goto("/");
+    const field = page.getByRole("combobox", { name: "Token mint or token name" });
+    await field.fill("bonk");
+    await field.press("Enter");
+    await expect(page.getByRole("status").filter({ hasText: "Searching for" })).toBeVisible();
+    await expect(page).toHaveURL(`/analyze/${BONK}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("BONK");
   });
 
   test("a visited asset is offered as a place to pick up", async ({ page }) => {

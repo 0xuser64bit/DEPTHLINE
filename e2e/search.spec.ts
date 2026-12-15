@@ -1,4 +1,4 @@
-import { JUP, expect, mockProviders, test } from "./support";
+import { BONK, JUP, expect, mockProviders, test, withToken } from "./support";
 import type { Page } from "@playwright/test";
 
 /** Press the shortcut until the palette is open: its listener is attached at hydration. */
@@ -49,15 +49,16 @@ test.describe("the search palette", () => {
   }
 
   test("a palette closed with ⌘K opens empty next time", async ({ page }) => {
+    await mockProviders(page);
     await page.goto("/");
     const dialog = await openPalette(page);
     await dialog.getByRole("combobox").fill("swarms");
     await expect(dialog.getByRole("option")).toHaveCount(1);
     await page.keyboard.press("ControlOrMeta+k");
     await expect(dialog).toBeHidden();
-    await openPalette(page);
-    await expect(page.getByRole("combobox")).toHaveValue("");
-    await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+    const reopened = await openPalette(page);
+    await expect(reopened.getByRole("combobox")).toHaveValue("");
+    await expect(reopened.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
   });
 
   test("a pasted mint runs from the palette", async ({ page }) => {
@@ -71,7 +72,25 @@ test.describe("the search palette", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("JUP");
   });
 
+  test("typing a token name searches live and opens the match", async ({ page }) => {
+    const hit = { address: BONK, symbol: "BONK", name: "Bonk" };
+    await mockProviders(page, {
+      search: { json: { ok: true, data: { tokens: [hit] } } },
+      mint: { json: { ok: true, data: withToken(BONK, "BONK", "Bonk") } },
+    });
+    await page.goto("/method");
+    const dialog = await openPalette(page, "/");
+    await dialog.getByRole("combobox").fill("bonk");
+    const option = page.getByRole("option", { name: /BONK/ });
+    await expect(option).toBeVisible();
+    await expect(dialog.getByRole("group", { name: "Tokens" })).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(`/analyze/${BONK}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("BONK");
+  });
+
   test("arrow keys move the active option and Enter opens it", async ({ page }) => {
+    await mockProviders(page);
     await page.goto("/");
     const dialog = await openPalette(page);
     await dialog.getByRole("combobox").fill("method");

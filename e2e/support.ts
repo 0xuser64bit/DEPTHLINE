@@ -10,7 +10,25 @@ import jup from "./fixtures/jup.json" with { type: "json" };
  */
 
 export const JUP = jup.mint.mint.address;
+export const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
 export const fixture = jup;
+
+/** The recorded JUP identity, relabelled for another mint (for search-navigation tests). */
+export function withToken(address: string, symbol: string, name: string): Json {
+  const data = structuredClone(jup.mint) as unknown as {
+    mint: { address: string };
+    token: Record<string, unknown> | null;
+    referencePrice: Record<string, unknown> | null;
+  };
+  data.mint.address = address;
+  if (data.token) {
+    data.token.address = address;
+    data.token.symbol = symbol;
+    data.token.name = name;
+  }
+  if (data.referencePrice) data.referencePrice.mint = address;
+  return data as unknown as Json;
+}
 
 type Json = Record<string, unknown>;
 
@@ -86,6 +104,7 @@ export interface Providers {
   mint?: { status?: number; json?: Json; delay?: number; abort?: boolean };
   market?: { status?: number; json?: Json; delay?: number };
   holders?: { status?: number; json?: Json; delay?: number };
+  search?: { status?: number; json?: Json; delay?: number };
   ladder?: LadderPlan[];
 }
 
@@ -104,6 +123,13 @@ export async function mockProviders(page: Page, p: Providers = {}) {
   await page.route("**/api/holders/**", async (route) => {
     await wait(p.holders?.delay);
     await route.fulfill({ status: p.holders?.status ?? 200, json: p.holders?.json ?? { ok: true, data: jup.holders } });
+  });
+  await page.route("**/api/search**", async (route) => {
+    await wait(p.search?.delay);
+    await route.fulfill({
+      status: p.search?.status ?? 200,
+      json: p.search?.json ?? { ok: true, data: { tokens: [] } },
+    });
   });
   await installLadderShim(page, p.ladder ?? [recordedRun(40)]);
 }
