@@ -199,6 +199,32 @@ describe("solana adapter (fixtures)", () => {
     vi.unstubAllEnvs();
   });
 
+  it("retries a transient holder snapshot failure once on a keyed RPC", async () => {
+    vi.stubEnv("HELIUS_API_KEY", "test-key");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let largestCalls = 0;
+    let supplyCalls = 0;
+    stubFetch((_url, init) => {
+      const body = JSON.parse(String(init.body)) as { method: string };
+      if (body.method === "getTokenLargestAccounts") {
+        largestCalls += 1;
+        if (largestCalls === 1) {
+          return json({ jsonrpc: "2.0", id: 1, error: { code: -32603, message: "Internal error" } });
+        }
+        return json(rpcOk({ value: [{ address: "A1", amount: "250000", decimals: 6 }] }));
+      }
+      supplyCalls += 1;
+      return json(rpcOk({ value: { amount: "1000000", decimals: 6 } }));
+    });
+    const { topTokenAccounts } = await import("./solana");
+    const holders = await topTokenAccounts("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
+    vi.useRealTimers();
+    expect(holders?.accounts).toEqual([{ address: "A1", rawAmount: "250000", sharePct: 25 }]);
+    expect(largestCalls).toBe(2);
+    expect(supplyCalls).toBe(1);
+    vi.unstubAllEnvs();
+  });
+
   it("rejects malformed RPC payloads instead of coercing", async () => {
     stubFetch(() => json(rpcOk({ value: { owner: "x", data: { parsed: { type: "mint", info: { decimals: "six" } } } } })));
     const { verifyMint } = await import("./solana");

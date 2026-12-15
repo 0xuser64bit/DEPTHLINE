@@ -247,7 +247,10 @@ export async function topTokenAccounts(
     return hit.value === null ? null : { accounts: hit.value, retrievedAt: hit.retrievedAt };
   }
   try {
-    const fast = { retries: 0 };
+    // Keyed RPCs (Helius / explicit private RPC) can answer this method and
+    // get one retry for a transient fault; public RPCs refuse it persistently,
+    // so they still make a single attempt.
+    const fast = { retries: env.heliusKey || env.solanaRpcUrl ? 1 : 0 };
     const [largest, total] = await Promise.all([
       rpcCall("getTokenLargestAccounts", [mint], LargestAccounts, fast),
       rpcCall("getTokenSupply", [mint], TokenSupply, fast),
