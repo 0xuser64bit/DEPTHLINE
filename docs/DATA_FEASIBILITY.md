@@ -65,7 +65,10 @@ is fragmentation evidence — surfaced in reports.
 
 ## 5. Conclusion
 
-Every acceptance-workflow step (§12 of the brief) runs today on free access, with the
-CoinGecko Analyst hackathon key enriching holders + token OHLCV. No step needs a
-fabricated dataset. The one real blocker — holder concentration without Analyst/Helius
-— has a documented free fallback and honest degradation. **Stage 1 sign-off granted.**
+Every acceptance-workflow step (§12 of the brief) runs today on free access: keyed
+CoinGecko Onchain access (Demo plan) for pools, token info and pool OHLCV; Jupiter's
+free key for executable quotes and reference prices; and Helius's free plan for mint
+verification and top-20 onchain holder accounts. An Analyst key additionally unlocks
+entity-labelled holder lists and deeper history. No step needs a fabricated dataset.
+The one real gap — entity labels without Analyst — has a documented onchain/distribution
+fallback and honest degradation. **Stage 1 sign-off granted.**

@@ -48,7 +48,7 @@ Date: 2026-12-05 · Decision: **BUILD DEPTHLINE** with the scope defined in PRD.
 | Risk | Mitigation |
 |---|---|
 | Jupiter rate limits (keyless 0.5 rps; free key 1 rps) | Adaptive sequential ladder w/ caching, visible progress, reduced default ladder; document free-key setup |
-| CoinGecko Onchain needs Analyst for holders (Demo excludes it) | Hackathon Analyst key granted; public-RPC fallback documented; degrade honestly when absent |
+| CoinGecko Onchain needs Analyst for labelled holders (Demo excludes it) | Shipped production uses Helius free for top-20 onchain accounts, falls back to CoinGecko's top-10 distribution, and is Analyst-ready for labelled holders; gaps degrade honestly |
 | One-off usage (low return rate) | Position as recurring tool (re-check before cap raises, stress re-runs); export artifacts create share loops |
 | Long-tail tokens with no quotes at all | Honest "no executable route" verdicts are themselves the product's answer |
 

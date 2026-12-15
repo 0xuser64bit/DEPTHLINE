@@ -26,8 +26,9 @@ Plan gates verified from docs: **Analyst+** = Analyst/Lite/Pro/Enterprise.
 | `/coins/markets?category=solana-ecosystem` ✅ (public v3 works keyless, rate-limited) | Listed coin market data | Free keyless | Public | 45s | Fallback discovery for listed tokens |
 | Keyless GeckoTerminal mirror (`api.geckoterminal.com/api/v2`) | Same onchain data, no key, 10 RPM (Dec 2026) | Free | Public | Same | Fallback when CG key absent |
 
-**Key check:** keyless `/onchain/*` on api.coingecko.com returns 401 — you need the
-hackathon Analyst key, or the free keyless GeckoTerminal mirror.
+**Key check:** keyless `/onchain/*` on api.coingecko.com returns 401 — you need a keyed
+CoinGecko plan (Demo for pools/info/OHLCV; Analyst for `top_holders`), or the free
+keyless GeckoTerminal mirror. Production uses the Demo key + Helius top-20 accounts.
 
 ## 2. Jupiter
 
@@ -57,10 +58,12 @@ Rate-limit headers verified (`x-ratelimit-remaining/current/reset`) — used by 
 Holdings from `getTokenLargestAccounts` are *token accounts*; multiple accounts may
 map to one beneficial owner (or a vault) — reports must state this limitation.
 
-## 4. Plan math (hackathon Analyst key)
+## 4. Plan math
 
-One DEPTHLINE run ≈ token(1) + info(1) + pools(1) + pool-ohlcv(1) + top_holders(1) +
-quote ladder (≈6–12 Jupiter calls, separate quota) ⇒ ~5 CoinGecko calls ⇒ 500k credits
-≈ tens of thousands of runs/mo. The Demo plan (10k) would starve a free deployment
-post-launch; the hackathon key carries the event. Afterwards: Basic (100k, $35/mo) —
-or paid holders with the public-RPC fallback keeping the MVP free.
+One DEPTHLINE run ≈ info(1) + pools(1) + pool-ohlcv(1) ⇒ 3 CoinGecko calls on the
+Demo plan (top_holders is skipped off Analyst; quote ladder ≈6–12 Jupiter calls on a
+separate quota; Helius handles mint verification + top-20 accounts). Demo's 10k/month
+supports ~3,000 runs/month; Analyst (500k calls, 500 RPM) adds entity-labelled
+top_holders and deeper history. Post-hoc options: Basic (100k, $35/mo) for pools/info/
+OHLCV, Analyst ($129/mo) for labelled holders, or the shipped distribution/Helius
+fallbacks keeping the MVP free.

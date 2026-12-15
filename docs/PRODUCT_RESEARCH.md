@@ -72,8 +72,10 @@ free, unauthenticated access (see DATA_FEASIBILITY.md and feasibility-report.jso
 - The ladder separates the tiers cleanly: JUP ≈ 0.5% shortfall at a $50K sale,
   WIF ≈ 2.8%, swarms (long-tail, $450K liquidity) ≈ 9.7% — the exact signal a curator
   needs, below Kamino's smallest listed bucket and available for unlisted assets.
-- Holder concentration requires either the hackathon CoinGecko Analyst key (granted)
-  or Helius (free). Public RPC works but rate-limits hard (429) — documented.
+- Holder concentration uses Helius (free plan, shipped in production) for the top-20
+  onchain token accounts; a CoinGecko Analyst key adds entity-labelled holders, and
+  CoinGecko's top-10 distribution share is the keyless/Demo fallback. Public RPC
+  rate-limits hard (429) — documented.
 
 ## 6. Honest counter-evidence
 
