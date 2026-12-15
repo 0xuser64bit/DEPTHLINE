@@ -25,7 +25,7 @@ export function SiteFooter() {
           <h2 className="text-sm font-semibold text-ink">Data</h2>
           <ul className="mt-3 space-y-1.5 text-sm text-ink-3">
             <li>
-              Market data from{" "}
+              Data provided by{" "}
               <a className="link" href="https://www.coingecko.com" target="_blank" rel="noreferrer">
                 CoinGecko
               </a>

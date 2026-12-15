@@ -1,87 +1,65 @@
-# Demo script (4 minutes)
+# Demo script (under 3 minutes — hard cap for submission)
 
 ## Setup before recording
-- Figures in quotes are illustrative — markets move. Read the live on-screen values;
-  never read numbers from this script.
-- Open the live deployment (https://depthline-delta.vercel.app) or `pnpm dev`.
-- Three tabs ready: JUP (liquid), WIF (mid), swarms (long-tail). A pre-warmed tab
-  makes the first quote land faster; keyless pacing is ~2.1 s per quote.
-- Optional: `COINGECKO_API_KEY`, `JUPITER_API_KEY`, `HELIUS_API_KEY` in the
-  deployment environment for labelled holders, 2× quote rate and reliable RPC.
-  Without them the product still runs honestly — quotes, pools, volatility and
-  CoinGecko's top-10 holder distribution all work keyless.
-- Screen 1440×900; dark room — the product is dark-native. Night chart is one click
-  on the header toggle.
+- Open the live deployment: https://depthline-delta.vercel.app (or `pnpm dev`).
+- Use a 1440×900 or 1440×1080 viewport, 60 fps. Click the header toggle to **night chart**
+  (or stay on day chart — both are intentional).
+- Pre-warm the **swarms** tab once so pools/holders are cached; keep **JUP** ready in a second tab.
+- Read the live on-screen values; do not read figures from this script.
+- Production env has Jupiter (free key), CoinGecko (Demo key), Helius (free key). The product
+  still works keyless, honestly degraded.
 
-## Script
+## Script (target 2:45)
 
 **0:00 — The question (landing).**
-"An oracle tells you what a token is worth. It says nothing about whether a defaulted
-position can be sold. Kamino's own pre-launch checklist requires measuring price impact
-at the expected liquidation size. Until now, that was consulting work. DEPTHLINE makes
-it self-serve."
+"An oracle tells you what a token is worth. It says nothing about whether a defaulted position can
+be sold. Kamino's pre-launch checklist requires measuring price impact at the expected liquidation
+size — until now that was consulting work or tools for already-listed tokens. Depthline makes it
+self-serve."
 
-Type "swarms" in the field and pick the live match — or paste the mint, or click the
-preset. Mention that the search returns live Jupiter matches and only canonical mints
-open a preflight.
+Type `swarms` in the hero field. "Search any Solana token by name or symbol — live matches from
+Jupiter, and only canonical mints open a preflight." Pick **swarms**.
 
-**0:30 — Verification + market structure.**
-"Onchain facts first: program, decimals, supply, mint and freeze authorities — read
-from Solana RPC and verifiable on any explorer. Market structure: deduped pools by
-venue, reserves, 24-hour volume and Parkinson realized volatility from daily candles.
-Every number carries its source mark — onchain, CoinGecko, Jupiter, calculated, or my
-own input."
+**0:25 — Verified facts + market structure.**
+"Onchain first: mint program, decimals, supply, mint and freeze authorities, read from Solana RPC
+through Helius and verifiable on any explorer. Then the market: pools deduped by venue from
+CoinGecko Onchain — reserves, 24-hour volume and realized volatility from daily candles. Every
+number carries its source."
 
-**1:00 — Configure the decision.**
-"Now the decision: the exposure that might need liquidation, the asset the sale
-receives, and the total execution cost I'll accept. Sizes, lanes and slippage sit one
-disclosure below; the ladder auto-fits to the observed pool reserves."
+**0:50 — Configure the question.**
+"Here is the decision: $50,000 of exposure that may need liquidation into USDC, and I'll accept 5%
+total execution cost. Sizes, lanes and slippage sit in one disclosure; the ladder fits observed
+liquidity." Click **Run preflight**.
 
-Click **Run preflight**.
+**1:10 — The signature moment (live quotes).**
+"Every rung is a live Jupiter quote, not a reserve estimate — watch them land on the profile and in
+the table as they arrive. Near the shelf, selling is cheap. Past my limit, the line falls into deep
+water. When the cliff appears, the engine bisects the boundary and pins the largest sale that still
+clears my limit — while the rest of the $50,000 stays uncovered."
 
-**1:15 — The signature moment.**
-"Every rung is a live quote — not a reserve estimate. Watch them land on the profile
-and in the table as each one arrives. Near the shelf the sale clears cheaply; past my
-limit the cost falls into deep water. When the cliff appears, the engine bisects the
-boundary and pins the largest sale that still fits."
+**1:45 — The assessment.**
+"No score. Depthline's own fixed rules over the evidence: routes across venues, authority checks,
+holder concentration from the top onchain accounts — labelled as account-level, a floor not an
+accusation — reserves versus executable capacity, and USDC priced from the live feed, never assumed
+to be a dollar."
 
-Point at the chart: "Cost against size, your limit drawn across it — that curve is the
-whole story. Blue is executable; magenta is where the economics break. Whatever the
-market didn't absorb at my limit stays uncovered."
+**2:10 — Same question, opposite answer (JUP).**
+Open the **JUP** tab and run the same question. "JUP clears the full exposure inside the limit.
+Same question, opposite answer — that's the product. Here the dossier shows the top holder accounts,
+and the verdict says covered." Optionally press ⌘K / Ctrl-K to show search from anywhere.
 
-**2:15 — The assessment.**
-"No score. Deterministic findings, each with its evidence: execution cost and routes
-across venues; freeze and mint authority checked; holder concentration from the top
-accounts onchain — or CoinGecko's top-10 distribution when no account snapshot is
-available — always labelled as account-level evidence, a floor and not an accusation;
-reserves and executable capacity shown as the different numbers they are; USDC priced
-from the live feed, never assumed to be a dollar."
-
-**2:45 — Why it's different (compare JUP).**
-Open JUP with the same question (or press ⌘K and type a token name). "Same exposure:
-JUP clears the whole sale within the limit. Same question, opposite answer — that's
-the product."
-
-**3:15 — Data infrastructure.**
-"CoinGecko's long-tail coverage is the evidence base — pool discovery, OHLCV history,
-holder distribution; the Analyst tier unlocks entity-labelled holders, and Helius
-provides the onchain top-account snapshot here. Jupiter provides executable quotes and
-reference prices: the onchain lane is Metis routing only, and the aggregated lane is
-labelled separately, because RFQ market-maker inventory is not pool liquidity.
-Read-only throughout — no wallet, no transactions, ever."
-
-**3:45 — Close.**
-"Run it before every listing decision. Re-run it when markets move. Copy the link — the
-whole reading travels in the URL — print it, or export JSON and CSV for your proposal.
-DEPTHLINE: know whether an asset can actually be liquidated — before it backs your
-capital."
+**2:35 — Data + close.**
+"CoinGecko Onchain supplies pools, token info, OHLCV and holder distribution; Jupiter supplies
+executable quotes on two clearly separated lanes — onchain DEX routing and aggregated/RFQ;
+Solana RPC verifies the asset and holders. Read-only throughout — no wallet, no transactions."
+Copy the link or show Print / CSV / JSON briefly. "Run it before every listing decision. Depthline:
+know whether an asset can actually be liquidated before it backs your capital."
 
 ## Recording checklist
-- [ ] 1080p or 1440p, 60fps, mic level checked
-- [ ] Three tokens pre-loaded in tabs (JUP / WIF / swarms); the swarms tab pre-warmed
-- [ ] Search by name once (landing or ⌘K) and show the live matches
-- [ ] Do NOT edit any numbers in post; the data is live
-- [ ] Hover a provenance badge on screen at least once
-- [ ] Show one export (Copy link or JSON) and the printed masthead if time allows
-- [ ] End on the JUP vs swarms contrast (the demo's thesis)
-- [ ] CoinGecko attribution visible on screen (footer)
+- [ ] Video length **≤ 3:00** (submission hard limit)
+- [ ] 1080p/1440p, 60 fps, mic checked, no background noise
+- [ ] Show search by name (landing or ⌘K), one full swarms run, one JUP comparison
+- [ ] Hover one provenance mark; show source marks and CoinGecko attribution in footer
+- [ ] Show one export/share action (Copy link, print or JSON) if time allows
+- [ ] Do NOT edit numbers in post — data is live
+- [ ] Upload to YouTube (unlisted/public with link), Loom or X; verify link opens logged-out

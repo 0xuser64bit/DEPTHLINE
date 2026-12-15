@@ -21,7 +21,9 @@ export function Findings({ findings }: { findings: Finding[] }) {
         <h2 id="findings-h" className="title-wide text-xl font-semibold text-ink">
           What the evidence says
         </h2>
-        <p className="text-sm text-ink-3">Fixed rules over the evidence above. No score, no recommendation.</p>
+        <p className="text-sm text-ink-3">
+          Depthline’s own fixed rules over the evidence above — not CoinGecko fields. No score, no recommendation.
+        </p>
       </div>
 
       {attention.length ? (
