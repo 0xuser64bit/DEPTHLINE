@@ -263,7 +263,33 @@ describe("assessment verdicts", () => {
     const rows = [row({ sizeUsd: 1000, status: "no_route" }), row({ sizeUsd: 25_000, status: "no_route" })];
     const a = assess({ ...base, capacity: buildCapacity(rows, scenario.exposureUsd, 5) });
     expect(a.verdict).toBe("no_executable_route");
-    expect(a.findings.find((f) => f.id === "capacity.no-route")).toBeTruthy();
+    const f = a.findings.find((f) => f.id === "capacity.no-route")!;
+    expect(f.evidence.find((e) => e.label === "routes requested")?.provenance).toMatchObject({
+      kind: "jupiter",
+      endpoint: "/swap/v2/build",
+    });
+    // an aggregated-lane run cites the endpoint it actually called
+    const aggregated = assess({
+      ...base,
+      scenario: { ...scenario, engines: ["aggregated-rfq"] },
+      capacity: buildCapacity(
+        rows.map((r) => ({ ...r, engine: "aggregated-rfq" as const })),
+        scenario.exposureUsd,
+        5,
+      ),
+    });
+    expect(aggregated.findings.find((x) => x.id === "capacity.no-route")!.evidence[1].provenance).toMatchObject({
+      endpoint: "/swap/v2/order",
+    });
+  });
+
+  it("cites the quote formula for the derived cost at exposure", () => {
+    const rows = [healthy(1000, 0.5), healthy(25_000, 6), healthy(50_000, 9)];
+    const a = assess({ ...base, capacity: buildCapacity(rows, 25_000, 5) });
+    const f = a.findings.find((x) => x.id === "capacity.observed")!;
+    const cost = f.evidence.find((e) => e.label === "cost at $25,000")!;
+    expect(cost.value).toBe("6%");
+    expect(cost.provenance).toEqual({ kind: "derived", spec: "CALCULATIONS.md §3" });
   });
 
   it("insufficient_data when provider failures dominate", () => {

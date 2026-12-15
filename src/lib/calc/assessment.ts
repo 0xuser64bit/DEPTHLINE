@@ -5,6 +5,7 @@
 import type {
   CapacityResult,
   Concentration,
+  Engine,
   Finding,
   MarketQuality,
   MintVerification,
@@ -44,6 +45,11 @@ function jupPlan(i: AssessmentInput): "free-key" | "keyless" {
   return i.prices.find((p) => p.plan)?.plan ?? "keyless";
 }
 
+/** The Jupiter endpoint a lane actually quoted through. */
+function laneEndpoint(engine: Engine): "/swap/v2/build" | "/swap/v2/order" {
+  return engine === "aggregated-rfq" ? "/swap/v2/order" : "/swap/v2/build";
+}
+
 export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verdict } {
   const findings: Finding[] = [];
   const { capacity, scenario, mint, concentration, market } = i;
@@ -80,6 +86,7 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
 
   // ---- capacity findings -----------------------------------------------------
   if (verdict === "no_executable_route") {
+    const attemptedAt = capacity.rows[capacity.rows.length - 1]?.quoteAt ?? Date.now();
     findings.push({
       id: "capacity.no-route",
       severity: "flag",
@@ -87,7 +94,10 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       body: "Jupiter returned no viable route to the debt asset at any tested size. Listed today, this token would have no observed path to liquidation.",
       evidence: [
         { label: "tested sizes", provenance: { kind: "user" }, value: capacity.rows.map((r) => formatUsd(r.sizeUsd, 0)).join(", ") },
-        { label: "routes requested", provenance: { kind: "jupiter", endpoint: "/swap/v2/build", plan: jupPlan(i), retrievedAt: Date.now() } },
+        ...scenario.engines.map((engine) => ({
+          label: scenario.engines.length > 1 ? `routes requested (${engine === "onchain-dex" ? "onchain DEX" : "aggregated"})` : "routes requested",
+          provenance: { kind: "jupiter" as const, endpoint: laneEndpoint(engine), plan: jupPlan(i), retrievedAt: attemptedAt },
+        })),
       ],
     });
   } else if (quotedRows.length > 0) {
@@ -113,13 +123,13 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
       evidence: [
         { label: "exposure", provenance: { kind: "user" }, value: formatUsd(scenario.exposureUsd, 0) },
         { label: "limit", provenance: { kind: "user" }, value: `≤ ${scenario.impactConstraintPct}% execution cost` },
-        {
-          label: `cost at ${formatUsd(scenario.exposureUsd, 0)}`,
-          provenance: i.prices[0]
-            ? { kind: "jupiter", endpoint: "/price/v3", plan: jupPlan(i), retrievedAt: i.prices[0].retrievedAt }
-            : { kind: "unavailable", reason: "no reference price" },
-          value: shortfallAt(scenario.exposureUsd) ? formatPct(shortfallAt(scenario.exposureUsd)!.shortfallPct) : "not tested",
-        },
+        shortfallAt(scenario.exposureUsd)
+          ? {
+              label: `cost at ${formatUsd(scenario.exposureUsd, 0)}`,
+              provenance: { kind: "derived", spec: "CALCULATIONS.md §3" },
+              value: formatPct(shortfallAt(scenario.exposureUsd)!.shortfallPct),
+            }
+          : { label: `cost at ${formatUsd(scenario.exposureUsd, 0)}`, provenance: { kind: "user" }, value: "not tested" },
       ],
     });
     if (cliff && cliff.status !== "quoted") {
@@ -128,7 +138,12 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
         severity: "caution",
         title: `No quote at ${formatUsd(cliff.sizeUsd, 0)}`,
         body: `The first size beyond the passing range couldn’t be quoted (${cliff.error ?? "upstream failure"}). Capacity above ${formatUsd(maxPass ?? 0, 0)} is unknown.`,
-        evidence: [{ label: "quote attempt", provenance: { kind: "jupiter", endpoint: "/swap/v2/build", plan: jupPlan(i), retrievedAt: cliff.quoteAt } }],
+        evidence: [
+          {
+            label: "quote attempt",
+            provenance: { kind: "jupiter", endpoint: laneEndpoint(cliff.engine), plan: jupPlan(i), retrievedAt: cliff.quoteAt },
+          },
+        ],
       });
     }
     // route composition evidence
