@@ -11,6 +11,7 @@ function stubFetch(handler: (url: string, init: RequestInit) => Response | Promi
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.resetModules();
 });
 
@@ -202,10 +203,24 @@ describe("coingecko adapter (fixtures, keyless)", () => {
     }
   });
 
-  it("holders degrade to null with 401 (Analyst-only endpoint)", async () => {
-    stubFetch(() => json({ error: "Access denied" }, 401));
+  it("demo tier skips the Analyst-only holders endpoint instead of spending a request", async () => {
+    const mock = stubFetch(() => json({ error: "Access denied" }, 401));
+    vi.stubEnv("COINGECKO_API_KEY", "CG-demo");
+    vi.stubEnv("COINGECKO_API_TIER", "demo");
+    vi.resetModules();
     const { topHolders } = await import("./coingecko");
     expect(await topHolders("JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN")).toBeNull();
+    expect(mock).not.toHaveBeenCalled();
+  });
+
+  it("Analyst tier still degrades to null on a 401 holders response", async () => {
+    const mock = stubFetch(() => json({ error: "Access denied" }, 401));
+    vi.stubEnv("COINGECKO_API_KEY", "analyst-key");
+    vi.stubEnv("COINGECKO_API_TIER", "analyst");
+    vi.resetModules();
+    const { topHolders } = await import("./coingecko");
+    expect(await topHolders("JUPYiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN")).toBeNull();
+    expect(mock).toHaveBeenCalledTimes(1);
   });
 
   it("reads honeypot, GT score and holder distribution from /tokens/{mint}/info", async () => {

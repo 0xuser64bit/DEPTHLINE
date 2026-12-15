@@ -12,10 +12,11 @@ type Bucket = { tokens: number; last: number; capacity: number; refillPerSec: nu
 
 const buckets = new Map<string, Bucket>();
 
-export type ProviderBudget = "coingecko" | "jupiter" | "solana" | "helius";
+export type ProviderBudget = "coingecko" | "coingecko-demo" | "jupiter" | "solana" | "helius";
 
 const BUDGETS: Record<ProviderBudget, { capacity: number; refillPerSec: number }> = {
   coingecko: { capacity: 60, refillPerSec: 4 }, // Analyst: 500 rpm → conservative 4 rps
+  "coingecko-demo": { capacity: 24, refillPerSec: 0.4 }, // Demo: 30 rpm → 24/min steady, burst 24
   jupiter: { capacity: 2, refillPerSec: 0.9 }, // free key 1 rps (0.5 keyless below)
   solana: { capacity: 4, refillPerSec: 0.8 }, // public RPC per-method bursts
   helius: { capacity: 8, refillPerSec: 8 }, // 10 rpc rps free

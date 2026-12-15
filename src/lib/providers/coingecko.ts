@@ -89,7 +89,7 @@ async function get<T extends z.ZodTypeAny>(
     ttlMs,
     async () => {
       if (keyless) await mirror.acquire(MIRROR_MAX_WAIT_MS);
-      else await acquireWait("coingecko");
+      else await acquireWait(t === "demo" ? "coingecko-demo" : "coingecko");
       try {
         const { data } = await fetchJson(url, schema, {
           label,
@@ -224,7 +224,9 @@ export async function topHolders(
   mint: string,
 ): Promise<{ accounts: HolderAccount[]; retrievedAt: number } | null> {
   const t = tier();
-  if (t === "keyless") return null; // GT mirror has no holders endpoint
+  // The holders endpoint is Analyst+ only: the keyless mirror and Demo plan
+  // both answer 401, so don't spend a paced request learning that again.
+  if (t !== "analyst") return null;
   try {
     const res = await get(
       `/onchain/networks/${NETWORK}/tokens/${mint}/top_holders`,

@@ -18,9 +18,9 @@ project (Settings → Environment Variables), never in the repo:
 
 | Variable | Unlocks |
 |---|---|
-| `COINGECKO_API_KEY` (+ optional `COINGECKO_API_TIER`) | Holder labels, deeper history, higher quotas |
+| `COINGECKO_API_KEY` (+ `COINGECKO_API_TIER=demo` for a free `CG-` Demo key) | Keyed pools/info/OHLCV with higher quotas; Analyst keys add labelled top holders |
 | `JUPITER_API_KEY` | 2× quote rate (1 rps vs 0.5) — the ladder runs ~2× faster |
-| `HELIUS_API_KEY` | Reliable holder snapshots + mint verification |
+| `HELIUS_API_KEY` | Reliable mint verification + onchain top-20 holder accounts |
 | `NEXT_PUBLIC_SITE_URL` | Canonical origin when using a custom domain |
 | `REPORT_TTL_MS` | Share-report lifetime (default 1h) |
 

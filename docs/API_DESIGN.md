@@ -141,6 +141,7 @@ RPM, Jupiter 1 rps) from burst users.
 | Provider | Limit (free/hackathon) | Policy |
 |---|---|---|
 | CoinGecko Analyst | 500 RPM | Token bucket capped conservatively at 4 rps; honor 429 `Retry-After`; 2 retries |
+| CoinGecko Demo | 30 RPM | Token bucket 24/min steady with burst 24; honor 429 `Retry-After`; 2 retries. Top holders are Analyst-only, so the Demo tier skips that endpoint instead of spending a request on a 401; Helius/RPC supplies account-level holders |
 | CoinGecko keyless mirror | 10 RPM | Sliding window of 9/min, bursts allowed (a page's reads go out together); a read more than 6s from a slot is refused with `rate_limited` + `Retry-After`; a 429 is not retried — the mirror cools down 30s; reads are served stale (with their own retrieval time) for up to 15 min when a refetch is refused |
 | Jupiter free key | 1 RPS / 60 RPM | Honor `x-ratelimit-reset`; pacing ≥1.05s between quotes; 2 retries |
 | Jupiter keyless | 0.5 RPS | Pacing ≥2.1s |

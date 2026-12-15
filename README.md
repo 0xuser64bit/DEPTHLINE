@@ -103,9 +103,9 @@ cp .env.example .env.local
 
 | Key | Where | What it unlocks |
 |---|---|---|
-| `COINGECKO_API_KEY` | [coingecko.com/en/api](https://www.coingecko.com/en/api) — hackathon Analyst access via the official form | Holders with entity labels, deeper OHLCV history, higher quotas |
+| `COINGECKO_API_KEY` (+ `COINGECKO_API_TIER=demo` for free `CG-` keys) | [coingecko.com/en/api](https://www.coingecko.com/en/api) — hackathon Analyst access via the official form | Keyed Onchain pools / info / OHLCV with higher quotas; Analyst adds entity-labelled top holders |
 | `JUPITER_API_KEY` | [developers.jup.ag](https://developers.jup.ag) (free) | 2× quote rate (1 rps vs 0.5) — the ladder runs ~2× faster |
-| `HELIUS_API_KEY` | [dashboard.helius.dev](https://dashboard.helius.dev) (free, 1M credits) | Reliable holder snapshots + mint verification |
+| `HELIUS_API_KEY` | [dashboard.helius.dev](https://dashboard.helius.dev) (free, 1M credits) | Reliable mint verification + onchain top-20 holder accounts |
 
 ## End-to-end acceptance
 
