@@ -63,8 +63,8 @@ the product."
 
 **3:15 — Data infrastructure.**
 "CoinGecko's long-tail coverage is the evidence base — pool discovery, OHLCV history,
-holder distribution; the hackathon Analyst tier unlocks account-level holders with
-entity labels, and Helius does it onchain. Jupiter provides executable quotes and
+holder distribution; the Analyst tier unlocks entity-labelled holders, and Helius
+provides the onchain top-account snapshot here. Jupiter provides executable quotes and
 reference prices: the onchain lane is Metis routing only, and the aggregated lane is
 labelled separately, because RFQ market-maker inventory is not pool liquidity.
 Read-only throughout — no wallet, no transactions, ever."
