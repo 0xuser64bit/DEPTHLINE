@@ -30,6 +30,13 @@ export function cutRun(rows = 3, delay = 0): LadderPlan {
   return recordedRun(delay, [...head, ...quoted]);
 }
 
+/** Encode a report as the self-contained r1. URL fragment the app decodes. */
+export async function encodeFragment(report: Json): Promise<string> {
+  const stream = new Blob([JSON.stringify(report)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  return `r1.${Buffer.from(bytes).toString("base64url")}`;
+}
+
 declare global {
   interface Window {
     __ladderPlans: LadderPlan[];

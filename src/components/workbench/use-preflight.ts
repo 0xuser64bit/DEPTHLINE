@@ -128,6 +128,12 @@ export function usePreflight(mintInput: string) {
   );
   const [mintAttempt, setMintAttempt] = useState(0);
   const [identity, setIdentity] = useState<IdentityPayload | null>(null);
+  // A share link carries the whole reading; hold live market reads until we
+  // know whether opening it succeeds (a broken link falls back to live data).
+  const [sharePending, setSharePending] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.location.hash.startsWith("#r1.") || new URLSearchParams(window.location.search).has("report");
+  });
   const [market, setMarket] = useState<MarketPayload | null>(null);
   const [marketError, setMarketError] = useState<string | null>(null);
   const [marketLoading, setMarketLoading] = useState(true);
@@ -158,7 +164,7 @@ export function usePreflight(mintInput: string) {
   const [marketRetryAt, setMarketRetryAt] = useState<number | null>(null);
   const autoRetries = useRef(0);
   useEffect(() => {
-    if (!addressValid) return;
+    if (!addressValid || sharePending) return;
     let alive = true;
     const ctrl = new AbortController();
     marketAbortRef.current = ctrl;
@@ -197,7 +203,7 @@ export function usePreflight(mintInput: string) {
       alive = false;
       ctrl.abort();
     };
-  }, [mintInput, marketAttempt, addressValid]);
+  }, [mintInput, marketAttempt, addressValid, sharePending]);
 
   const retryMarket = useCallback(() => {
     setMarketRetryAt(null);
@@ -219,7 +225,7 @@ export function usePreflight(mintInput: string) {
   // re-read it.
   const holdersReadFor = useRef<IdentityPayload | null>(null);
   useEffect(() => {
-    if (!addressValid || !identity || report || holdersReadFor.current === identity) return;
+    if (!addressValid || !identity || sharePending || report || holdersReadFor.current === identity) return;
     let alive = true;
     const ctrl = new AbortController();
     (async () => {
@@ -245,7 +251,7 @@ export function usePreflight(mintInput: string) {
       alive = false;
       ctrl.abort();
     };
-  }, [mintInput, addressValid, identity, report]);
+  }, [mintInput, addressValid, identity, report, sharePending]);
 
   const holders = richer(holderRoute.data, market?.concentration ?? null);
   const holdersNote = holders ? null : (holderRoute.note ?? market?.concentrationNote ?? null);
@@ -315,6 +321,10 @@ export function usePreflight(mintInput: string) {
           if (alive) setReportNotice("Couldn’t load the shared report, so this is the live asset.");
         }
       }
+      if (!alive) return;
+      // No stored reading opened: this is a live asset, so its market and
+      // holder reads may start now.
+      setSharePending(false);
 
       try {
         const res = await fetchWithTimeout(`/api/mint/${mintInput}`, 30_000, ctrl.signal);

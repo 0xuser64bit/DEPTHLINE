@@ -1,4 +1,4 @@
-import { JUP, expect, fixture, mockProviders, runButton, test } from "./support";
+import { JUP, encodeFragment, expect, fixture, mockProviders, runButton, test } from "./support";
 
 test.describe("opening an asset", () => {
   test("an address that isn't base58 is refused without asking a provider", async ({ page }) => {
@@ -117,6 +117,36 @@ test.describe("opening an asset", () => {
     await page.goto(`/analyze/${JUP}#r1.this-is-not-a-reading`);
     await expect(page.getByText("That shared link couldn’t be read, so this is the live asset.", { exact: false })).toBeVisible();
     await expect(runButton(page)).toHaveText("Run preflight");
+  });
+
+  test("opening a shared reading spends no live provider reads", async ({ page }) => {
+    const report = (fixture.ladder.at(-1) as { report: Record<string, unknown> }).report;
+    const fragment = await encodeFragment(report);
+    const asked: string[] = [];
+    await page.route("**/api/**", (route) => {
+      asked.push(new URL(route.request().url()).pathname);
+      return route.abort();
+    });
+    await page.goto(`/analyze/${JUP}#${fragment}`);
+    await expect(page.locator("#reading-h")).toHaveText("All $50,000 sells within your 5% limit.");
+    await expect(runButton(page)).toHaveText("Run again");
+    await page.waitForTimeout(250);
+    expect(asked).toEqual([]);
+  });
+
+  test("opening a stored report by id only reads that report", async ({ page }) => {
+    const report = (fixture.ladder.at(-1) as { report: Record<string, unknown> }).report;
+    const asked: string[] = [];
+    await page.route("**/api/**", (route) => {
+      const url = new URL(route.request().url());
+      asked.push(url.pathname);
+      if (url.pathname === "/api/report") return route.fulfill({ json: { ok: true, data: { id: "abcdefghijkl", report } } });
+      return route.abort();
+    });
+    await page.goto(`/analyze/${JUP}?report=abcdefghijkl`);
+    await expect(page.locator("#reading-h")).toHaveText("All $50,000 sells within your 5% limit.");
+    await page.waitForTimeout(250);
+    expect(asked).toEqual(["/api/report"]);
   });
 
   test("a scenario in the address is the question asked", async ({ page }) => {
