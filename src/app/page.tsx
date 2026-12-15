@@ -39,8 +39,8 @@ export default function Landing() {
               Prove it can be sold before you lend against it.
             </h1>
             <p className="mt-6 max-w-[38rem] text-lg text-ink-2">
-              Paste a Solana mint. Depthline quotes a live sale at every size up to your exposure, finds where the
-              market stops paying, and shows how much of the position stays uncovered.
+              Search a Solana token by name, or paste its mint. Depthline quotes a live sale at every size up to your
+              exposure, finds where the market stops paying, and shows how much of the position stays uncovered.
             </p>
             <div className="mt-9">
               <MintSearch />

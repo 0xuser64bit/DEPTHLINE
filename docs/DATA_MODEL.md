@@ -86,11 +86,22 @@ interface HolderAccount {
 }
 
 interface Concentration {
-  accounts: HolderAccount[];        // top-20 (RPC) or top-40 (CG, when available)
-  top5SharePct: number | null;      // derived; null when data absent
+  accounts: HolderAccount[];        // top-20 (RPC) or top-40 (CG, when available); empty for distribution
+  top5SharePct: number | null;      // derived; null when data absent (or distribution basis)
   top10SharePct: number | null;
-  basis: "token-accounts" | "coingecko-holders";
+  basis: "token-accounts" | "coingecko-holders" | "coingecko-distribution";
+  holderCount?: number | null;      // when the source reports it
   provenance: Provenance;
+}
+
+// ---- token search --------------------------------------------------------
+interface TokenSearchResult {
+  address: string;                  // canonical mint
+  symbol: string;
+  name: string;
+  icon?: string;
+  usdPrice?: number;
+  liquidityUsd?: number;
 }
 
 // ---- scenario ------------------------------------------------------------
@@ -164,7 +175,7 @@ interface AnalysisReport {
 1. Every number in the UI traces to `Provenance` — badges render from this data,
    never from hardcoded claims.
 2. Raw amounts are strings; conversion to human units happens at the edge only.
-3. `sharePct` always uses the **verified** supply from mint verification, not a
-   provider's total supply.
+3. `sharePct` is computed from raw balances against onchain total supply (the
+   verified mint supply on the report path), never a provider's total supply.
 4. Quote rows are never filtered silently — failed rows remain in `rows`.
 5. `scenario` is embedded in the report (assumptions travel with the evidence).

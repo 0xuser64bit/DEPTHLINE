@@ -6,11 +6,11 @@
 |---|---|---|
 | Framework | Next.js (App Router, TS) | Server Route Handlers keep keys off the client; streaming UI for the quote ladder |
 | Styling | Tailwind CSS v4 | Fast, precise; custom design tokens (see `src/app/globals.css`) |
-| Type | IBM Plex Sans + Plex Mono | One industrial superfamily, two registers — voice + measurement |
+| Type | Archivo (variable width axis) + Geist Mono | One family across titles, reading and chart italics; mono only for addresses and formulas |
 | Validation | Zod | Runtime validation of all provider responses + user input |
 | Solana | No web3 SDK — plain fetch to JSON-RPC + `@scure/base` for address checks | Read-only needs are tiny; avoids bundling web3.js; works on Workers |
 | Charts | Hand-rolled SVG components | Full design control, no 100KB chart dep, no decorative charts |
-| Testing | Vitest | Fast unit tests for calc engine + adapters |
+| Testing | Vitest + Playwright | Unit tests for calc engine + adapters; browser journeys against recorded providers |
 | Deploy | Vercel (production, GitHub auto-deploy); Cloudflare Workers via `@opennextjs/cloudflare` supported | Zero server management; keys stay in project env, never the bundle |
 | State | React state + URL params | No DB; stateless analysis; shareable via URL |
 
@@ -24,6 +24,7 @@ Browser (React UI, no secrets)
    │  fetch (same-origin)
    ▼
 Next.js Route Handlers (server)
+   ├── /api/search?q=             — token lookup by symbol/name (canonical mints only)
    ├── /api/mint/[address]        — verify mint (RPC) + token metadata
    ├── /api/market/[address]      — CoinGecko token + pools (+OHLCV)
    ├── /api/holders/[address]     — Helius/RPC top accounts (or CG top_holders)
@@ -57,6 +58,12 @@ dispatches to `/swap/v2/build` (Metis DEX routing), while
 order response's `router` field is surfaced (for example, `jupiterz`) so RFQ stays
 visibly distinct from pool liquidity.
 
+Jupiter also exposes `searchTokens(query)` for the landing field and command
+palette. Search results are filtered to canonical mints and deduped server-side,
+and a match seeds the token-metadata cache so opening it does not spend another
+gated Jupiter read. The client debounces and aborts lookups; a full valid mint
+bypasses search entirely.
+
 ## 4. Ladder execution (server-side, streamed)
 
 `/api/ladder` runs sizes sequentially (Jupiter free key ≈ 1 rps), with provider
@@ -65,14 +72,17 @@ lands: `mints`, `meta`, `price`, `row`, `capacity`, and finally `report` — the
 assembles the reading from its own quotes and prices, so the verdict, chart and table
 describe the same numbers and no second request is needed. Fatal failures emit
 `error`. The UI renders each row as it arrives instead of waiting for the complete
-ladder. It aborts after three consecutive non-route quote failures and may emit a
-second capacity event after bounded cliff refinement.
+ladder. Sizes are normalized to ascending order at the server boundary and lanes
+run onchain DEX first, then aggregated. It aborts after three consecutive provider
+failures (local sizing failures and no-route answers reset the counter) and may
+emit a second capacity event after bounded cliff refinement.
 
 ## 5. Caching
 
 | Data | TTL | Why |
 |---|---|---|
 | Mint verification | 1 min | Fresh enough for display while limiting repeat RPC reads |
+| Jupiter token search | 2 min | Keeps keystroke lookups off the quote gate |
 | Jupiter token metadata | 10 min |
 | CoinGecko token snapshot and pools | 60 s |
 | Price v3 reference | 10 s | Shortfall math depends on it |

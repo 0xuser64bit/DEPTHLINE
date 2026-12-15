@@ -61,14 +61,15 @@ shortfallPct         = shortfallUsd / referenceOutputValue × 100       // signe
 
 ## 4. Capacity estimation (bounded, observed-only)
 
-Ladder execution: sizes ascending; each gets up to N quote attempts (engines in
-configured order). For each size:
+Ladder execution: sizes ascending (normalized at the server boundary); each size
+is quoted on every enabled lane, onchain DEX first then aggregated. For each size:
 
 - `pass(i)` = quote exists AND shortfallPct ≤ constraint.
 - If a size fails, larger sizes are still quoted (per enabled engine, ascending) —
   because routes change with size and a larger size can occasionally route better;
   the cliff is where the *first* violation occurs, not necessarily monotonic.
-  Execution aborts only after 3 consecutive non-route failures.
+  Execution aborts only after 3 consecutive provider failures (local sizing
+  failures and no-route answers reset the counter).
 - **Adaptive refinement:** between the last pass and first failing quoted size, up to
   3 geometric bisection sizes (each quoted on the cliff row's lane) refine the boundary.
   Refined rows are ordinary `QuoteRow`s — no marker field distinguishes them.

@@ -34,9 +34,10 @@ DEPTHLINE makes the measurement self-serve, pre-listing, cross-venue — and fre
 
 | Module | What you get | Sources |
 |---|---|---|
+| **Token search** | Look up a token by symbol or name, or paste its mint; only canonical mints open a preflight | Jupiter Token API |
 | **Asset verification** | Mint existence, program (SPL/Token-2022), decimals, supply, mint & freeze authorities | Solana JSON-RPC (Helius / public) |
 | **Market structure** | Deduped pools per DEX, reserve liquidity, volumes, Parkinson realized volatility | CoinGecko Onchain (or keyless GeckoTerminal mirror) |
-| **Holder concentration** | Top accounts vs verified supply, entity labels, account-level limits stated plainly | CoinGecko Analyst or onchain RPC |
+| **Holder concentration** | Top accounts vs verified supply, entity labels, or CoinGecko's top-10 distribution share; limits stated plainly | CoinGecko Analyst, onchain RPC, or CoinGecko Onchain |
 | **Executable capacity** | Live quotes at each ladder size — total execution cost vs sourced reference prices, route composition, worst-case output, failed/routeless runs shown | Jupiter Swap API v2 |
 | **Assessment** | Deterministic findings + verdict, uncovered exposure, data-completeness ledger | Derived, provenance-tagged |
 
@@ -74,10 +75,10 @@ its width axis, a source mark on every number. See [docs/DESIGN.md](docs/DESIGN.
 
 | Surface | Route |
 |---|---|
-| Landing: the question, a mint field, and an example reading drawn on the real chart | `/` |
+| Landing: the question, a mint-or-name search field, and an example reading drawn on the real chart | `/` |
 | Workbench: the asset, your question as one editable sentence, the reading, the dossier, every sounding | `/analyze/{mint}` |
 | Method: every formula, unit, source and failure rule | `/method` |
-| Search: ⌘K / Ctrl-K from any page, paste a mint to run | everywhere |
+| Search: ⌘K / Ctrl-K from any page — type a symbol or name, or paste a mint to run | everywhere |
 
 Share links are **self-contained**: the whole reading is compressed into the URL fragment and never
 sent to the server, so a link outlives the in-memory store. Print a reading for a governance memo
@@ -89,6 +90,7 @@ sent to the server, so a link outlives the in-memory store. Print a reading for 
 pnpm install
 pnpm dev          # http://localhost:3000
 pnpm test         # calculation + adapter suites
+pnpm e2e          # browser journeys (recorded providers, desktop + phone)
 pnpm check        # lint + tests + build
 ```
 
@@ -114,8 +116,9 @@ BASE=http://localhost:3111 ./scripts/e2e-smoke.sh
 
 ## Deploy
 
-**Production: Vercel** (project `depthline`, connected to this GitHub repository). Every push to
-`main` builds and promotes automatically; pull requests get preview deployments.
+**Production: Vercel** — [https://depthline-delta.vercel.app](https://depthline-delta.vercel.app)
+(project `depthline`, connected to this GitHub repository). Every push to `main` builds and
+promotes automatically; pull requests get preview deployments.
 
 ```bash
 vercel --prod        # manual production deploy (CLI)
@@ -163,10 +166,11 @@ no onchain writes of any kind.
 
 ## Known limitations (v1)
 
-- Holder concentration needs the CoinGecko Analyst key (hackathon access) or Helius; otherwise the
-  report says so explicitly rather than estimating.
+- Account-level holder lists and entity labels need the CoinGecko Analyst key (hackathon access) or
+  Helius. Without either, the report uses CoinGecko's top-10 distribution share when available and
+  says so; otherwise concentration is marked unavailable.
 - One ladder run ≈ 6–14 quotes; on the free Jupiter tier (1 rps) a run takes ~15–40 s, streamed
-  progressively.
+  progressively (keyless pacing is half that rate).
 - The aggregated/RFQ lane is informational; capacity math uses the lane(s) you enable.
 - CoinGecko historical OHLCV is capped at a 6-month window per call (Basic plan behavior).
 - No saved accounts, no historical reruns, no multi-network (deliberate v1 scope).

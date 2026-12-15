@@ -16,7 +16,7 @@ position can be sold. Kamino's own pre-launch checklist requires measuring price
 at the expected liquidation size. Until now, that was consulting work. DEPTHLINE makes
 it self-serve."
 
-Type the swarms mint (or click the preset).
+Type "swarms" in the field and pick the live match — or paste the mint, or click the preset.
 
 **0:30 — Verification + market structure.**
 "Onchain facts first: SPL token, 6 decimals, no freeze authority, no mint authority —
@@ -42,9 +42,10 @@ exposure, $30,100 stays uncovered."
 
 **2:15 — The assessment.**
 "No score. Deterministic findings, each with its evidence: execution spread across
-eight venues; freeze authority checked; holders honestly marked unavailable without
-the Analyst key; reserves and executable capacity shown as the different numbers they
-are; USDC priced at $0.9994, never assumed to be a dollar. Verdict: partial capacity."
+eight venues; freeze authority checked; holder concentration from CoinGecko's top-10
+distribution, labelled as a distribution rather than an account list; reserves and
+executable capacity shown as the different numbers they are; USDC priced at $0.9994,
+never assumed to be a dollar. Verdict: partial capacity."
 
 **2:45 — Why it's different (compare JUP).**
 Open JUP with the same scenario. "Same $50k exposure: JUP liquidates in full at half a

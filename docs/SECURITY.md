@@ -35,6 +35,11 @@
 - Outbound URLs are constructed from whitelisted provider bases + validated params —
   no user-supplied URLs are ever fetched (SSRF-safe by construction).
 - Inbound rate limiting per IP (API_DESIGN §Rate limiting) protects upstream quotas.
+  The client IP is read from the deployment platform's own edge header first
+  (Vercel's `x-vercel-forwarded-for` on Vercel, `cf-connecting-ip` on Cloudflare),
+  so a spoofed copy of the other platform's header cannot rotate the bucket.
+- JSON mutation bodies are capped at 256 KB while streaming (not only by
+  Content-Length), so chunked payloads cannot bypass the limit.
 
 ## 4. Data integrity & honesty controls
 

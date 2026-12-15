@@ -26,7 +26,7 @@ const mono = Geist_Mono({
 
 const TITLE = "Depthline — collateral preflight for Solana lending";
 const DESCRIPTION =
-  "Paste a Solana mint. Depthline quotes a live sale at every size up to your exposure, finds where the market stops paying, and shows how much stays uncovered.";
+  "Search a Solana token by name or paste its mint. Depthline quotes a live sale at every size up to your exposure, finds where the market stops paying, and shows how much stays uncovered.";
 
 export const viewport: Viewport = {
   themeColor: [

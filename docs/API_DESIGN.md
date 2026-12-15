@@ -10,6 +10,19 @@ Every response is `cache-control: no-store` (provider readings are point-in-time
 Mutations require `content-type: application/json` and a body ≤256KB; raw
 upstream error strings are omitted from `details` in production.
 
+## GET /api/search?q={query}
+
+Token lookup by symbol or name for the landing field and ⌘K palette.
+
+```
+data: { tokens: TokenSearchResult[] }   // ≤8 canonical mints: address, symbol, name, icon?, usdPrice?, liquidityUsd?
+```
+- Query is trimmed and bounded 1–64 characters; blank or overlong ⇒ 400 `invalid_query`.
+- Rows are filtered to canonical 32-byte base58 mints, deduped, and capped at 8;
+  malformed upstream rows are dropped rather than linked.
+- Cached 2 minutes per lowercase query. Upstream failure ⇒ 502 `search_unavailable`
+  (the client tells the reader to paste a mint instead).
+
 ## GET /api/mint/{address}
 
 Onchain verification + token identity.
@@ -69,7 +82,7 @@ One quote — a standalone, programmatic single-point quote at any size. (The UI
   "slippageBps": 50, "engine": "onchain-dex" | "aggregated-rfq" }
 ```
 ```
-data: QuoteRow (status quoted|failed|no_route)
+data: { row: QuoteRow (status quoted|failed|no_route), referencePrices: [collateral, debt] }
 ```
 - Validates mints against the chain before quoting (cheap cached check).
 - Server converts `sizeUsd → inputRaw` using current reference price (CALCULATIONS §3).
@@ -77,7 +90,8 @@ data: QuoteRow (status quoted|failed|no_route)
 ## POST /api/ladder  (NDJSON stream)
 
 The request body **is the flat `Scenario`** (CALCULATIONS §4 client contract),
-validated by `ScenarioSchema`:
+validated by `ScenarioSchema`, which normalizes sizes ascending and lanes to
+onchain DEX then aggregated:
 
 ```json
 { "collateralMint": "…", "debtMint": "…", "exposureUsd": 50000,
