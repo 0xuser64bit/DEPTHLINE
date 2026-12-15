@@ -35,4 +35,16 @@ describe("ScenarioSchema", () => {
     expect(r.success).toBe(false);
     expect(r.error?.issues[0].path).toEqual(["debtMint"]);
   });
+
+  it("normalizes ladder order and lane order, dropping repeats", () => {
+    const r = ScenarioSchema.parse({
+      ...scenario,
+      ladderUsd: [5000, 1000, 5000, 500],
+      engines: ["aggregated-rfq", "onchain-dex"],
+    });
+    expect(r.ladderUsd).toEqual([500, 1000, 5000]);
+    expect(r.engines).toEqual(["onchain-dex", "aggregated-rfq"]);
+    const dup = ScenarioSchema.parse({ ...scenario, engines: ["onchain-dex", "onchain-dex"] });
+    expect(dup.engines).toEqual(["onchain-dex"]);
+  });
 });

@@ -47,6 +47,12 @@ describe("scenario query sync", () => {
     expect(s.engines).toEqual(["onchain-dex", "aggregated-rfq"]);
   });
 
+  it("orders a URL's ladder smallest first and keeps the onchain lane primary", () => {
+    const s = parseScenarioParams(new URLSearchParams("ladder=5000,100,1000&lanes=aggregated-rfq,onchain-dex"), BASE)!;
+    expect(s.ladderUsd).toEqual([100, 1000, 5000]);
+    expect(s.engines).toEqual(["onchain-dex", "aggregated-rfq"]);
+  });
+
   it("keeps only sizes the server accepts, once each", () => {
     const s = parseScenarioParams(new URLSearchParams("ladder=1000,2000000000,1000,5000"), BASE)!;
     expect(s.ladderUsd).toEqual([1000, 5000]);

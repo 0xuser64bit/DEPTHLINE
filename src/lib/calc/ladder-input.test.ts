@@ -6,8 +6,8 @@ describe("parseLadderInput", () => {
     expect(parseLadderInput("100, 500,1000  5000")).toEqual({ sizes: [100, 500, 1000, 5000], error: null });
   });
 
-  it("supports $ and k suffixes", () => {
-    expect(parseLadderInput("$500, 5k, 1.5k").sizes).toEqual([500, 5000, 1500]);
+  it("supports $ and k suffixes, and orders sizes smallest first", () => {
+    expect(parseLadderInput("$500, 5k, 1.5k").sizes).toEqual([500, 1500, 5000]);
   });
 
   it("dedupes repeated sizes", () => {

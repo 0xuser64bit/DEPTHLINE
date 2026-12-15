@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { isValidSolanaAddress } from "./addr";
+import { normalizeLadder, orderEngines } from "./scenario";
 
 /** Canonical Ed25519 pubkey: base58 text that decodes to exactly 32 bytes and re-encodes identically. */
 export const SolanaAddress = z
@@ -18,15 +19,25 @@ function distinctMints(s: { collateralMint: string; debtMint: string }) {
 }
 const SAME_MINT = { message: "The collateral and the asset the sale receives must be different tokens.", path: ["debtMint"] };
 
-export const ScenarioSchema = z.object({
-  collateralMint: SolanaAddress,
-  debtMint: SolanaAddress,
-  exposureUsd: z.number().positive().max(1_000_000_000),
-  impactConstraintPct: z.number().min(0.05).max(100),
-  ladderUsd: z.array(z.number().positive().max(1_000_000_000)).min(1).max(12),
-  slippageBps: z.number().int().min(1).max(1000),
-  engines: z.array(EngineSchema).min(1).max(2),
-}).refine(distinctMints, SAME_MINT);
+export const ScenarioSchema = z
+  .object({
+    collateralMint: SolanaAddress,
+    debtMint: SolanaAddress,
+    exposureUsd: z.number().positive().max(1_000_000_000),
+    impactConstraintPct: z.number().min(0.05).max(100),
+    ladderUsd: z.array(z.number().positive().max(1_000_000_000)).min(1).max(12),
+    slippageBps: z.number().int().min(1).max(1000),
+    engines: z.array(EngineSchema).min(1).max(2),
+  })
+  .refine(distinctMints, SAME_MINT)
+  // Normalize at the server boundary too: an API client may send sizes out
+  // of order or repeat a lane, and the documented contract is a ladder quoted
+  // smallest-first with each lane once (onchain DEX before aggregated).
+  .transform((s) => ({
+    ...s,
+    ladderUsd: normalizeLadder(s.ladderUsd),
+    engines: orderEngines(s.engines),
+  }));
 export const QuoteRequestSchema = z.object({
   collateralMint: SolanaAddress,
   debtMint: SolanaAddress,

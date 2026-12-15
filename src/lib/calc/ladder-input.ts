@@ -34,7 +34,10 @@ export function parseLadderInput(text: string): LadderParseResult {
   if (sizes.length > MAX_SIZES) {
     return { sizes: null, error: `Up to ${MAX_SIZES} sizes — remove ${sizes.length - MAX_SIZES} extra.` };
   }
-  return { sizes, error: null };
+  // The ladder is always quoted and displayed smallest first, whatever order
+  // the reader typed. Keeping entry order here contradicted the hint
+  // ("Quoted smallest to largest") and the server's ascending contract.
+  return { sizes: sizes.sort((a, b) => a - b), error: null };
 }
 
 /**

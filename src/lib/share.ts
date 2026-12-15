@@ -12,6 +12,7 @@
  */
 import type { AnalysisReport, Engine, Scenario } from "@/lib/types";
 import { isSupportedDebtMint } from "@/lib/addr";
+import { normalizeLadder, orderEngines } from "@/lib/scenario";
 
 const PREFIX = "r1."; // version tag so the format can evolve
 const MAX_FRAGMENT_CHARS = 60_000; // conservative ceiling for a shareable URL
@@ -97,18 +98,18 @@ export function parseScenarioParams(params: URLSearchParams, base: Scenario): Sc
   };
   const ladderRaw = params.get("ladder");
   const ladder = ladderRaw
-    ? [
-        ...new Set(
-          ladderRaw
-            .split(",")
-            .map((x) => Number(x.trim()))
-            .filter((n) => Number.isFinite(n) && n > 0 && n <= MAX_USD),
-        ),
-      ]
+    ? normalizeLadder(
+        ladderRaw
+          .split(",")
+          .map((x) => Number(x.trim()))
+          .filter((n) => Number.isFinite(n) && n > 0 && n <= MAX_USD),
+      )
     : base.ladderUsd;
   const lanesRaw = params.get("lanes");
   const lanes = lanesRaw
-    ? [...new Set(lanesRaw.split(",").filter((e): e is Engine => e === "onchain-dex" || e === "aggregated-rfq"))]
+    ? orderEngines(
+        lanesRaw.split(",").filter((e): e is Engine => e === "onchain-dex" || e === "aggregated-rfq"),
+      )
     : base.engines;
   // `debt` is trusted only when it names an asset the scenario form can
   // display; otherwise the form's select would show a different asset than the

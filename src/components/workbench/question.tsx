@@ -5,6 +5,7 @@ import type { Engine, Scenario } from "@/lib/types";
 import { DEBT_ASSETS } from "@/lib/addr";
 import { defaultLadder } from "@/lib/calc/capacity";
 import { parseLadderInput, parseUsdAmount } from "@/lib/calc/ladder-input";
+import { orderEngines } from "@/lib/scenario";
 import { SCENARIO_PRESETS } from "@/lib/samples";
 import { formatUsd } from "@/lib/calc/amount";
 import { Button } from "@/components/ui/button";
@@ -504,7 +505,7 @@ function LanesField({
                 checked={checked}
                 disabled={disabled || last}
                 onChange={() =>
-                  onChange(checked ? value.filter((e) => e !== lane.id) : [...value, lane.id].sort())
+                  onChange(orderEngines(checked ? value.filter((e) => e !== lane.id) : [...value, lane.id]))
                 }
                 className="mt-0.5 size-4 shrink-0 accent-[var(--sea)]"
               />
