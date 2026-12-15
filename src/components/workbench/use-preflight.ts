@@ -276,10 +276,34 @@ export function usePreflight(mintInput: string) {
     const ctrl = new AbortController();
 
     const openStored = (stored: AnalysisReport, id: string | null) => {
-      setIdentity({
+      const storedIdentity: IdentityPayload = {
         mint: stored.identity.mint,
         token: stored.identity.token,
         referencePrice: stored.referencePrices.find((p) => p.mint === stored.scenario.collateralMint) ?? null,
+      };
+      setIdentity(storedIdentity);
+      // Keep the stored dossier context for a re-run from this reading (or a
+      // stopped re-run), without making live provider reads for it.
+      setMarket(
+        stored.marketQuality
+          ? {
+              market: stored.marketQuality,
+              token: stored.identity.token
+                ? { honeypot: stored.identity.token.honeypot ?? null, gtScore: stored.identity.token.gtScore ?? null }
+                : null,
+              concentration: stored.concentration,
+              concentrationNote: null,
+            }
+          : null,
+      );
+      setMarketLoading(false);
+      setMarketError(null);
+      setMarketRetryAt(null);
+      holdersReadFor.current = storedIdentity;
+      setHolderRoute({
+        data: stored.concentration,
+        note: stored.dataCompleteness.missing.find((m) => m.key === "holder-concentration")?.reason ?? null,
+        settled: true,
       });
       setScenarioOverride(stored.scenario);
       setRunScenario(stored.scenario);

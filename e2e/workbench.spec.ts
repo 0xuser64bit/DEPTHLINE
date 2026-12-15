@@ -134,6 +134,30 @@ test.describe("opening an asset", () => {
     expect(asked).toEqual([]);
   });
 
+  test("a refused re-run from a shared reading keeps its dossier", async ({ page }) => {
+    const report = (fixture.ladder.at(-1) as { report: Record<string, unknown> }).report;
+    const fragment = await encodeFragment(report);
+    const asked: string[] = [];
+    await page.route("**/api/**", (route) => {
+      const path = new URL(route.request().url()).pathname;
+      asked.push(path);
+      if (path === "/api/ladder") {
+        return route.fulfill({
+          status: 429,
+          json: { ok: false, error: { code: "too_many_runs", message: "Two runs from your network are already going." } },
+        });
+      }
+      return route.abort();
+    });
+    await page.goto(`/analyze/${JUP}#${fragment}`);
+    await expect(page.locator("#reading-h")).toHaveText("All $50,000 sells within your 5% limit.");
+    await runButton(page).click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Too many runs at once");
+    // the reading came from the stored report; its dossier snapshot must not vanish
+    await expect(page.getByRole("complementary").getByText("Pool reserves")).toBeVisible();
+    expect(asked).toEqual(["/api/ladder"]);
+  });
+
   test("opening a stored report by id only reads that report", async ({ page }) => {
     const report = (fixture.ladder.at(-1) as { report: Record<string, unknown> }).report;
     const asked: string[] = [];

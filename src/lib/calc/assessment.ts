@@ -129,7 +129,11 @@ export function assess(i: AssessmentInput): { findings: Finding[]; verdict: Verd
               provenance: { kind: "derived", spec: "CALCULATIONS.md §3" },
               value: formatPct(shortfallAt(scenario.exposureUsd)!.shortfallPct),
             }
-          : { label: `cost at ${formatUsd(scenario.exposureUsd, 0)}`, provenance: { kind: "user" }, value: "not tested" },
+          : {
+              label: `cost at ${formatUsd(scenario.exposureUsd, 0)}`,
+              provenance: { kind: "unavailable", reason: "exposure size was not among the tested rungs" },
+              value: "not tested",
+            },
       ],
     });
     if (cliff && cliff.status !== "quoted") {
