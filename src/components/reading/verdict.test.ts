@@ -23,6 +23,7 @@ describe("soundingsReadout", () => {
     expect(soundingsReadout([row(100), row(1000), row(5000)], scenario)).toEqual({
       value: "3 of 3",
       note: "Every quote landed.",
+      complete: true,
     });
   });
 
@@ -30,6 +31,7 @@ describe("soundingsReadout", () => {
     expect(soundingsReadout([row(100)], scenario)).toEqual({
       value: "1 of 3",
       note: "2 never sounded: the run ended early.",
+      complete: false,
     });
   });
 
@@ -37,6 +39,7 @@ describe("soundingsReadout", () => {
     expect(soundingsReadout([row(100), row(1000, "failed"), row(1500)], scenario)).toEqual({
       value: "2 of 4",
       note: "1 returned no quote; 1 never sounded.",
+      complete: false,
     });
   });
 });

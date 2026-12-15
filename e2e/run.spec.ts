@@ -178,14 +178,18 @@ test.describe("a run that goes wrong", () => {
   test("a stream cut short is assembled from the soundings that landed", async ({ page }) => {
     await mockProviders(page, { ladder: [cutRun(3)] });
     let posted: { rawQuotes: unknown[] } | null = null;
+    const partial = structuredClone(reading.report) as { capacity: { rows: unknown[] } };
+    partial.capacity.rows = partial.capacity.rows.slice(0, 3);
     await page.route("**/api/report", async (route) => {
       posted = route.request().postDataJSON();
-      await route.fulfill({ json: { ok: true, data: { id: reading.id, report: reading.report } } });
+      await route.fulfill({ json: { ok: true, data: { id: reading.id, report: partial } } });
     });
     await page.goto(`/analyze/${JUP}`);
     await runButton(page).click();
     await expect(page.getByText(/The quote stream ended before the ladder finished \(3 soundings\)/)).toBeVisible();
     await expect(page.locator("#reading-h")).toHaveText(/sells within/);
+    // the soundings table counts the rungs the run never reached
+    await expect(page.getByText(/^3 of 7 quotes landed\. 4 never sounded/)).toBeVisible();
     expect(posted!.rawQuotes).toHaveLength(3);
   });
 

@@ -6,6 +6,7 @@ import { formatCents, formatPctFixed, formatUsd } from "@/lib/calc/amount";
 import { freshnessLabel, QUOTE_STALE_MS } from "@/lib/calc/market";
 import { Tag } from "@/components/ui/tag";
 import { ClockIcon } from "@/components/ui/icons";
+import { soundingsReadout } from "./verdict";
 import { cn } from "@/lib/cn";
 
 /**
@@ -29,7 +30,7 @@ export function SoundingsTable({ rows, scenario }: { rows: QuoteRow[]; scenario:
   );
   const bothLanes = new Set(rows.map((r) => r.engine)).size > 1;
   const refined = (r: QuoteRow) => !scenario.ladderUsd.includes(r.sizeUsd);
-  const quotedCount = rows.filter((r) => r.status === "quoted").length;
+  const soundings = soundingsReadout(rows, scenario);
 
   return (
     <section aria-labelledby="soundings-h">
@@ -38,10 +39,9 @@ export function SoundingsTable({ rows, scenario }: { rows: QuoteRow[]; scenario:
           Soundings
         </h2>
         <p className="text-sm text-ink-3">
-          <span className="tnum">
-            {quotedCount} of {rows.length}
-          </span>{" "}
-          quotes landed. Execution cost is the reference value minus what the quote returns.
+          <span className="tnum">{soundings.value}</span> quotes landed.{" "}
+          {soundings.complete ? "" : `${soundings.note} `}Execution cost is the reference value minus what the quote
+          returns.
         </p>
       </div>
       <div

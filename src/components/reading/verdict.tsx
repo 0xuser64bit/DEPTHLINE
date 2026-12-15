@@ -172,7 +172,10 @@ export function Readouts({ report }: { report: AnalysisReport }) {
  * dropped connection, or the server stopping after repeated failures), and
  * the count must not read as complete.
  */
-export function soundingsReadout(rows: QuoteRow[], scenario: Scenario): { value: string; note: string } {
+export function soundingsReadout(
+  rows: QuoteRow[],
+  scenario: Scenario,
+): { value: string; note: string; complete: boolean } {
   const quoted = rows.filter((r) => r.status === "quoted").length;
   const failed = rows.length - quoted;
   const sounded = new Set(rows.map((r) => `${r.engine}:${r.sizeUsd}`));
@@ -190,6 +193,7 @@ export function soundingsReadout(rows: QuoteRow[], scenario: Scenario): { value:
           : unsounded
             ? `${unsounded} never sounded: the run ended early.`
             : "Every quote landed.",
+    complete: failed === 0 && unsounded === 0,
   };
 }
 
