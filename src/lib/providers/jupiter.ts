@@ -16,8 +16,8 @@
  */
 import { z } from "zod";
 import { env } from "@/lib/env";
-import { QUOTE_TAKER } from "@/lib/addr";
-import type { Engine } from "@/lib/types";
+import { isValidSolanaAddress, QUOTE_TAKER } from "@/lib/addr";
+import type { Engine, TokenSearchResult } from "@/lib/types";
 import { JupBuildQuote, JupOrderQuote, JupPriceV3, JupTokenSearch } from "@/lib/schemas";
 import { cached, cachedWithMeta } from "@/lib/cache";
 import { Gate } from "./gate";
@@ -132,6 +132,41 @@ export async function tokenMeta(mint: string): Promise<JupTokenMeta | null> {
     } satisfies JupTokenMeta;
   });
   return d;
+}
+
+/**
+ * Tokens matching a symbol or name. Results are filtered to canonical mints
+ * and deduped before they ever reach a link; a short cache keeps keystroke
+ * queries from spending the quote gate twice on the same word.
+ */
+export async function searchTokens(query: string, limit = 8): Promise<TokenSearchResult[]> {
+  const q = query.trim();
+  if (!q) return [];
+  return cached<TokenSearchResult[]>(`jup:search:${q.toLowerCase()}`, 120_000, async () => {
+    const url = `${BASE}/tokens/v2/search?query=${encodeURIComponent(q)}`;
+    const { data } = await gate.run(() =>
+      fetchJson(url, JupTokenSearch, { label: "jup:tokens/v2/search", init: { headers: headers() } }),
+    );
+    const out: TokenSearchResult[] = [];
+    const seen = new Set<string>();
+    for (const row of data ?? []) {
+      if (out.length >= limit) break;
+      if (!isValidSolanaAddress(row.id) || seen.has(row.id)) continue;
+      const symbol = row.symbol.trim();
+      const name = row.name.trim();
+      if (!symbol && !name) continue;
+      seen.add(row.id);
+      out.push({
+        address: row.id,
+        symbol: symbol || name,
+        name: name || symbol,
+        icon: row.icon ?? undefined,
+        usdPrice: typeof row.usdPrice === "number" && row.usdPrice > 0 ? row.usdPrice : undefined,
+        liquidityUsd: typeof row.liquidity === "number" && row.liquidity > 0 ? row.liquidity : undefined,
+      });
+    }
+    return out;
+  });
 }
 
 // ---- quotes -----------------------------------------------------------------

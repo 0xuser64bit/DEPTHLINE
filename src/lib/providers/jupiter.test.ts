@@ -134,6 +134,30 @@ describe("jupiter adapter (fixtures)", () => {
     await referencePrices([B, A]);
     expect(mock).toHaveBeenCalledTimes(1);
   });
+
+  it("searches tokens by name and drops malformed, blank or duplicate rows", async () => {
+    const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+    const JUP = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN";
+    const mock = stubFetch((url) => {
+      expect(url).toContain("/tokens/v2/search?query=bonk%20coin");
+      return json([
+        { id: "not-a-mint", name: "Bad", symbol: "BAD", decimals: 6 },
+        { id: BONK, name: " Bonk ", symbol: " Bonk ", decimals: 5, usdPrice: 0.0000017, liquidity: 5_000_000, icon: "https://x/i.png" },
+        { id: BONK, name: "duplicate", symbol: "DUP", decimals: 5 },
+        { id: JUP, name: "Jupiter", symbol: "JUP", decimals: 6, usdPrice: null, liquidity: null },
+      ]);
+    });
+    const { searchTokens } = await import("./jupiter");
+    const hits = await searchTokens(" bonk coin ");
+    expect(mock).toHaveBeenCalledTimes(1);
+    expect(hits).toEqual([
+      { address: BONK, symbol: "Bonk", name: "Bonk", icon: "https://x/i.png", usdPrice: 0.0000017, liquidityUsd: 5_000_000 },
+      { address: JUP, symbol: "JUP", name: "Jupiter", icon: undefined, usdPrice: undefined, liquidityUsd: undefined },
+    ]);
+    // same query in different casing reuses the cached read
+    await searchTokens("BONK COIN");
+    expect(mock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("coingecko adapter (fixtures, keyless)", () => {

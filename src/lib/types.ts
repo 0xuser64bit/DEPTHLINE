@@ -39,6 +39,16 @@ export interface TokenIdentity {
   provenance: Provenance;
 }
 
+/** One match from token search — enough to pick the token and open its preflight. */
+export interface TokenSearchResult {
+  address: string;
+  symbol: string;
+  name: string;
+  icon?: string;
+  usdPrice?: number;
+  liquidityUsd?: number;
+}
+
 // ---- market quality ------------------------------------------------------
 export interface ReferencePrice {
   mint: string;
