@@ -157,6 +157,11 @@ describe("jupiter adapter (fixtures)", () => {
     // same query in different casing reuses the cached read
     await searchTokens("BONK COIN");
     expect(mock).toHaveBeenCalledTimes(1);
+    // a match's identity is already cached for /api/mint after navigation
+    const { tokenMeta } = await import("./jupiter");
+    const meta = await tokenMeta(BONK);
+    expect(meta).toMatchObject({ address: BONK, symbol: "Bonk", decimals: 5 });
+    expect(mock).toHaveBeenCalledTimes(1);
   });
 });
 

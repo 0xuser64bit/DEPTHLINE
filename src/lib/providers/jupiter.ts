@@ -19,7 +19,7 @@ import { env } from "@/lib/env";
 import { isValidSolanaAddress, QUOTE_TAKER } from "@/lib/addr";
 import type { Engine, TokenSearchResult } from "@/lib/types";
 import { JupBuildQuote, JupOrderQuote, JupPriceV3, JupTokenSearch } from "@/lib/schemas";
-import { cached, cachedWithMeta } from "@/lib/cache";
+import { cached, cachedWithMeta, cacheSet } from "@/lib/cache";
 import { Gate } from "./gate";
 import { ProviderError, fetchJson } from "./http";
 
@@ -105,6 +105,26 @@ export interface JupTokenMeta {
   retrievedAt: number;
 }
 
+type JupSearchRow = z.infer<typeof JupTokenSearch>[number];
+
+function toTokenMeta(row: JupSearchRow): JupTokenMeta {
+  const label = row.organicScoreLabel;
+  return {
+    address: row.id,
+    symbol: row.symbol.trim(),
+    name: row.name.trim(),
+    icon: row.icon ?? undefined,
+    decimals: row.decimals,
+    liquidityUsd: row.liquidity ?? null,
+    organicScore: row.organicScore ?? null,
+    organicScoreLabel: label === "low" || label === "medium" || label === "high" ? label : null,
+    tokenProgram: row.tokenProgram ?? null,
+    usdPrice: row.usdPrice ?? null,
+    priceBlockId: row.priceBlockId ?? null,
+    retrievedAt: Date.now(),
+  };
+}
+
 export async function tokenMeta(mint: string): Promise<JupTokenMeta | null> {
   const d = await cached<JupTokenMeta | null>(`jup:token:${mint}`, 600_000, async () => {
     const url = `${BASE}/tokens/v2/search?query=${mint}`;
@@ -114,22 +134,7 @@ export async function tokenMeta(mint: string): Promise<JupTokenMeta | null> {
     const rows = data ?? [];
     const row = rows.find((t) => t.id === mint);
     if (!row) return null;
-    const label = row.organicScoreLabel;
-    return {
-      address: row.id,
-      symbol: row.symbol,
-      name: row.name,
-      icon: row.icon ?? undefined,
-      decimals: row.decimals,
-      liquidityUsd: row.liquidity ?? null,
-      organicScore: row.organicScore ?? null,
-      organicScoreLabel:
-        label === "low" || label === "medium" || label === "high" ? label : null,
-      tokenProgram: row.tokenProgram ?? null,
-      usdPrice: row.usdPrice ?? null,
-      priceBlockId: row.priceBlockId ?? null,
-      retrievedAt: Date.now(),
-    } satisfies JupTokenMeta;
+    return toTokenMeta(row);
   });
   return d;
 }
@@ -156,6 +161,10 @@ export async function searchTokens(query: string, limit = 8): Promise<TokenSearc
       const name = row.name.trim();
       if (!symbol && !name) continue;
       seen.add(row.id);
+      // The search response already carries everything /api/mint needs to
+      // identify the token: seed its metadata cache so opening a match does
+      // not spend another gated Jupiter read.
+      cacheSet(`jup:token:${row.id}`, toTokenMeta(row), 600_000);
       out.push({
         address: row.id,
         symbol: symbol || name,
