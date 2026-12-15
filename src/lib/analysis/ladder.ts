@@ -77,36 +77,45 @@ export async function runLadder(
   const sizes = ladderUsd;
   const rows: QuoteRow[] = [];
 
-  const quoteOne = async (engine: Engine, sizeUsd: number): Promise<QuoteRow> => {
+  // `upstream` marks a failure of the quote provider itself; only those count
+  // toward the consecutive-failure stop. Local sizing errors (a size below one
+  // raw unit) and no-route answers are answers, not an outage to back away from.
+  const quoteOne = async (engine: Engine, sizeUsd: number): Promise<{ row: QuoteRow; upstream: boolean }> => {
     let inputRaw: bigint;
     try {
       inputRaw = rawForUsd(sizeUsd, collateral.usdPrice, ctx.collateralDecimals);
     } catch (err) {
       // A size that can't be expressed in raw units (below one unit at this
       // price, or beyond integer-safe range) must fail this rung, not the run.
-      return enrichQuote(
-        {
-          sizeUsd,
-          engine,
-          inputRaw: "0",
-          outRaw: undefined,
-          legs: [],
-          quoteAt: Date.now(),
-          status: "failed",
-          error: err instanceof Error ? err.message : "Size can’t be expressed in raw units",
-        },
-        prices,
-        decimals,
-      );
+      return {
+        upstream: false,
+        row: enrichQuote(
+          {
+            sizeUsd,
+            engine,
+            inputRaw: "0",
+            outRaw: undefined,
+            legs: [],
+            quoteAt: Date.now(),
+            status: "failed",
+            error: err instanceof Error ? err.message : "Size can’t be expressed in raw units",
+          },
+          prices,
+          decimals,
+        ),
+      };
     }
     // A size below one raw unit at this price (e.g. $1 of a $200k token)
     // can never be quoted — record it failed instead of sending amount=0.
     if (inputRaw === 0n) {
-      return enrichQuote(
-        { sizeUsd, engine, inputRaw: "0", outRaw: undefined, legs: [], quoteAt: Date.now(), status: "failed", error: "Size rounds below one raw token unit at the reference price" },
-        prices,
-        decimals,
-      );
+      return {
+        upstream: false,
+        row: enrichQuote(
+          { sizeUsd, engine, inputRaw: "0", outRaw: undefined, legs: [], quoteAt: Date.now(), status: "failed", error: "Size rounds below one raw token unit at the reference price" },
+          prices,
+          decimals,
+        ),
+      };
     }
     try {
       const q = await quote({
@@ -117,35 +126,44 @@ export async function runLadder(
         engine,
         signal,
       });
-      return enrichQuote(
-        {
-          sizeUsd,
-          engine,
-          inputRaw: inputRaw.toString(),
-          outRaw: q.outAmountRaw,
-          otherRaw: q.otherAmountThresholdRaw,
-          priceImpactPct: q.priceImpactPct,
-          legs: q.legs,
-          router: q.router,
-          quoteAt: q.quoteAt,
-        },
-        prices,
-        decimals,
-      );
-    } catch (err) {
-      if (err instanceof NoRouteError) {
-        return enrichQuote(
-          { sizeUsd, engine, inputRaw: inputRaw.toString(), outRaw: undefined, legs: [], quoteAt: Date.now(), status: "no_route", error: "No executable route" },
+      return {
+        upstream: false,
+        row: enrichQuote(
+          {
+            sizeUsd,
+            engine,
+            inputRaw: inputRaw.toString(),
+            outRaw: q.outAmountRaw,
+            otherRaw: q.otherAmountThresholdRaw,
+            priceImpactPct: q.priceImpactPct,
+            legs: q.legs,
+            router: q.router,
+            quoteAt: q.quoteAt,
+          },
           prices,
           decimals,
-        );
+        ),
+      };
+    } catch (err) {
+      if (err instanceof NoRouteError) {
+        return {
+          upstream: false,
+          row: enrichQuote(
+            { sizeUsd, engine, inputRaw: inputRaw.toString(), outRaw: undefined, legs: [], quoteAt: Date.now(), status: "no_route", error: "No executable route" },
+            prices,
+            decimals,
+          ),
+        };
       }
       const message = err instanceof ProviderError ? err.message : err instanceof Error ? err.message : "Quote failed";
-      return enrichQuote(
-        { sizeUsd, engine, inputRaw: inputRaw.toString(), outRaw: undefined, legs: [], quoteAt: Date.now(), status: "failed", error: message },
-        prices,
-        decimals,
-      );
+      return {
+        upstream: true,
+        row: enrichQuote(
+          { sizeUsd, engine, inputRaw: inputRaw.toString(), outRaw: undefined, legs: [], quoteAt: Date.now(), status: "failed", error: message },
+          prices,
+          decimals,
+        ),
+      };
     }
   };
 
@@ -157,11 +175,10 @@ export async function runLadder(
   outer: for (const sizeUsd of sizes) {
     for (const engine of engines) {
       if (signal?.aborted) break outer;
-      const row = await quoteOne(engine, sizeUsd);
+      const { row, upstream } = await quoteOne(engine, sizeUsd);
       rows.push(row);
       emit({ type: "row", row });
-      const hardFail = row.status === "failed" && !/route/i.test(row.error ?? "");
-      consecutiveHardFails = hardFail ? consecutiveHardFails + 1 : 0;
+      consecutiveHardFails = upstream ? consecutiveHardFails + 1 : 0;
       if (consecutiveHardFails >= 3) {
         log.warn("ladder aborted after consecutive failures", { engine, sizeUsd });
         break outer;
@@ -185,7 +202,7 @@ export async function runLadder(
     const targets = refinementTargets(lastPass, firstFailUsd, 3);
     for (const t of targets) {
       if (signal?.aborted) break;
-      const row = await quoteOne(engine, t);
+      const { row } = await quoteOne(engine, t);
       rows.push(row);
       emit({ type: "row", row });
     }

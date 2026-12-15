@@ -137,4 +137,24 @@ describe("runLadder guards", () => {
     expect(capacity.rows[0].status).toBe("failed");
     expect(capacity.rows[0].error).toContain("unsupported number");
   });
+
+  it("does not stop the ladder after three sizes that can't be expressed locally", async () => {
+    mocks.quote.mockResolvedValue(quoteResult("1980000000"));
+    const { capacity } = await collect(
+      scenario({ ladderUsd: [0.0000001, 0.0000002, 0.0000003, 1000] }),
+    );
+    // the three sub-unit rungs fail locally; the real rung still gets quoted
+    expect(capacity.rows).toHaveLength(4);
+    expect(capacity.rows.slice(0, 3).every((r) => r.status === "failed")).toBe(true);
+    expect(capacity.rows[3].status).toBe("quoted");
+    expect(mocks.quote).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops after three consecutive upstream failures", async () => {
+    mocks.quote.mockRejectedValue(new Error("upstream 502"));
+    const { capacity } = await collect(scenario({ ladderUsd: [1000, 2000, 3000, 4000] }));
+    expect(mocks.quote).toHaveBeenCalledTimes(3);
+    expect(capacity.rows).toHaveLength(3);
+    expect(capacity.rows.every((r) => r.status === "failed")).toBe(true);
+  });
 });
