@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Fixture-based adapter tests: fetch is stubbed with recorded provider
- * responses (from scripts/poc + live captures). No network in unit mode.
+ * responses captured live. No network in unit mode.
  */
 
 const rpcOk = (result: unknown) => ({ jsonrpc: "2.0", id: 1, result });

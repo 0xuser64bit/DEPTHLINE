@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# DEPTHLINE end-to-end acceptance smoke (docs §12 scenario) — run against a
-# running instance: BASE=http://localhost:3111 ./scripts/e2e-smoke.sh
+# DEPTHLINE end-to-end acceptance smoke — run against a running instance:
+# BASE=http://localhost:3111 ./scripts/e2e-smoke.sh
 set -euo pipefail
 
 BASE="${BASE:-http://localhost:3111}"

@@ -33,6 +33,3 @@ next-env.d.ts
 # browser suite output
 test-results/
 playwright-report/
-
-# local harness config
-.claude/

@@ -10,14 +10,14 @@ couldn't be measured, labelled as such.
 
 Not a token scanner. Not a risk score. A decision instrument.
 
-Built from scratch during the **Long Tail: CoinGecko API Hackathon on Solana** (CoinGecko API ×
-Superteam, 5–15 Dec 2026; first commit 5 Dec 2026). Track: Trading & Financial Markets.
+Built for the **Long Tail: CoinGecko API Hackathon on Solana** (CoinGecko API × Superteam, December
+2026). Track: Trading & Financial Markets.
 
 ---
 
 ## Why it exists
 
-Solana lending venues already hard-code this question:
+Solana lending venues already require this question to be answered:
 
 - **Kamino's pre-launch checklist**: *"Price impact has been measured at the expected liquidation
   size"*, *"Token authorities have been checked"* — docs.kamino.com/curators/markets
@@ -26,10 +26,9 @@ Solana lending venues already hard-code this question:
 - **Allez Labs** (Kamino's risk partner) requires ≥$500K liquidity at <2% impact before listing
 - **Save permissionless pools**: the pool creator must personally ensure a liquidator exists
 
-Until now, that analysis meant paid consulting (Gauntlet $2M/yr, Chaos $3M/yr, LlamaRisk $1M+/yr)
-or Kamino's KRAF dashboard — which covers **already-listed assets only**, in fixed size buckets.
-
-DEPTHLINE makes the measurement self-serve, pre-listing, cross-venue — and free to run.
+That analysis has meant paid consulting or tools covering **already-listed assets only**. DEPTHLINE
+makes it self-serve, pre-listing, cross-venue, and free to run for Solana lending curators and token
+issuers.
 
 ---
 
@@ -38,9 +37,9 @@ DEPTHLINE makes the measurement self-serve, pre-listing, cross-venue — and fre
 | Module | What you get | Sources |
 |---|---|---|
 | **Token search** | Look up a token by symbol or name, or paste its mint; only canonical mints open a preflight | Jupiter Token API |
-| **Asset verification** | Mint existence, program (SPL/Token-2022), decimals, supply, mint & freeze authorities | Solana JSON-RPC (Helius / public) |
+| **Asset verification** | Mint existence, program (SPL/Token-2022), decimals, supply, mint & freeze authorities; non-mint addresses are classified (wallet, token account, program) | Solana JSON-RPC (Helius / public) |
 | **Market structure** | Deduped pools per DEX, reserve liquidity, volumes, Parkinson realized volatility | CoinGecko Onchain (or keyless GeckoTerminal mirror) |
-| **Holder concentration** | Top accounts vs verified supply, entity labels, or CoinGecko's top-10 distribution share; limits stated plainly | CoinGecko Analyst, onchain RPC, or CoinGecko Onchain |
+| **Holder concentration** | Top accounts vs onchain supply, entity labels, or CoinGecko's top-10 distribution share; limits stated plainly | CoinGecko Analyst, Helius/private RPC, or CoinGecko Onchain |
 | **Executable capacity** | Live quotes at each ladder size — total execution cost vs sourced reference prices, route composition, worst-case output, failed/routeless runs shown | Jupiter Swap API v2 |
 | **Assessment** | Deterministic findings + verdict, uncovered exposure, data-completeness ledger | Derived, provenance-tagged |
 
@@ -76,7 +75,7 @@ endpoint, plan and retrieval time in provenance shown beside the figures they de
 |---|---|
 | `/onchain/networks/solana/tokens/{mint}/pools` | Pool discovery per venue: deduped reserves and 24h volume → market structure and the `reserve liquidity ≠ executable liquidity` finding |
 | `/onchain/networks/solana/tokens/{mint}/info` | Honeypot flag, GT score, holder count and top-10 distribution share; identity fallback when Jupiter has no metadata |
-| `/onchain/networks/solana/pools/{pool}/ohlcv/day` | 90 daily candles from the deepest pool → Parkinson realized volatility (≥5 usable candles required) |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/day` | Up to 90 daily candles from the deepest pool → Parkinson realized volatility (≥5 usable candles required) |
 | `/onchain/networks/solana/tokens/{mint}/top_holders` | On Analyst plans: entity-labelled top holders (`wallet_tag`). Demo/keyless tiers skip the Analyst-only endpoint and fall back to Helius/RPC top accounts or the distribution share |
 
 The adapter supports a keyed CoinGecko Pro/Analyst key (`COINGECKO_API_TIER=analyst`), a free Demo
@@ -88,18 +87,19 @@ is rendered in the footer and in per-datum source marks, per CoinGecko's attribu
 
 Depthline is read-only on Solana — no wallet, no signing, no transactions, no onchain writes.
 
-- **Onchain verification** (`solana.ts`): JSON-RPC `getAccountInfo` with `jsonParsed` reads the
-  mint account directly — program (SPL Token / Token-2022), decimals, supply, mint and freeze
-  authorities — and classifies non-mint addresses (wallet, program, token account) so a pasted
-  holder account points to its mint. Helius RPC when `HELIUS_API_KEY` is set, otherwise throttled
-  public RPC with failover.
-- **Concentration**: `getTokenLargestAccounts` + `getTokenSupply` (Helius/keyed RPC) compute
-  top-5/top-10 shares against onchain supply from raw integer balances; account-level limits are
-  stated wherever shown.
-- **Executable Solana liquidity** (`jupiter.ts`): live Jupiter Swap API v2 quotes on Solana DEX
-  routes — `/swap/v2/build` (Metis onchain AMM routing) and `/swap/v2/order` (aggregated lane,
-  which may include RFQ market makers and is always labelled separately). Quote raw outputs are
-  normalized with the verified mint decimals; raw swap instructions are discarded.
+- **Onchain verification** (`src/lib/providers/solana.ts`): JSON-RPC `getAccountInfo` with
+  `jsonParsed` reads the mint account directly — program (SPL Token / Token-2022), decimals, supply,
+  mint and freeze authorities — and classifies non-mint addresses (wallet, program, token account)
+  so a pasted holder account points to its mint. Helius RPC when `HELIUS_API_KEY` is set, otherwise
+  throttled public RPC with failover.
+- **Concentration**: `getTokenLargestAccounts` + `getTokenSupply` (Helius or an explicit
+  `SOLANA_RPC_URL`; public RPCs refuse `getTokenLargestAccounts`, so keyless deployments use
+  CoinGecko's distribution share instead) compute top-5/top-10 shares against onchain supply from
+  raw integer balances; account-level limits are stated wherever shown.
+- **Executable Solana liquidity** (`src/lib/providers/jupiter.ts`): live Jupiter Swap API v2 quotes
+  on Solana DEX routes — `/swap/v2/build` (Metis onchain AMM routing) and `/swap/v2/order`
+  (aggregated lane, which may include RFQ market makers and is always labelled separately). Quote
+  raw outputs are normalized with the verified mint decimals; raw swap instructions are discarded.
 - **Solana address integrity**: every mint is validated as canonical 32-byte base58 via
   `@scure/base` at the client and server boundary, and JSON-RPC / Jupiter responses are
   Zod-validated before any calculation sees them.
@@ -133,10 +133,12 @@ sent to the server, so a link outlives the in-memory store. Print a reading for 
 
 ## Quick start
 
+Requires Node.js and pnpm (`packageManager` is pinned in `package.json`).
+
 ```bash
 pnpm install
 pnpm dev          # http://localhost:3000
-pnpm test         # calculation + adapter suites
+pnpm test         # calculation + adapter suites (LIVE=1 pnpm test for live provider smoke)
 pnpm e2e          # browser journeys (recorded providers, desktop + phone)
 pnpm check        # lint + tests + build
 ```
@@ -150,9 +152,12 @@ cp .env.example .env.local
 
 | Key | Where | What it unlocks |
 |---|---|---|
-| `COINGECKO_API_KEY` (+ `COINGECKO_API_TIER=demo` for free `CG-` keys) | [coingecko.com/en/api](https://www.coingecko.com/en/api) — hackathon Analyst access via the official form | Keyed Onchain pools / info / OHLCV with higher quotas; Analyst adds entity-labelled top holders |
+| `COINGECKO_API_KEY` (+ `COINGECKO_API_TIER=demo` for free `CG-` keys) | [coingecko.com/en/api](https://www.coingecko.com/en/api) | Keyed Onchain pools / info / OHLCV with higher quotas; Analyst adds entity-labelled top holders |
 | `JUPITER_API_KEY` | [developers.jup.ag](https://developers.jup.ag) (free) | 2× quote rate (1 rps vs 0.5) — the ladder runs ~2× faster |
 | `HELIUS_API_KEY` | [dashboard.helius.dev](https://dashboard.helius.dev) (free, 1M credits) | Reliable mint verification + onchain top-20 holder accounts |
+
+All other variables (base URL and RPC overrides, `NEXT_PUBLIC_SITE_URL`, `REPORT_TTL_MS`,
+`LOG_PROVIDER_CALLS`) are documented in [`.env.example`](.env.example). All are optional.
 
 ## End-to-end acceptance
 
@@ -161,48 +166,51 @@ pnpm dev --port 3111
 BASE=http://localhost:3111 ./scripts/e2e-smoke.sh
 ```
 
-## Deploy
+The smoke script exercises invalid/unknown mints, onchain verification, market structure, a live
+streaming ladder, report assembly, and share-report retrieval against a running instance.
+
+## Deploy and operate
 
 **Production: Vercel** — [https://depthline-delta.vercel.app](https://depthline-delta.vercel.app)
-(project `depthline`, connected to this GitHub repository). Every push to `main` builds and
-promotes automatically; pull requests get preview deployments.
+(project `depthline`, connected to this GitHub repository). Every push to `main` builds and promotes
+automatically; pull requests get preview deployments. Manual deploy: `vercel --prod`.
 
-```bash
-vercel --prod        # manual production deploy (CLI)
-```
-
-All environment variables are optional (`.env.example`) and are set in the Vercel project, never in
-the repo. `NEXT_PUBLIC_SITE_URL` is only needed for a custom domain — otherwise Vercel's production
+Set environment variables in the Vercel project (Settings → Environment Variables), never in the
+repo. `NEXT_PUBLIC_SITE_URL` is only needed for a custom domain — otherwise Vercel's production
 domain is used for canonical/OG/robots URLs.
 
 **Alternative: Cloudflare Workers** via `@opennextjs/cloudflare`:
 
 ```bash
-pnpm exec opennextjs-cloudflare build
-pnpm exec wrangler deploy          # *.workers.dev — set secrets via `wrangler secret put …`
-pnpm preview:cf                    # local workerd preview
+wrangler login
+wrangler secret put COINGECKO_API_KEY   # optional; same three provider keys
+pnpm deploy:cf                          # = opennextjs-cloudflare build && wrangler deploy
+pnpm preview:cf                         # local workerd preview
 ```
+
+**Local production check:**
+
+```bash
+pnpm build && pnpm start
+BASE=http://localhost:3000 ./scripts/e2e-smoke.sh
+```
+
+Runtime notes: routes use the Node.js runtime; the streaming ladder route allows 120s. The app is
+stateless — provider cache and the TTL'd report store are in-memory per instance, which is why share
+links embed the reading in the URL fragment. Upstream quotas and inbound per-IP limits are enforced
+in `src/lib/rate.ts`. Only server code reads env (`src/lib/env.ts`, `server-only`); no key reaches
+the client bundle. CoinGecko Analyst is the only optional paid input (labelled holders and deeper
+history); every provider has a keyless degradation.
 
 ## Documentation
 
 | Doc | Contents |
 |---|---|
-| [docs/PRD.md](docs/PRD.md) | Product definition, workflow, non-goals |
-| [docs/PRODUCT_RESEARCH.md](docs/PRODUCT_RESEARCH.md) | The problem, in the operators' own words |
-| [docs/COMPETITIVE_ANALYSIS.md](docs/COMPETITIVE_ANALYSIS.md) | Who pays today, what exists, the gap |
-| [docs/CUSTOMER_PROFILES.md](docs/CUSTOMER_PROFILES.md) | Curators, issuers, buyer map |
-| [docs/IDEA_EVALUATION.md](docs/IDEA_EVALUATION.md) | Alternatives scored, build verdict, risks |
-| [docs/API_CAPABILITY_MATRIX.md](docs/API_CAPABILITY_MATRIX.md) | Verified endpoints, plans, freshness |
-| [docs/DATA_FEASIBILITY.md](docs/DATA_FEASIBILITY.md) | Stage-1 PoC + raw results |
-| [docs/CALCULATIONS.md](docs/CALCULATIONS.md) | Every formula, unit, and failure rule |
-| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Typed shapes + invariants |
-| [docs/DESIGN.md](docs/DESIGN.md) | Design system: themes, type, components, states |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack, adapters, streaming, caching |
-| [docs/API_DESIGN.md](docs/API_DESIGN.md) | Route surface + rate-limit policy |
-| [docs/SECURITY.md](docs/SECURITY.md) | Keys, read-only posture, claim hygiene |
-| [docs/SUBMISSION.md](docs/SUBMISSION.md) | Hackathon track, ready-to-paste form answers, submission checklist |
-| [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | ≤3-minute recording script and checklist |
-| [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) | Execution order + de-scoping decisions |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack, topology, provider contracts, ladder execution, caching, report artifacts, domain model, runtime |
+| [docs/API.md](docs/API.md) | Route surface, payloads, events, rate-limit policy |
+| [docs/CALCULATIONS.md](docs/CALCULATIONS.md) | Every formula, unit, failure rule, verdict and provenance class |
+| [docs/SECURITY.md](docs/SECURITY.md) | Keys, read-only posture, input validation, integrity and claim hygiene |
+| [docs/DESIGN.md](docs/DESIGN.md) | Design system: themes, type, components, chart, states, accessibility |
 
 ## Attribution & terms
 
@@ -213,13 +221,16 @@ Attribution is rendered per datum in the UI and reports, as the CoinGecko free-t
 Analysis infrastructure, not financial advice. Read-only: no wallets, no transactions,
 no onchain writes of any kind.
 
-## Known limitations (v1)
+## Known limitations
 
-- Account-level holder lists and entity labels need the CoinGecko Analyst key (hackathon access) or
-  Helius. Without either, the report uses CoinGecko's top-10 distribution share when available and
-  says so; otherwise concentration is marked unavailable.
+- Account-level holder lists and entity labels need the CoinGecko Analyst key or Helius/an explicit
+  private RPC. Public RPCs refuse `getTokenLargestAccounts`. Without either, the report uses
+  CoinGecko's top-10 distribution share when available and says so; otherwise concentration is
+  marked unavailable.
+- Pool discovery reads the first page (up to 20 pools); a full page is reported as a lower bound on
+  reserves/pools in the UI and findings.
 - One ladder run ≈ 6–14 quotes; on the free Jupiter tier (1 rps) a run takes ~15–40 s, streamed
   progressively (keyless pacing is half that rate).
 - The aggregated/RFQ lane is informational; capacity math uses the lane(s) you enable.
 - CoinGecko historical OHLCV is capped at a 6-month window per call (Basic plan behavior).
-- No saved accounts, no historical reruns, no multi-network (deliberate v1 scope).
+- No saved accounts, no historical reruns, no multi-network (deliberate current scope).

@@ -2,7 +2,7 @@
  * Outbound rate limiting + inbound IP limiting.
  *
  * Outbound: per-provider token buckets sized to our documented upstream quotas
- * (docs/API_DESIGN.md) plus pacing floors — Jupiter's 1 rps free tier is the
+ * (docs/API.md) plus pacing floors — Jupiter's 1 rps free tier is the
  * binding constraint, enforced both by bucket and minimum spacing.
  *
  * Inbound: simple per-IP token buckets protecting the same upstream budgets.

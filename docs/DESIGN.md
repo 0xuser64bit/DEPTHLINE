@@ -79,7 +79,7 @@ The scale steps by role (`2xs` captions to `6xl` hero), not by habit.
 
 ## Components
 
-| Component | File | Notes |
+| Component | File (under `src/components/`) | Notes |
 |---|---|---|
 | Button, ButtonLink | `ui/button.tsx` | `primary` (one per view), `secondary`, `ghost`, `danger`; sizes `sm`/`md`/`lg`. Press drops half a pixel; focus ring is never transitioned |
 | Input, Select, FieldLabel, FieldHint, FieldError | `ui/field.tsx` | Errors are linked with `aria-describedby` |

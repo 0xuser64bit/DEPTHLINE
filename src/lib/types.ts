@@ -1,5 +1,5 @@
 /**
- * Internal domain types — mirrors docs/DATA_MODEL.md. Provider responses are
+ * Internal domain types — see docs/ARCHITECTURE.md §7. Provider responses are
  * normalized into these shapes before any calculation touches them.
  * Raw token amounts are bigint-as-string everywhere.
  */
