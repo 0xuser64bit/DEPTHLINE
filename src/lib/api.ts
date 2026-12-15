@@ -47,6 +47,46 @@ function safeDetails(details: unknown): unknown | undefined {
 const MAX_BODY_BYTES = 256_000;
 
 /**
+ * Read a JSON request body with a hard byte cap. guard() rejects an
+ * over-sized Content-Length, but a chunked body carries none; counting bytes
+ * as they stream keeps a large body from being buffered whole.
+ */
+export async function readJsonBody(
+  req: NextRequest,
+  maxBytes = MAX_BODY_BYTES,
+): Promise<{ ok: true; body: unknown } | { ok: false; response: NextResponse }> {
+  if (!req.body) return { ok: false, response: errorResponse("invalid_body", "Request body must be valid JSON.", 400) };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return { ok: false, response: errorResponse("payload_too_large", "Request body is too large.", 413) };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, response: errorResponse("invalid_body", "Request body must be valid JSON.", 400) };
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { ok: true, body: JSON.parse(new TextDecoder().decode(bytes)) as unknown };
+  } catch {
+    return { ok: false, response: errorResponse("invalid_body", "Request body must be valid JSON.", 400) };
+  }
+}
+
+/**
  * Shared inbound guard: per-IP rate limiting, content-type and size limits
  * for mutations, plus a consistent error envelope. Requiring JSON blocks
  * cross-site form posts (a form cannot set application/json without a

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { ReportRequest, buildReport } from "@/lib/analysis/report";
 import { saveReport, loadReport } from "@/lib/reportStore";
-import { guard, errorResponse, okResponse } from "@/lib/api";
+import { guard, errorResponse, okResponse, readJsonBody } from "@/lib/api";
 import { verifyMint } from "@/lib/providers/solana";
 import { referencePrices } from "@/lib/providers/jupiter";
 import { fetchTokenIdentity } from "@/lib/analysis/identity";
@@ -24,13 +24,9 @@ export async function POST(req: NextRequest) {
   const blocked = guard(req);
   if (blocked) return blocked;
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return errorResponse("invalid_body", "Request body must be valid JSON.", 400);
-  }
-  const parsed = ReportRequest.safeParse(body);
+  const read = await readJsonBody(req);
+  if (!read.ok) return read.response;
+  const parsed = ReportRequest.safeParse(read.body);
   if (!parsed.success) {
     return errorResponse("invalid_report_input", "Invalid report request.", 400, parsed.error.issues);
   }

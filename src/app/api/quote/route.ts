@@ -4,7 +4,7 @@ import { verifyMint } from "@/lib/providers/solana";
 import { referencePrices, quote, NoRouteError } from "@/lib/providers/jupiter";
 import { enrichQuote } from "@/lib/calc/quote";
 import { rawForUsd } from "@/lib/calc/price";
-import { guard, errorResponse, okResponse } from "@/lib/api";
+import { guard, errorResponse, okResponse, readJsonBody } from "@/lib/api";
 import { jupiterPlanLabel } from "@/lib/env";
 import { log } from "@/lib/log";
 import type { ReferencePrice } from "@/lib/types";
@@ -15,13 +15,9 @@ export async function POST(req: NextRequest) {
   const blocked = guard(req);
   if (blocked) return blocked;
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return errorResponse("invalid_body", "Request body must be valid JSON.", 400);
-  }
-  const parsed = QuoteRequestSchema.safeParse(body);
+  const read = await readJsonBody(req);
+  if (!read.ok) return read.response;
+  const parsed = QuoteRequestSchema.safeParse(read.body);
   if (!parsed.success) {
     return errorResponse("invalid_input", "Invalid quote request.", 400, parsed.error.issues);
   }

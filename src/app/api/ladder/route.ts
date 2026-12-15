@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { LadderContextSchema, ScenarioSchema } from "@/lib/schemas";
 import { verifyMint } from "@/lib/providers/solana";
 import { referencePrices } from "@/lib/providers/jupiter";
-import { guard, clientIp, errorResponse } from "@/lib/api";
+import { guard, clientIp, errorResponse, readJsonBody } from "@/lib/api";
 import { log } from "@/lib/log";
 import { acquireLadderSlot } from "@/lib/rate";
 import { runLadder, type StreamEvent } from "@/lib/analysis/ladder";
@@ -40,12 +40,9 @@ export async function POST(req: NextRequest) {
   const blocked = guard(req);
   if (blocked) return blocked;
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return errorResponse("invalid_body", "Request body must be valid JSON.", 400);
-  }
+  const read = await readJsonBody(req);
+  if (!read.ok) return read.response;
+  const body = read.body;
   const parsed = ScenarioSchema.safeParse(body);
   if (!parsed.success) {
     return errorResponse("invalid_scenario", "Invalid scenario.", 400, parsed.error.issues);

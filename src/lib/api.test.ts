@@ -40,3 +40,32 @@ describe("clientIp", () => {
     expect(clientIp(req({}))).toBe("local");
   });
 });
+
+describe("readJsonBody", () => {
+  function post(body: string) {
+    return new NextRequest("http://test/api/quote", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+    });
+  }
+
+  it("parses JSON under the cap", async () => {
+    const { readJsonBody } = await import("./api");
+    await expect(readJsonBody(post('{"a":1}'))).resolves.toEqual({ ok: true, body: { a: 1 } });
+  });
+
+  it("rejects malformed JSON", async () => {
+    const { readJsonBody } = await import("./api");
+    const r = await readJsonBody(post("{nope"));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.response.status).toBe(400);
+  });
+
+  it("rejects a body over the byte cap even without a Content-Length header", async () => {
+    const { readJsonBody } = await import("./api");
+    const r = await readJsonBody(post(JSON.stringify({ text: "x".repeat(200) })), 64);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.response.status).toBe(413);
+  });
+});
