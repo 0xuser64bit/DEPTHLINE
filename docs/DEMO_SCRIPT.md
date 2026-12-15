@@ -51,10 +51,11 @@ market didn't absorb at my limit stays uncovered."
 
 **2:15 — The assessment.**
 "No score. Deterministic findings, each with its evidence: execution cost and routes
-across venues; freeze and mint authority checked; house concentration from CoinGecko's
-top-10 distribution when an account list isn't available, labelled as a distribution
-rather than an account list; reserves and executable capacity shown as the different
-numbers they are; USDC priced from the live feed, never assumed to be a dollar."
+across venues; freeze and mint authority checked; holder concentration from the top
+accounts onchain — or CoinGecko's top-10 distribution when no account snapshot is
+available — always labelled as account-level evidence, a floor and not an accusation;
+reserves and executable capacity shown as the different numbers they are; USDC priced
+from the live feed, never assumed to be a dollar."
 
 **2:45 — Why it's different (compare JUP).**
 Open JUP with the same question (or press ⌘K and type a token name). "Same exposure:
