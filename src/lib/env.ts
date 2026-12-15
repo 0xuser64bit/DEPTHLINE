@@ -30,6 +30,8 @@ function resolveSiteUrl(): string {
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   siteUrl: resolveSiteUrl(),
+  /** Which edge sets the forwarding headers (each platform strips client copies of its own). */
+  isVercel: Boolean(process.env.VERCEL),
 
   coingeckoKey: process.env.COINGECKO_API_KEY ?? "",
   coingeckoApiTier: process.env.COINGECKO_API_TIER ?? "",

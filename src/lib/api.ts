@@ -1,20 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
+import { env } from "@/lib/env";
 import { checkInbound } from "@/lib/rate";
 
 /**
- * Client IP for rate limiting. Only edge-set headers are trusted:
- * Cloudflare sets `cf-connecting-ip`, Vercel sets its own forwarded header
- * and `x-real-ip`. The generic `x-forwarded-for` is last because a client
- * can prepend arbitrary addresses to it when no proxy overwrites it.
+ * Client IP for rate limiting. Only the edge header of the platform this
+ * deployment runs on is trusted first: Vercel overwrites
+ * `x-vercel-forwarded-for`, Cloudflare overwrites `cf-connecting-ip`. The
+ * other platform's header is checked after it, because a client can send a
+ * spoofed copy of a header our edge does not own. `x-real-ip` and the last
+ * `x-forwarded-for` hop are fallbacks; the first hop is client-controlled
+ * behind a proxy.
  */
 export function clientIp(req: NextRequest): string {
-  return (
-    req.headers.get("cf-connecting-ip")?.trim() ||
-    req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip")?.trim() ||
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "local"
-  );
+  const headers = req.headers;
+  const vercel = headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+  const cf = headers.get("cf-connecting-ip")?.trim();
+  const platform = env.isVercel ? vercel || cf : cf || vercel;
+  if (platform) return platform;
+  const real = headers.get("x-real-ip")?.trim();
+  if (real) return real;
+  const forwarded = headers
+    .get("x-forwarded-for")
+    ?.split(",")
+    .map((hop) => hop.trim())
+    .filter(Boolean)
+    .pop();
+  if (forwarded) return forwarded;
+  return "local";
 }
 
 /** Provider data is point-in-time; nothing under /api may be reused stale. */
